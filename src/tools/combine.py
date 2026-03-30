@@ -1,0 +1,167 @@
+import logging
+from typing import List, Dict, Any
+
+logger = logging.getLogger(__name__)
+
+# Default filter structures for all potential columns
+COLUMN_DEFAULTS = {
+    "marketable": {"inclusion": [], "operator": "AND"},
+    "noOfContact": {"inclusion": []},
+    "senior_hiring_trend": {"inclusion": []},
+    "funding_annouced_date": {"inclusion": {"startDate": None, "endDate": None}},
+    "inclusion_exclusion_default": {"inclusion": [], "exclusion": []}
+}
+
+ALL_FILTER_COLUMNS = [
+    "country", "office_country", "city", "postcode", "location_type", "hq_country",
+    "employee_range", "revenue_range",
+    "company_name", "company_type", "website_domain", "primary_phone", "primary_email",
+    "funding_amount", "funding_annouced_date", "funding_rounds", "funding_type",
+    "contact_full_name", "contact_first_name", "contact_last_name", "contact_job_title",
+    "marketable", "noOfContact",
+    "senior_hiring_trend", "intent_data_score", "intent_data_category",
+    "company_sector", "company_industry", "company_sub_industry",
+    "HighLevelSicCode", "UKSIC07Code_2", "UKSIC07Code", "DirectoryCode"
+]
+
+def _process_matches(res: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Handle Job Title Matcher output."""
+    matches = res.get("matches", [])
+    excluded = res.get("excluded", [])
+    titles = []
+    for m in matches:
+        if m.get("title"): 
+            titles.append(m.get("title"))
+        if m.get("aliases"): 
+            titles.extend(m.get("aliases"))
+    
+    if titles or excluded:
+        # Unique titles
+        unique_titles = list(set(titles))
+        unique_excluded = list(set(excluded))
+        return [{
+            "column_name": "contact_job_title",
+            "inclusion": unique_titles,
+            "exclusion": unique_excluded
+        }]
+    return []
+
+def _extract_subsector_filters(sub_item: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Extract filters from subsector items."""
+    items = []
+    # Mapping of potential keys to their modern versions
+    key_mapping = {
+        "company_sector": "company_sector",
+        "sectors": "company_sector",
+        "company_industry": "company_industry",
+        "industries": "company_industry",
+        "company_sub_industry": "company_sub_industry",
+        "company_sub_sector": "company_sub_industry",
+        "sub_industry": "company_sub_industry",
+        "HighLevelSicCode": "HighLevelSicCode",
+        "UKSIC07Code_2": "UKSIC07Code_2",
+        "UKSIC07Code": "UKSIC07Code",
+        "DirectoryCode": "DirectoryCode"
+    }
+    
+    for old_key, target_col in key_mapping.items():
+        if old_key in sub_item:
+            col_data = sub_item[old_key]
+            if isinstance(col_data, dict):
+                inc = col_data.get("include", [])
+                exc = col_data.get("exclude", [])
+                if inc or exc:
+                    items.append({
+                        "column_name": target_col,
+                        "inclusion": inc,
+                        "exclusion": exc
+                    })
+    return items
+
+def _process_subsector_result(res: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Handle Subsector wrapper output."""
+    sub_res_list = res.get("result", [])
+    items = []
+    if isinstance(sub_res_list, list):
+        for sub_item in sub_res_list:
+            items.extend(_extract_subsector_filters(sub_item))
+    return items
+
+def _process_single_result(res: Any) -> List[Dict[str, Any]]:
+    """Process a single tool result item."""
+    if isinstance(res, dict) and "error" in res:
+        logger.warning(f"Tool error: {res['error']}")
+        return []
+        
+    if isinstance(res, list):
+        return res
+    
+    if isinstance(res, dict):
+        if "column_name" in res:
+            return [res]
+        elif "matches" in res:
+            return _process_matches(res)
+        elif "result" in res:
+            return _process_subsector_result(res)
+            
+    return []
+
+def global_combine_results_tool(tool_results: List[Any]) -> Dict[str, Any]:
+    """Combine results from multiple tools into a single JSON response with default empty filters."""
+    
+    # Map to track combined items by column_name
+    combined_map = {}
+    
+    def merge_item(item):
+        col = item.get("column_name")
+        if not col:
+            return
+        
+        if col not in combined_map:
+            combined_map[col] = item
+            return
+            
+        existing = combined_map[col]
+        # Simple merge for inclusion/exclusion lists
+        for key in ["inclusion", "exclusion"]:
+            if key in item and isinstance(item[key], list):
+                if key not in existing:
+                    existing[key] = item[key]
+                elif isinstance(existing[key], list):
+                    # Combine lists and unique
+                    existing[key] = list(set(existing[key] + item[key]))
+        
+        # Overwrite non-list values (like operator)
+        for k, v in item.items():
+            if k not in ["column_name", "inclusion", "exclusion"]:
+                existing[k] = v
+
+    # 1. Process all actual tool results
+    for res in tool_results:
+        items = _process_single_result(res)
+        for item in items:
+            merge_item(item)
+    
+    # 2. Ensure all columns from ALL_FILTER_COLUMNS are present
+    for col in ALL_FILTER_COLUMNS:
+        if col not in combined_map:
+            # Create a default item
+            default_structure = COLUMN_DEFAULTS.get(col, COLUMN_DEFAULTS["inclusion_exclusion_default"])
+            combined_map[col] = {
+                "column_name": col,
+                **default_structure
+            }
+    
+    # 3. Final list (the order can be preserved from ALL_FILTER_COLUMNS if desired)
+    final_items = []
+    for col in ALL_FILTER_COLUMNS:
+        if col in combined_map:
+            final_items.append(combined_map[col])
+            
+    # Add any columns that might not be in ALL_FILTER_COLUMNS but were returned by tools
+    for col, item in combined_map.items():
+        if col not in ALL_FILTER_COLUMNS:
+            final_items.append(item)
+
+    return {"combined_filters": final_items}
+ 

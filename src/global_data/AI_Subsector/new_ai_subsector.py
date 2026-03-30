@@ -1,0 +1,491 @@
+"""
+AI Subsector Classifier
+=======================
+A streamlined service that processes JSON input and returns structured filters
+for sectors and industries using an LLM, with strict deterministic lookup.
+"""
+
+import os
+import json
+import logging
+from typing import List, Dict, Any, Optional, Set, Tuple
+from langfuse.openai import AsyncOpenAI
+from pydantic import BaseModel, Field, validator
+from pathlib import Path
+from dotenv import load_dotenv
+from jinja2 import Template
+import asyncio
+import aiofiles
+import traceback
+
+logger = logging.getLogger("ai_subsector")
+logger.setLevel(logging.INFO)
+log_dir = Path(__file__).resolve().parents[2] / "logs"
+log_dir.mkdir(parents=True, exist_ok=True)
+fh = logging.FileHandler(log_dir / "subsector.log")
+fh.setFormatter(logging.Formatter("%(asctime)s %(levelname)s [%(name)s] %(message)s"))
+fh.setLevel(logging.INFO)
+logger.addHandler(fh)
+logger.propagate = False
+
+# Load environment variables from project-level .env file
+ENV_PATH = Path(__file__).resolve().parents[3] / ".env"
+load_dotenv(str(ENV_PATH), override=True)
+
+# Set Langfuse env vars explicitly if not present, for safety
+if not os.environ.get("LANGFUSE_PUBLIC_KEY"):
+    val = os.getenv("LANGFUSEPUBLICKEY")
+    if val:
+        os.environ["LANGFUSE_PUBLIC_KEY"] = val
+if not os.environ.get("LANGFUSE_SECRET_KEY"):
+    val = os.getenv("LANGFUSESECRETKEY")
+    if val:
+        os.environ["LANGFUSE_SECRET_KEY"] = val
+
+LANGFUSE_BASE_URL = "https://cloud.langfuse.com"
+
+# Configuration
+class Config:
+    def __init__(self):
+        # Required environment variables
+        raw_api_key = os.getenv("OPENAIAPIKEY")
+        self.API_KEY = (raw_api_key or "").strip()
+            
+        # Paths for matching
+        self.CONFIG_DIR = Path(__file__).resolve().parent / "config"
+        self.ALIAS_MAP_PATH = self.CONFIG_DIR / "alias_map.json"
+        self.EMBEDDING_BIN_PATH = self.CONFIG_DIR / "subsector_embeddings.bin"
+
+        # Optional environment variables with defaults
+        self.MODEL_NAME = os.getenv("LLMMODEL", "gpt-4.1-mini")
+        self.FALLBACK_LLM_MODEL = os.getenv("FALLBACKLLMMODEL", "gpt-4.1")
+        self.API_BASE_URL = os.getenv("LLMAPIURL", "https://api.openai.com/v1/chat/completions")
+        self.TIMEOUT = int(os.getenv("REQUESTTIMEOUT", "60"))
+        self.MAX_TOKENS = int(os.getenv("MAXTOKENS", "2000"))
+
+# Data Models
+class FilterItem(BaseModel):
+    """Represents a single filter item in the response."""
+    type: str = Field(..., description="Type of filter: 'sector', 'industry', or 'other'")
+    value: str = Field(..., description="The actual value of the filter")
+    format: str = Field(..., description="Either 'include' or 'exclude'")
+
+    @validator('type')
+    def validate_type(cls, v):
+        if v not in ['sector', 'industry', 'other']:
+            raise ValueError("type must be 'sector', 'industry', or 'other'")
+        return v
+
+    @validator('format')
+    def validate_format(cls, v):
+        if v not in ['include', 'exclude']:
+            raise ValueError("format must be 'include' or 'exclude'")
+        return v
+
+class FAISSMatcher:
+    """Handles embedding-based semantic matching for subindustries."""
+    
+    def __init__(self, config: Config):
+        self.config = config
+        self.alias_map: Dict[str, List[str]] = {}
+        self.vector_store: Any = None
+        self._load_alias_map()
+        self._load_vector_store()
+
+    def _load_alias_map(self):
+        """Load the alias map for normalization."""
+        try:
+            if self.config.ALIAS_MAP_PATH.exists():
+                with open(self.config.ALIAS_MAP_PATH, "r", encoding="utf-8") as f:
+                    self.alias_map = json.load(f)
+                logger.info(f"Loaded {len(self.alias_map)} categories from alias map")
+        except Exception as e:
+            logger.error(f"Error loading alias map: {e}")
+
+    def _load_vector_store(self):
+        """Load the subsector embeddings."""
+        try:
+            if self.config.EMBEDDING_BIN_PATH.exists():
+                from gensim.models import KeyedVectors
+                logger.info(f"Loading embeddings from {self.config.EMBEDDING_BIN_PATH}")
+                self.vector_store = KeyedVectors.load(str(self.config.EMBEDDING_BIN_PATH), mmap='r')
+                self.vector_store.fill_norms()
+                logger.info("Embeddings loaded successfully")
+        except Exception as e:
+            logger.error(f"Error loading embeddings: {e}")
+
+    def normalize_query(self, query: str) -> str:
+        """Normalize query for better matching: lowercase, singularize, remove junk."""
+        import re
+        # 1. Lowercase and remove punctuation
+        val = query.strip().lower()
+        # Replace '&' with 'and' before removing punctuation to be consistent
+        val = val.replace('&', ' and ')
+        val = re.sub(r'[^\w\s]', ' ', val)
+        
+        # 2. Remove generic words
+        generic_words = ["companies", "services", "firms", "business", "providers", "company", "service", "firm", "provider"]
+        words = val.split()
+        words = [w for w in words if w not in generic_words]
+        
+        # 3. Basic singularization (plumbers -> plumber)
+        # For simplicity, we handle common 's', 'es', 'ies' suffixes
+        singular_words = []
+        for w in words:
+            if w.endswith('ies') and len(w) > 3:
+                singular_words.append(w[:-3] + 'y')
+            elif w.endswith('es') and len(w) > 2:
+                singular_words.append(w[:-2])
+            elif w.endswith('s') and not w.endswith('ss') and len(w) > 1:
+                singular_words.append(w[:-1])
+            else:
+                singular_words.append(w)
+        
+        return " ".join(singular_words).strip()
+
+    def normalize_value(self, value: str) -> str:
+        """Normalize input using the alias map for exact matching."""
+        val_clean = self.normalize_query(value)
+        # Check against canonical headings first
+        for canonical in self.alias_map.keys():
+            if val_clean == self.normalize_query(canonical):
+                return canonical
+        return value
+
+    def find_heading_matches(self, query: str, k: int = 5) -> List[Tuple[str, float]]:
+        """Find the top K most similar headings with scores."""
+        if not self.alias_map:
+            return []
+            
+        normalized_query = self.normalize_query(query)
+        if not normalized_query:
+            return []
+
+        matched_headings = []
+
+        # 1. Direct Match Check (Alias Map Headings)
+        for heading in self.alias_map.keys():
+            if self.normalize_query(heading) == normalized_query:
+                return [(heading, 1.0)]
+
+        # 2. Embedding Search (if no direct match)
+        if self.vector_store:
+            try:
+                # Try direct text index match first exactly
+                if normalized_query in self.vector_store.key_to_index:
+                    results = self.vector_store.most_similar(normalized_query, topn=k)
+                    matched_headings.extend(results)
+                else:
+                    # TRUE SEMANTIC SEARCH
+                    try:
+                        from sentence_transformers import SentenceTransformer
+                        import numpy as np
+                        
+                        if not hasattr(self, '_embedding_model'):
+                            self._embedding_model = SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')
+                            
+                        query_vector = self._embedding_model.encode([normalized_query], normalize_embeddings=True)[0]
+                        query_vector = query_vector.astype(np.float32)
+                        
+                        results = self.vector_store.similar_by_vector(query_vector, topn=k)
+                        matched_headings.extend(results)
+                    except ImportError:
+                        import difflib
+                        keys = list(self.vector_store.key_to_index.keys())
+                        close_matches = difflib.get_close_matches(normalized_query, keys, n=1, cutoff=0.6)
+                        if close_matches:
+                            results = self.vector_store.most_similar(close_matches[0], topn=k)
+                            matched_headings.extend(results)
+            except Exception as e:
+                logger.error(f"Error finding matches for {query}: {e}")
+
+        return matched_headings[:k]
+
+    def find_top_matches(self, query: str, k: int = 5) -> List[str]:
+        """Legacy wrapper: returns all expanded subsectors from top matched headings."""
+        heading_matches = self.find_heading_matches(query, k=k)
+        final_subsectors = []
+        seen = set()
+        
+        for heading, _ in heading_matches:
+            sub_list = self.alias_map.get(heading, [])
+            for sub in sub_list:
+                if sub not in seen:
+                    final_subsectors.append(sub)
+                    seen.add(sub)
+        return final_subsectors
+
+def normalize_query(query: str) -> str:
+    """Normalize user input before sending to the LLM.
+    Standardizes exclusion phrases and connectors for reliable classification."""
+    query = query.lower().strip()
+
+    # normalize connectors
+    query = query.replace("&", " and ")
+
+    # normalize exclusion phrases
+    query = query.replace("but exclude", "exclude")
+    query = query.replace("but not", "exclude")
+    query = query.replace("except", "exclude")
+    query = query.replace("without", "exclude")
+
+    return query
+
+ 
+class LLMClient:
+    """Handles communication with the LLM API."""
+    
+    def __init__(self, config: Optional[Config] = None):
+        """Initialize the LLM client."""
+        self.config = config or Config()
+        self.client = None
+        self.matcher = FAISSMatcher(self.config)
+    
+    async def classify_prompt(self, prompt: str, sectors: List[str], industries: List[str], config_dir: str = None) -> List[Dict[str, Dict[str, List[str]]]]:
+        """
+        Classify the input prompt into structured filters using LLM.
+        """   
+        try:
+            # Preprocess user input to normalize exclusion phrases
+            prompt = normalize_query(prompt)
+            logger.info("[classify_prompt] start normalized_prompt=%r", prompt)
+            
+            if not self.client:
+                raw_api_key = getattr(self.config, "API_KEY", None)
+                if not raw_api_key:
+                    load_dotenv(str(ENV_PATH), override=False)
+                    raw_api_key = os.getenv("OPENAIAPIKEY")
+                
+                api_key = str(raw_api_key or "").strip()
+                if not api_key:
+                     raise ValueError(f"OPENAI_API_KEY is missing via config or env. Checked path: {ENV_PATH}")
+
+                self.client = AsyncOpenAI(api_key=api_key)
+
+            system_prompt = await self._build_system_prompt(sectors, industries)
+            response = await self._make_llm_request(system_prompt, prompt)
+            parsed_response = self._parse_llm_response(response)
+            
+            result = await self.process_llm_response(parsed_response, sectors, industries)
+            return result
+        except Exception as e:
+            logger.error(f"Error in LLM classification: {str(e)}")
+            traceback.print_exc()
+            return [{"company_sector": {"include": [], "exclude": []}, "company_industry": {"include": [], "exclude": []}, "company_sub_industry": {"include": [], "exclude": []}}]
+    
+    async def _build_system_prompt(self, sectors: List[str], industries: List[str]) -> str:
+        """Build the system prompt for the LLM."""
+        try:
+            template_path = Path(__file__).resolve().parent / "prompts" / "sector_industry_identifier.jinja2"
+            async with aiofiles.open(template_path, "r", encoding="utf-8") as f:
+                template_content = await f.read()
+            
+            # Use Jinja2 Template for proper rendering
+            template = Template(template_content)
+            return template.render(
+                sectors=json.dumps(sectors, ensure_ascii=False),
+                industries=json.dumps(industries, ensure_ascii=False)
+            )
+        except Exception as e:
+            logger.error(f"Error loading prompt template: {str(e)}")
+            return f"Error loading template. Sectors: {json.dumps(sectors)}, Industries: {json.dumps(industries)}"
+
+    async def _make_llm_request(self, system_prompt: str, user_prompt: str, model_name: str = None) -> Any:
+        """Make the actual API call to the LLM using AsyncOpenAI."""
+        if model_name is None:
+            model_name = self.config.MODEL_NAME
+
+        try:
+            response = await self.client.chat.completions.create(
+                model=model_name,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt}
+                ],
+                temperature=0.0,
+                max_tokens=self.config.MAX_TOKENS
+            )
+            return response
+        except Exception as e:
+            fallback_model = self.config.FALLBACK_LLM_MODEL
+            if model_name != fallback_model and fallback_model:
+                logger.warning(f"Request failed with {model_name}, trying fallback model: {e}")
+                return await self._make_llm_request(system_prompt, user_prompt, model_name=fallback_model)
+            raise Exception(f"LLM API request failed: {str(e)}")
+    
+    def _parse_llm_response(self, response: Any) -> List[Dict[str, str]]:
+        """Parse and validate the LLM response."""
+        content = ""
+        try:
+            content = response.choices[0].message.content
+            if '```json' in content:
+                content = content.split('```json')[1].split('```')[0].strip()
+            elif '```' in content:
+                content = content.split('```')[1].split('```')[0].strip()
+                
+            result = json.loads(content)
+            if not isinstance(result, list):
+                raise ValueError("Expected a JSON array in the response")
+                
+            validated_items = []
+            for item in result:
+                try:
+                    validated = FilterItem(**item)
+                    validated_items.append(validated.dict())
+                except Exception as e:
+                    logger.warning(f"Invalid filter item skipped: {item} - {str(e)}")
+            return validated_items
+        except (json.JSONDecodeError, KeyError, IndexError) as e:
+            raise ValueError(f"Failed to parse LLM response: {str(e)}")
+
+    async def _validate_matches_with_llm(self, query: str, matches: List[Tuple[str, float]], top_n: int = 3) -> List[Tuple[str, float]]:
+        """
+        Use LLM to validate and select ALL relevant matches from embedding results.
+        Returns a list of (heading, score) tuples for every match the LLM deems relevant.
+        """
+        if not matches:
+            return []
+            
+        top_matches = matches[:top_n]
+        match_texts = [m[0] for m in top_matches]
+        
+        prompt_template = """You are an expert at matching search queries to business categories.
+        Given the search query: "{query}"
+        And these potential matches: {matches}
+        
+        Analyze which of these matches are relevant to the query.
+        - Matches are relevant if they represent the same trade, service, or industry.
+        - Singular/plural forms are valid matches (e.g., 'plumber' matches 'plumbing companies').
+        - Return ALL matches that are relevant, not just the single best one.
+        
+        If you find relevant matches, respond with the exact text of each relevant match, separated by commas.
+        If NONE of these matches are relevant, respond with exactly: "NO_MATCH"
+        
+        Your response: """
+        
+        prompt = prompt_template.format(
+            query=query,
+            matches=", ".join(match_texts)
+        )
+        
+        try:
+            response = await self._make_llm_request(
+                system_prompt="You are a helpful assistant that matches search queries to business categories. Respond with the exact text of all relevant matches separated by commas, or 'NO_MATCH' if none are relevant.",
+                user_prompt=prompt
+            )
+            
+            raw_response = response.choices[0].message.content.strip()
+            
+            if raw_response.upper() == "NO_MATCH":
+                return []
+            
+            # Parse comma-separated matches from LLM response
+            selected_texts = [t.strip().strip('"').strip("'") for t in raw_response.split(",")]
+            
+            validated_matches = []
+            for selected in selected_texts:
+                for match, score in top_matches:
+                    if match.lower() == selected.lower() and (match, score) not in validated_matches:
+                        validated_matches.append((match, score))
+                        break
+            
+            return validated_matches
+                
+        except Exception as e:
+            logger.warning(f"Error in LLM validation: {str(e)}")
+            return []
+
+    async def process_llm_response(
+        self, 
+        items: List[Dict[str, str]], 
+        allowed_sectors: List[str], 
+        allowed_industries: List[str]
+    ) -> List[Dict[str, Any]]:
+        """Process LLM classifications and apply business rules."""
+        result = {
+            "company_sector": {"include": [], "exclude": []},
+            "company_industry": {"include": [], "exclude": []},
+            "company_sub_industry": {"include": [], "exclude": []}
+        }
+        
+        # Convert list of strings to sets for O(1) matching (case-insensitive)
+        sector_set = {s.lower() for s in allowed_sectors}
+        industry_set = {i.lower() for i in allowed_industries}
+
+        found_sector = False
+        found_industry = False
+
+        # Rule 1: Sector Lookup
+        for item in items:
+            val = item.get("value", "").strip()
+            item_type = item.get("type", "other").lower()
+            fmt = item.get("format", "include").lower()
+            
+            if not val:
+                continue
+
+            if item_type == "sector" or (val.lower() in sector_set):
+                # We normalize the value to the one in our allowed list if possible
+                matched_val = next((s for s in allowed_sectors if s.lower() == val.lower()), val)
+                if fmt in result["company_sector"]:
+                    result["company_sector"][fmt].append(matched_val)
+                found_sector = True
+
+        # Rule 2: Industry Lookup (only if no sector found)
+        if not found_sector:
+            for item in items:
+                val = item.get("value", "").strip()
+                item_type = item.get("type", "other").lower()
+                fmt = item.get("format", "include").lower()
+                
+                if not val:
+                    continue
+
+                if item_type == "industry" or (val.lower() in industry_set):
+                    matched_val = next((i for i in allowed_industries if i.lower() == val.lower()), val)
+                    if fmt in result["company_industry"]:
+                        result["company_industry"][fmt].append(matched_val)
+                    found_industry = True
+
+        # Rule 3: Other / Subindustry Embedding Search
+        # Always process "other" type items via embedding search.
+        # Only fall through to embedding search for sector/industry typed items
+        # when no direct sector or industry match was found.
+        sub_industry_includes = []
+        sub_industry_excludes = []
+        for item in items:
+            val = item.get("value", "").strip()
+            item_type = item.get("type", "other").lower()
+            fmt = item.get("format", "include").lower()
+            
+            if not val:
+                continue
+            
+            # Always process "other" items; process sector/industry items only if none matched above
+            should_search = (
+                item_type == "other"
+                or (item_type == "sector" and not found_sector)
+                or (item_type == "industry" and not found_industry)
+            )
+            
+            if should_search:
+                heading_matches = self.matcher.find_heading_matches(val, k=5)
+                validated_matches = await self._validate_matches_with_llm(val, heading_matches, top_n=3)
+                
+                if validated_matches:
+                    # Expand subsectors for ALL validated matches
+                    for validated_heading, _ in validated_matches:
+                        subsectors = self.matcher.alias_map.get(validated_heading, [])
+                        for match in subsectors:
+                            if fmt == "exclude":
+                                if match not in sub_industry_excludes:
+                                    sub_industry_excludes.append(match)
+                            else:
+                                if match not in sub_industry_includes:
+                                    sub_industry_includes.append(match)
+            
+        # Ensure we return expanded subsectors for the validated headings
+        result["company_sub_industry"]["include"] = sub_industry_includes
+        result["company_sub_industry"]["exclude"] = sub_industry_excludes
+
+        return [result]
