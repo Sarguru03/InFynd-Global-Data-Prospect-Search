@@ -14,6 +14,10 @@ def _first_non_empty(*values: Optional[str]) -> Optional[str]:
             return str(value).strip()
     return None
 
+def log_json(data):
+    """Pretty-print JSON for console logging."""
+    print(json.dumps(data, indent=2))
+
 class LLMClient:
     def __init__(
         self,
@@ -125,9 +129,29 @@ class LLMClient:
             kwargs["tool_choice"] = "auto"
             
         try:
+            print("----------------------------------------")
+            print("[LLM] 🤖 PROMPT:")
+            log_json(messages)
+
+            print("----------------------------------------")
+            print("[API] REQUEST:")
+            log_json({
+                "url": str(self.client.base_url),
+                "model": usage_model,
+                "payload": kwargs
+            })
+
             logger.info(f"Sending request via AsyncOpenAI to {self.client.base_url}")
             response = await self.client.chat.completions.create(**kwargs)
             
+            print("----------------------------------------")
+            print("[API] RESPONSE:")
+            # Convert response to dict for logging if possible, otherwise use str
+            try:
+                log_json(response.model_dump())
+            except:
+                print(str(response))
+
             if not response.choices:
                  logger.error("Empty choices in response")
                  raise ValueError("Unexpected empty response from LLM")
@@ -135,6 +159,10 @@ class LLMClient:
             choice = response.choices[0]
             msg = choice.message
             
+            print("----------------------------------------")
+            print("[LLM] RESPONSE:")
+            print(msg.content or "<Tool Call>")
+
             # Check for tool calls
             if hasattr(msg, "tool_calls") and msg.tool_calls:
                 formatted_tools = []

@@ -154,6 +154,10 @@ class FAISSMatcher:
 
     def find_heading_matches(self, query: str, k: int = 5) -> List[Tuple[str, float]]:
         """Find the top K most similar headings with scores."""
+        print("----------------------------------------")
+        print("[RETRIEVER] QUERY:")
+        print(query)
+
         if not self.alias_map:
             return []
             
@@ -166,7 +170,10 @@ class FAISSMatcher:
         # 1. Direct Match Check (Alias Map Headings)
         for heading in self.alias_map.keys():
             if self.normalize_query(heading) == normalized_query:
-                return [(heading, 1.0)]
+                res = [(heading, 1.0)]
+                print("[RETRIEVER] RESULTS (Direct Match):")
+                print(res)
+                return res
 
         # 2. Embedding Search (if no direct match)
         if self.vector_store:
@@ -187,6 +194,9 @@ class FAISSMatcher:
                         query_vector = self._embedding_model.encode([normalized_query], normalize_embeddings=True)[0]
                         query_vector = query_vector.astype(np.float32)
                         
+                        print("[EMBEDDING] VECTOR SHAPE:")
+                        print(len(query_vector))
+
                         results = self.vector_store.similar_by_vector(query_vector, topn=k)
                         matched_headings.extend(results)
                     except ImportError:
@@ -197,9 +207,15 @@ class FAISSMatcher:
                             results = self.vector_store.most_similar(close_matches[0], topn=k)
                             matched_headings.extend(results)
             except Exception as e:
+                print("========================================")
+                print("[ERROR] ❌ FAILURE")
+                print(str(e))
                 logger.error(f"Error finding matches for {query}: {e}")
 
-        return matched_headings[:k]
+        res = matched_headings[:k]
+        print("[RETRIEVER] RESULTS:")
+        print(res)
+        return res
 
     def find_top_matches(self, query: str, k: int = 5) -> List[str]:
         """Legacy wrapper: returns all expanded subsectors from top matched headings."""

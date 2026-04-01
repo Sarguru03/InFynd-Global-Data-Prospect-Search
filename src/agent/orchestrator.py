@@ -27,6 +27,10 @@ load_dotenv()
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("Orchestrator")
 
+def log_json(data):
+    """Pretty-print JSON for console logging."""
+    print(json.dumps(data, indent=2))
+
 # Initialize LLM Client
 client = LLMClient(observation_name="orchestrator_plan")
 
@@ -409,12 +413,21 @@ class Orchestrator:
         """
         Process the user query using LLM JSON Planning and Tools with Caching.
         """
+        print("========================================")
+        print("[ORCHESTRATOR] 🚀 START")
+        print("[ORCHESTRATOR] USER INPUT:")
+        print(user_input)
+
         # --- Level 1: Request Cache ---
         req_key_base = redis_handler.generate_request_key(user_input, chat_history or [])
         req_key = f"{req_key_base}:conv:{int(include_conversation_response)}"
         cached_response = await redis_handler.get_cache(req_key)
         if cached_response:
              logger.info(f"Request Cache HIT: {req_key}")
+             print("========================================")
+             print("[ORCHESTRATOR] ✅ FINAL OUTPUT (CACHED):")
+             log_json(cached_response)
+             print("========================================")
              return cached_response
         
         logger.info(f"Request Cache MISS: {req_key}")
@@ -422,8 +435,13 @@ class Orchestrator:
         # 1. Get JSON Plan from LLM
         tool_plan = await self._get_llm_plan(user_input, chat_history or [])
         
+        print("[ORCHESTRATOR] DECISION:")
+        log_json({
+            "intent": "analyze_user_query",
+            "selected_tools": [t.get("tool") for t in tool_plan]
+        })
+
         # 2. Execute Tool Plan
-        print(f"DEBUG: JSON PLAN: {tool_plan}")
         collected_results = await self._execute_plan(tool_plan)
         
         # 3. Generate Final Response
@@ -437,6 +455,11 @@ class Orchestrator:
         # Cache the final response
         await redis_handler.set_cache(req_key, final_response)
         
+        print("========================================")
+        print("[ORCHESTRATOR] ✅ FINAL OUTPUT:")
+        log_json(final_response)
+        print("========================================")
+
         return final_response
 
 orchestrator = Orchestrator()

@@ -13,8 +13,21 @@ def get_subsector_client():
         _subsector_client = GlobalSubsectorClient(GlobalSubsectorConfig())
     return _subsector_client
 
+import json
+
+def log_json(data):
+    """Pretty-print JSON for console logging."""
+    print(json.dumps(data, indent=2))
+
 async def global_classify_subsector_tool(user_input: str):
     """Classify subsector from user input."""
+    print("----------------------------------------")
+    print("[TOOL:global_classify_subsector] 🛠 INPUT:")
+    print(user_input)
+
+    print("[TOOL:global_classify_subsector] PROCESS:")
+    print("Executing business logic...")
+
     try:
         client = get_subsector_client()
         # Ensure we pass the required sectors and industries
@@ -23,7 +36,13 @@ async def global_classify_subsector_tool(user_input: str):
             sectors=DEFAULT_SECTORS, 
             industries=DEFAULT_INDUSTRIES
         )
+        
+        print("[TOOL:global_classify_subsector] OUTPUT:")
+        log_json(result)
         return {"result": result}
     except Exception as e:
+        print("========================================")
+        print("[ERROR] ❌ FAILURE")
+        print(str(e))
         logger.error(f"Subsector classification extraction failed: {e}")
         return {"error": str(e)}

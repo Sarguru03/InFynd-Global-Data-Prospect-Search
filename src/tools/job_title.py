@@ -38,11 +38,27 @@ def _load_matcher():
     except Exception as e:
         logger.error(f"Failed to load job title matcher: {e}", exc_info=True)
 
+import json
+
+def log_json(data):
+    """Pretty-print JSON for console logging."""
+    print(json.dumps(data, indent=2))
+
 async def global_match_job_title_tool(query: str):
     """Match job titles."""
+    print("----------------------------------------")
+    print("[TOOL:global_match_job_title] 🛠 INPUT:")
+    print(query)
+
+    print("[TOOL:global_match_job_title] PROCESS:")
+    print("Executing business logic...")
+
     _load_matcher()
     
     if not JOB_TITLE_MATCHER_AVAILABLE:
+        print("========================================")
+        print("[ERROR] ❌ FAILURE")
+        print("Job title matcher not available")
         return {"error": "Job title matcher not available"}
         
     try:
@@ -57,7 +73,15 @@ async def global_match_job_title_tool(query: str):
             matches = [{"title": t} for t in included]
             excluded = response["contact_job_title"].get("exclude", [])
             
-        return {"matches": matches, "excluded": excluded, "raw": response}
+        result = {"matches": matches, "excluded": excluded, "raw": response}
+        
+        print("[TOOL:global_match_job_title] OUTPUT:")
+        log_json(result)
+        
+        return result
     except Exception as e:
+        print("========================================")
+        print("[ERROR] ❌ FAILURE")
+        print(str(e))
         logger.error(f"Job title matching failed: {e}")
         return {"error": str(e)}

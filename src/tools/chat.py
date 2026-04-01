@@ -68,12 +68,28 @@ def _extract_json_from_text(text: str) -> Optional[Any]:
 
     return None
 
+def log_json(data):
+    """Pretty-print JSON for console logging."""
+    print(json.dumps(data, indent=2))
+
 async def generate_conversation_response(
     history: str,
     current_input: str,
     filter_results: Any,
     conversation_prompt_template: str = None
 ) -> Any:
+    """Generate final conversation response."""
+    print("----------------------------------------")
+    print("[TOOL:generate_conversation_response] 🛠 INPUT:")
+    log_json({
+        "history": history,
+        "current_input": current_input,
+        "filter_results": filter_results
+    })
+
+    print("[TOOL:generate_conversation_response] PROCESS:")
+    print("Executing business logic...")
+
     try:
         if not conversation_prompt_template:
             async with aiofiles.open(PROMPTS_DIR / "conversation.jinja2", "r", encoding="utf-8") as f:
@@ -93,9 +109,6 @@ async def generate_conversation_response(
         
         client = LLMClient(observation_name="conversation_response")
         # The prompt is essentially a system prompt instructing how to respond.
-        # But here we pass it as system prompt to client.complete?
-        # client.complete takes (prompt, system_prompt).
-        # We can pass empty prompt and big system prompt, or vice versa.
         
         response_text = await client.complete(
             prompt="Generate response based on the system instructions.",
@@ -104,12 +117,26 @@ async def generate_conversation_response(
         )
 
         parsed = _extract_json_from_text(response_text)
+        
+        print("[TOOL:generate_conversation_response] OUTPUT:")
+        log_json(parsed or response_text)
+        
         if parsed is not None:
             return parsed
 
         # Fallback when response is not valid JSON
-        return [{"followUpQuestion": "Is there anything else?", "content1": str(response_text)}]
+        fallback = [{
+            "followUpQuestion": "Is there anything else?", 
+            "content1": str(response_text)
+        }]
+        return fallback
              
     except Exception as e:
+        print("========================================")
+        print("[ERROR] ❌ FAILURE")
+        print(str(e))
         logger.error(f"Conversation response generation failed: {e}")
-        return [{"followUpQuestion": "Error generating response", "content1": "I encountered an error."}]
+        return [{
+            "followUpQuestion": "Error generating response", 
+            "content1": "I encountered an error."
+        }]

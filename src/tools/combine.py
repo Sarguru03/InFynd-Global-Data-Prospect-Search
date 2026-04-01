@@ -106,8 +106,20 @@ def _process_single_result(res: Any) -> List[Dict[str, Any]]:
             
     return []
 
+import json
+
+def log_json(data):
+    """Pretty-print JSON for console logging."""
+    print(json.dumps(data, indent=2))
+
 def global_combine_results_tool(tool_results: List[Any]) -> Dict[str, Any]:
     """Combine results from multiple tools into a single JSON response with default empty filters."""
+    print("----------------------------------------")
+    print("[TOOL:global_combine_results] 🛠 INPUT:")
+    log_json(tool_results)
+
+    print("[TOOL:global_combine_results] PROCESS:")
+    print("Combining results and applying defaults...")
     
     # Map to track combined items by column_name
     combined_map = {}
@@ -135,7 +147,7 @@ def global_combine_results_tool(tool_results: List[Any]) -> Dict[str, Any]:
         for k, v in item.items():
             if k not in ["column_name", "inclusion", "exclusion"]:
                 existing[k] = v
-
+                
     # 1. Process all actual tool results
     for res in tool_results:
         items = _process_single_result(res)
@@ -163,5 +175,10 @@ def global_combine_results_tool(tool_results: List[Any]) -> Dict[str, Any]:
         if col not in ALL_FILTER_COLUMNS:
             final_items.append(item)
 
-    return {"combined_filters": final_items}
+    result = {"combined_filters": final_items}
+    
+    print("[TOOL:global_combine_results] OUTPUT:")
+    print(f"Combined {len(final_items)} filter columns.")
+    
+    return result
  
