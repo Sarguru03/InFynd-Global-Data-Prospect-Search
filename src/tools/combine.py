@@ -15,9 +15,10 @@ COLUMN_DEFAULTS = {
 ALL_FILTER_COLUMNS = [
     "country", "office_country", "city", "postcode", "location_type", "hq_country",
     "employee_range", "revenue_range",
-    "company_name", "company_type", "website_domain", "primary_phone", "primary_email",
+    "domain_name", "company_type", "company_primary_phone", "company_primary_email",
     "funding_amount", "funding_annouced_date", "funding_rounds", "funding_type",
-    "contact_full_name", "contact_first_name", "contact_last_name", "contact_job_title",
+    "contact_full_name", "contact_first_name", "contact_last_name",
+    "contact_job_title", "contact_job_function", "contact_job_level",
     "marketable", "noOfContact",
     "senior_hiring_trend", "intent_data_score", "intent_data_category",
     "company_sector", "company_industry", "company_sub_industry",
@@ -25,26 +26,40 @@ ALL_FILTER_COLUMNS = [
 ]
 
 def _process_matches(res: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """Handle Job Title Matcher output."""
-    matches = res.get("matches", [])
-    excluded = res.get("excluded", [])
-    titles = []
-    for m in matches:
-        if m.get("title"): 
-            titles.append(m.get("title"))
-        if m.get("aliases"): 
-            titles.extend(m.get("aliases"))
+    """Handle Job Title Matcher output with contact_job_title, contact_job_function, and contact_job_level."""
+    raw = res.get("raw", {})
+    items = []
     
-    if titles or excluded:
-        # Unique titles
-        unique_titles = list(set(titles))
-        unique_excluded = list(set(excluded))
-        return [{
-            "column_name": "contact_job_title",
-            "inclusion": unique_titles,
-            "exclusion": unique_excluded
-        }]
-    return []
+    # Process all three job columns from the raw response
+    for col_key in ["contact_job_title", "contact_job_function", "contact_job_level"]:
+        if col_key in raw:
+            inc = raw[col_key].get("include", [])
+            exc = raw[col_key].get("exclude", [])
+            if inc or exc:
+                items.append({
+                    "column_name": col_key,
+                    "inclusion": list(set(inc)),
+                    "exclusion": list(set(exc))
+                })
+    
+    # Fallback: if no raw response, use legacy matches/excluded format
+    if not items:
+        matches = res.get("matches", [])
+        excluded = res.get("excluded", [])
+        titles = []
+        for m in matches:
+            if m.get("title"): 
+                titles.append(m.get("title"))
+            if m.get("aliases"): 
+                titles.extend(m.get("aliases"))
+        if titles or excluded:
+            items.append({
+                "column_name": "contact_job_title",
+                "inclusion": list(set(titles)),
+                "exclusion": list(set(excluded))
+            })
+    
+    return items
 
 def _extract_subsector_filters(sub_item: Dict[str, Any]) -> List[Dict[str, Any]]:
     """Extract filters from subsector items."""

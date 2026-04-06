@@ -11,14 +11,26 @@ logger = logging.getLogger("RedisHandler")
 
 class RedisHandler:
     def __init__(self, host: str = "localhost", port: int = 6379, db: int = 0):
-        self.redis = redis.Redis(host=host, port=port, db=db, decode_responses=True)
+        self._host = host
+        self._port = port
+        self._db = db
+        self._redis: Optional[redis.Redis] = None
         self.stemmer = PorterStemmer()
-        logger.info(f"Initialized Redis Handler at {host}:{port}/{db}")
+        logger.info(f"Initialized Redis Handler config at {host}:{port}/{db}")
+
+    def _get_redis(self) -> redis.Redis:
+        """Lazily create Redis connection in the current event loop."""
+        if self._redis is None:
+            self._redis = redis.Redis(
+                host=self._host, port=self._port, db=self._db,
+                decode_responses=True
+            )
+        return self._redis
 
     async def get_cache(self, key: str) -> Optional[Any]:
         """Retrieve value from cache."""
         try:
-            val = await self.redis.get(key)
+            val = await self._get_redis().get(key)
             if val:
                 return json.loads(val)
             return None
@@ -30,7 +42,7 @@ class RedisHandler:
         """Set value in cache with TTL."""
         try:
             val_str = json.dumps(value)
-            await self.redis.set(key, val_str, ex=ttl)
+            await self._get_redis().set(key, val_str, ex=ttl)
             return True
         except Exception as e:
             logger.error(f"Redis Set Error: {e}")

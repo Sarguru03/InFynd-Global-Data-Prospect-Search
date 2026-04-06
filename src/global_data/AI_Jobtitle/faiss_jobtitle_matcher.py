@@ -113,6 +113,11 @@ class FAISSJobTitleMatcher:
         self._vocab_simple_cache: Optional[List[Tuple[str, str]]] = None
         self._normalized_token_lookup: Dict[str, str] = {}
 
+        # Load job_function and job_level lookups
+        self.job_functions: Dict[str, str] = {}  # lowercase -> original case
+        self.job_levels: Dict[str, str] = {}     # lowercase -> original case
+        self._load_job_function_and_level()
+
         if self.alias_map_path:
             self._load_alias_map()
 
@@ -136,6 +141,60 @@ class FAISSJobTitleMatcher:
 
         if not self.key_list:
             self.key_list = self.vector_tokens
+
+    def _load_job_function_and_level(self) -> None:
+        """Load job_function.json and job_title_level.json for deterministic matching."""
+        config_dir = Path(__file__).resolve().parent / "config"
+        
+        # Load job functions
+        func_path = config_dir / "job_function.json"
+        try:
+            if func_path.exists():
+                with open(func_path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                for item in data:
+                    val = item.get("job_function", "")
+                    if val:
+                        self.job_functions[val.strip().lower()] = val.strip()
+                logger.info("Loaded %d job functions from %s", len(self.job_functions), func_path)
+        except Exception as e:
+            logger.error("Failed to load job_function.json: %s", e)
+
+        # Load job levels
+        level_path = config_dir / "job_title_level.json"
+        try:
+            if level_path.exists():
+                with open(level_path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                for item in data:
+                    val = item.get("job_title_level", "")
+                    if val:
+                        self.job_levels[val.strip().lower()] = val.strip()
+                logger.info("Loaded %d job levels from %s", len(self.job_levels), level_path)
+        except Exception as e:
+            logger.error("Failed to load job_title_level.json: %s", e)
+
+    def classify_term(self, term: str) -> Tuple[str, Optional[str]]:
+        """Classify a term as job_function, job_level, or job_title.
+        
+        Returns: (column_name, matched_value) where matched_value is the
+        original-case value from the JSON config, or None if it falls through
+        to FAISS embedding search.
+        
+        Priority: job_function -> job_level -> job_title (embedding fallback)
+        """
+        normalized = term.strip().lower()
+        
+        # 1. Check job_function first
+        if normalized in self.job_functions:
+            return "contact_job_function", self.job_functions[normalized]
+        
+        # 2. Check job_level
+        if normalized in self.job_levels:
+            return "contact_job_level", self.job_levels[normalized]
+        
+        # 3. Falls through to FAISS embedding search
+        return "contact_job_title", None
         
     def _infer_default_embedding_path(self, alias_map_path: Optional[str]) -> Optional[str]:
         if not alias_map_path:
@@ -374,7 +433,7 @@ class FAISSJobTitleMatcher:
     async def parse_query_intent(self, user_input: str) -> List[Dict[str, str]]:
         cleaned = (user_input or "").strip()
         if not cleaned: return []
-        if not self.llm_config: return [{"job_title": cleaned, "format": "include"}]
+        if not self.llm_config: return [{"contact_job_title": cleaned, "format": "include", "type": "job_title"}]
         
         try:
             prompts_dir = Path(__file__).resolve().parent / "prompts"
@@ -390,11 +449,18 @@ class FAISSJobTitleMatcher:
                 if not isinstance(item, dict): continue
                 title = str(item.get("contact_job_title", cleaned)).strip()
                 fmt = str(item.get("format", "include")).strip().lower()
-                results.append({"contact_job_title": title, "format": fmt if fmt in {"include", "exclude"} else "include"})
-            return results or [{"contact_job_title": cleaned, "format": "include"}]
+                term_type = str(item.get("type", "job_title")).strip().lower()
+                if term_type not in {"job_function", "job_level", "job_title"}:
+                    term_type = "job_title"
+                results.append({
+                    "contact_job_title": title,
+                    "format": fmt if fmt in {"include", "exclude"} else "include",
+                    "type": term_type
+                })
+            return results or [{"contact_job_title": cleaned, "format": "include", "type": "job_title"}]
         except Exception as e:
             logger.warning("Intent parsing failed: %s", e)
-            return [{"contact_job_title": cleaned, "format": "include"}]
+            return [{"contact_job_title": cleaned, "format": "include", "type": "job_title"}]
 
     async def _validate_matches_with_llm(self, query: str, matches: List[Tuple[str, float]]) -> Tuple[Optional[str], float]:
         if not matches: return None, 0.0
@@ -495,18 +561,37 @@ async def build_job_title_response(matcher: FAISSJobTitleMatcher, user_input: st
     except Exception as e: logger.error(f"Cache error: {e}")
 
     intents = await matcher.parse_query_intent(user_input)
-    response = {"contact_job_title": {"include": [], "exclude": []}}
+    response = {
+        "contact_job_title":    {"include": [], "exclude": []},
+        "contact_job_function": {"include": [], "exclude": []},
+        "contact_job_level":    {"include": [], "exclude": []}
+    }
     
     for intent in intents:
         term = intent["contact_job_title"]
         fmt = intent["format"]
-        matches = await matcher.find_matches(term)
-        target = response["contact_job_title"][fmt]
-        if not matches:
-            _append_titles(target, [term])
+        
+        # Deterministic lookup: job_function -> job_level -> FAISS embedding
+        column, matched_value = matcher.classify_term(term)
+        
+        if column == "contact_job_function":
+            # Matched a job function
+            _append_titles(response["contact_job_function"][fmt], [matched_value])
+            logger.info("Term '%s' classified as job_function: '%s'", term, matched_value)
+        elif column == "contact_job_level":
+            # Matched a job level
+            _append_titles(response["contact_job_level"][fmt], [matched_value])
+            logger.info("Term '%s' classified as job_level: '%s'", term, matched_value)
         else:
-            best = matches[0]
-            _append_titles(target, [best.title] + best.aliases)
+            # Fallback to FAISS embedding search for job titles
+            matches = await matcher.find_matches(term)
+            target = response["contact_job_title"][fmt]
+            if not matches:
+                _append_titles(target, [term])
+            else:
+                best = matches[0]
+                _append_titles(target, [best.title] + best.aliases)
+            logger.info("Term '%s' classified as job_title via embedding search", term)
 
     try: await set_cache(cache_key, json.dumps(response), ttl=1209600)
     except Exception: pass

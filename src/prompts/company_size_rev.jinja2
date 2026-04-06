@@ -38,4 +38,16 @@ If given input cannot be mapped to any result, or has too less information to mo
 input : I want companies that have between 100 to 500 employees
 output : [{"column_name": "company_employee_range", "inclusion": ["100 to 249", "250 to 499"], "exclusion": []}]
 
+Example 1:
+Input : I want companies that have between 100 to 500 employees
+Output : [{"column_name": "company_employee_range", "inclusion": ["100 to 249", "250 to 499"], "exclusion": []}]
+
+Example 2:
+Input : I want companies that have employees more than 500
+Output : [{"column_name": "company_employee_range", "inclusion": ["500 to 999", "1000 to 5000", "5000+"], "exclusion": []}]
+
+Example 3:
+Input : I want companies that have employees less than 500
+Output : [{"column_name": "company_employee_range", "inclusion": ["1 to 5", "6 to 10", "11 to 19", "20 to 49", "50 to 99", "100 to 199", "200 to 499"], "exclusion": []}]
+
 RETURN JSON ONLY.

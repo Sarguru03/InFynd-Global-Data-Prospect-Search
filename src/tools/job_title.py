@@ -67,11 +67,13 @@ async def global_match_job_title_tool(query: str):
         # Extract matches for compatibility with combine tool
         matches = []
         excluded = []
-        if "contact_job_title" in response:
-            included = response["contact_job_title"].get("include", [])
-            # Convert list of strings to list of match objects
-            matches = [{"title": t} for t in included]
-            excluded = response["contact_job_title"].get("exclude", [])
+        
+        # Collect from all three columns
+        for col_key in ["contact_job_title", "contact_job_function", "contact_job_level"]:
+            if col_key in response:
+                included = response[col_key].get("include", [])
+                matches.extend([{"title": t, "column": col_key} for t in included])
+                excluded.extend(response[col_key].get("exclude", []))
             
         result = {"matches": matches, "excluded": excluded, "raw": response}
         

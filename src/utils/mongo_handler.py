@@ -92,7 +92,11 @@ class MongoHandler:
             "company_sub_sector": "company_sub_industry",
             "industries": "company_industry",
             "sectors": "company_sector",
-            "job_title": "contact_job_title"
+            "job_title": "contact_job_title",
+            "company_name": "domain_name",
+            "website_domain": "domain_name",
+            "primary_phone": "company_primary_phone",
+            "primary_email": "company_primary_email"
         }
 
         # 1. Normalize existing filters: migrate keys if found

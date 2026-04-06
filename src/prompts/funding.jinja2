@@ -57,4 +57,16 @@ If given input cannot be mapped to any result, or has too less information to mo
 **Response Format**:
 [{"column_name": "funding_type", "inclusion": ["Series_a", ...], "exclusion": []}]
 
+Example 1:
+Input : I want funding type series a
+Output : [{"column_name": "funding_type", "inclusion": ["Series_a"], "exclusion": []}]
+
+Example 2:
+Input : I want funding type series a and series b
+Output : [{"column_name": "funding_type", "inclusion": ["Series_a", "Series_b"], "exclusion": []}]
+
+Example 3:
+Input : I want funding amount more than 1000000
+Output : [{"column_name": "funding_amount", "inclusion": ["1000000+"], "exclusion": []}]
+
 RETURN JSON ONLY.

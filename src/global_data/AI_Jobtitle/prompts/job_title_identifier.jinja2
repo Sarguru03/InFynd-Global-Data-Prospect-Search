@@ -4,10 +4,29 @@ Return ONLY a valid JSON array.
 
 Each element in the array must contain:
 
-* "contact_job_title" (string)
+* "contact_job_title" (string) — the extracted term
 * "format" ("include" or "exclude")
+* "type" — one of: "job_function", "job_level", or "job_title"
 
 Do not include explanations or extra text.
+
+---
+
+TYPE CLASSIFICATION RULES
+
+Classify each extracted term into one of these types:
+
+**job_function** — broad functional areas such as:
+Account, Admin, Compliance, Designing, Development, Education, Engineering, Finance, HR, IT, Legal, Maintenance, Management, Marketing, Medical, Operations, Production, RND, Sales, Security
+
+**job_level** — seniority or rank levels such as:
+Admin, C Level, Company Secretary, Director, Founder/Owner, General, Government, Intern/Student, Manager, Managing Director/CEO, Mid Level, SDM, Unassigned, VP level
+
+**job_title** — specific role names that do not match the above categories (e.g. "software engineer", "recruiter", "data analyst")
+
+If a term clearly matches a job_function category, set type = "job_function".
+If a term clearly matches a job_level category, set type = "job_level".
+Otherwise, set type = "job_title".
 
 ---
 
@@ -42,8 +61,9 @@ User query:
 
 Response:
 [
-{"contact_job_title":"HR manager","format":"include"},
-{"contact_job_title":"recruiter","format":"include"}
+{"contact_job_title":"HR","format":"include","type":"job_function"},
+{"contact_job_title":"manager","format":"include","type":"job_level"},
+{"contact_job_title":"recruiter","format":"include","type":"job_title"}
 ]
 
 Example
@@ -53,8 +73,8 @@ User query:
 
 Response:
 [
-{"contact_job_title":"manager","format":"include"},
-{"contact_job_title":"accountant","format":"include"}
+{"contact_job_title":"manager","format":"include","type":"job_level"},
+{"contact_job_title":"accountant","format":"include","type":"job_title"}
 ]
 
 ---
@@ -88,6 +108,7 @@ DEFAULT RULE
 6. If intent is unclear, default to:
 
 format = "include"
+type = "job_title"
 
 ---
 
@@ -104,14 +125,8 @@ User query:
 
 Correct output:
 [
-{"contact_job_title":"HR manager","format":"include"}
-]
-
-NOT
-
-[
-{"contact_job_title":"HR","format":"include"},
-{"contact_job_title":"manager","format":"include"}
+{"contact_job_title":"HR","format":"include","type":"job_function"},
+{"contact_job_title":"manager","format":"include","type":"job_level"}
 ]
 
 ---
@@ -119,11 +134,27 @@ NOT
 EXAMPLES
 
 User query:
+"I need Senior Decision Maker level contacts"
+
+Response:
+[
+{"contact_job_title":"SDM","format":"include","type":"job_level"}
+]
+
+User query:
+"I need owner level contacts"
+
+Response:
+[
+{"contact_job_title":"Founder/Owner","format":"include","type":"job_level"}
+]
+
+User query:
 "I dont want software developer"
 
 Response:
 [
-{"contact_job_title":"software developer","format":"exclude"}
+{"contact_job_title":"software developer","format":"exclude","type":"job_title"}
 ]
 
 User query:
@@ -131,22 +162,47 @@ User query:
 
 Response:
 [
-{"contact_job_title":"software developer","format":"include"}
+{"contact_job_title":"software developer","format":"include","type":"job_title"}
 ]
 
 User query:
-"HR manager"
+"Marketing"
 
 Response:
 [
-{"contact_job_title":"HR manager","format":"include"}
+{"contact_job_title":"Marketing","format":"include","type":"job_function"}
 ]
 
 User query:
-"HR and manager"
+"VP level"
 
 Response:
 [
-{"contact_job_title":"HR","format":"include"},
-{"contact_job_title":"manager","format":"include"}
+{"contact_job_title":"VP level","format":"include","type":"job_level"}
+]
+
+User query:
+"Director of Engineering"
+
+Response:
+[
+{"contact_job_title":"Director","format":"include","type":"job_level"},
+{"contact_job_title":"Engineering","format":"include","type":"job_function"}
+]
+
+User query:
+"I want Sales and Marketing people"
+
+Response:
+[
+{"contact_job_title":"Sales","format":"include","type":"job_function"},
+{"contact_job_title":"Marketing","format":"include","type":"job_function"}
+]
+
+User query:
+"exclude C Level executives"
+
+Response:
+[
+{"contact_job_title":"C Level","format":"exclude","type":"job_level"}
 ]
