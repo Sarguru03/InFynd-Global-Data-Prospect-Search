@@ -194,7 +194,7 @@ AVAILABLE TOOLS:
 6. global_extract_company_info(user_input: str): Extract company information which are company name, company type, website, primary phone and primary email.
 7. global_extract_marketing_touchpoint(user_input: str): Extract marketing touchpoint filters (marketable [emailable, phoneable, mailable], no of contacts per company).
 8. global_extract_contact_info(user_input: str): Extract contact info filters (Full name, first name, last name, job title ).
-9. global_extract_signals(user_input: str): Extract signals filters (intent_data_score, intent_data_category, Hiring trend).
+9. global_extract_signals(user_input: str): Extract signals filters (intent_data_score, intent_data_category, Hiring senior role ).
 
 RULES:
 1. Analyze the query and identify which tools are needed.
@@ -266,6 +266,30 @@ Output:
     {
       "tool": "global_extract_location",
       "arguments": { "user_input": "remove manchester and add london" }
+    }
+  ]
+}
+
+Example 4:
+User: "give me marketable contacts only"
+Output:
+{
+  "plan": [
+    {
+      "tool": "global_extract_marketing_touchpoint",
+      "arguments": { "user_input": "give me marketable contacts only" }
+    }
+  ]
+}
+
+Example 4:
+User: "any companies currently hiring for senior roles?"
+Output:
+{
+  "plan": [
+    {
+      "tool": "global_extract_signals",
+      "arguments": { "user_input": "any companies currently hiring for senior roles?" }
     }
   ]
 }
