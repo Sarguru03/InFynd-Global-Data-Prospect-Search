@@ -14,6 +14,7 @@ COLUMN_DEFAULTS = {
 
 ALL_FILTER_COLUMNS = [
     "country", "office_country", "city", "postcode", "location_type", "hq_country",
+    "contact_country", "contact_state", "contact_city",
     "employee_range", "revenue_range",
     "domain_name", "company_type", "company_primary_phone", "company_primary_email",
     "funding_amount", "funding_annouced_date", "funding_rounds", "funding_type",

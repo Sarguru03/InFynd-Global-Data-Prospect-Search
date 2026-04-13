@@ -102,7 +102,7 @@ TOOLS_SCHEMA = [
         "type": "function",
         "function": {
             "name": "global_extract_location",
-            "description": "Extract location information which are Country, City , Postcode, location_type(single site , branch, HQ), hq_country ",
+            "description": "Extract location information which are Country, City, Postcode, location_type(single site, branch, HQ), hq_country, contact_country, contact_state, contact_city.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -190,7 +190,7 @@ AVAILABLE TOOLS:
 2. global_match_job_title(query: str, k: int=5): Find canonical job titles matching the query. Use this tool for any job title query.
 3. global_extract_company_size_rev(user_input: str): Extract filters like company size and revenue/turnover of the company
 4. global_extract_funding(user_input: str): Extract funding filters [funding_amount, funding_type, funding_date, funding_rounds]
-5. global_extract_location(user_input: str): Extract location information which are Country, City , Postcode, location_type(single site , branch, HQ), hq_country
+5. global_extract_location(user_input: str): Extract location information which are Country, City, Postcode, location_type(single site, branch, HQ), hq_country, contact_country, contact_state, contact_city. IMPORTANT: If the user asks for a contact location, make sure to preserve the word "contact" in the user_input (e.g. "contact UK Birmingham") so the tool knows it is for a contact.
 6. global_extract_company_info(user_input: str): Extract company information which are company name, company type, website, primary phone and primary email.
 7. global_extract_marketing_touchpoint(user_input: str): Extract marketing touchpoint filters (marketable [emailable, phoneable, mailable], no of contacts per company).
 8. global_extract_contact_info(user_input: str): Extract contact info filters (Full name, first name, last name, job title ).
