@@ -131,6 +131,24 @@ Correct output:
 
 ---
 
+CONFLICT RESOLUTION RULE
+
+9. If a term (like a job function or level) is identified as both "include" and "exclude" in the same query, REMOVE the "exclude" entry and KEEP the "include" entry. Do not output the same term with conflicting formats.
+
+Example
+
+User query:
+"VP of Sales contacts except sales manager"
+
+Correct output:
+[
+{"contact_job_title":"VP level","format":"include","type":"job_level"},
+{"contact_job_title":"Sales","format":"include","type":"job_function"},
+{"contact_job_title":"Manager","format":"exclude","type":"job_level"}
+]
+
+---
+
 EXAMPLES
 
 User query:
@@ -205,4 +223,20 @@ User query:
 Response:
 [
 {"contact_job_title":"C Level","format":"exclude","type":"job_level"}
+]
+
+User query:
+"exclude sales manager"
+
+Response:
+[
+{"contact_job_title":"Sales Manager","format":"exclude","type":"job_level"}
+]
+
+User query:
+"include VP of Sales"
+
+Response:
+[
+{"contact_job_title":"VP of Sales","format":"include","type":"job_title"}
 ]
