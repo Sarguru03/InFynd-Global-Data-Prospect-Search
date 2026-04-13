@@ -179,8 +179,17 @@ def global_combine_results_tool(tool_results: List[Any]) -> Dict[str, Any]:
                 "column_name": col,
                 **default_structure
             }
+            
+    # 3. Handle mutual exclusivity (remove exclusion items from inclusion)
+    for col, item in combined_map.items():
+        if "inclusion" in item and "exclusion" in item:
+            inc = item["inclusion"]
+            exc = item["exclusion"]
+            if isinstance(inc, list) and isinstance(exc, list):
+                # Filter out anything natively present in the exclusion list
+                item["inclusion"] = [x for x in inc if x not in exc]
     
-    # 3. Final list (the order can be preserved from ALL_FILTER_COLUMNS if desired)
+    # 4. Final list (the order can be preserved from ALL_FILTER_COLUMNS if desired)
     final_items = []
     for col in ALL_FILTER_COLUMNS:
         if col in combined_map:

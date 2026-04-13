@@ -66,14 +66,14 @@ class Config:
 # Data Models
 class FilterItem(BaseModel):
     """Represents a single filter item in the response."""
-    type: str = Field(..., description="Type of filter: 'sector', 'industry', or 'other'")
+    type: str = Field(..., description="Type of filter: 'sector', 'industry', 'sic_code' or 'other'")
     value: str = Field(..., description="The actual value of the filter")
     format: str = Field(..., description="Either 'include' or 'exclude'")
 
     @validator('type')
     def validate_type(cls, v):
-        if v not in ['sector', 'industry', 'other']:
-            raise ValueError("type must be 'sector', 'industry', or 'other'")
+        if v not in ['sector', 'industry', 'sic_code', 'other']:
+            raise ValueError("type must be 'sector', 'industry', 'sic_code', or 'other'")
         return v
 
     @validator('format')
@@ -421,54 +421,27 @@ class LLMClient:
         result = {
             "company_sector": {"include": [], "exclude": []},
             "company_industry": {"include": [], "exclude": []},
-            "company_sub_industry": {"include": [], "exclude": []}
+            "company_sub_industry": {"include": [], "exclude": []},
+            "UKSIC07Code": {"include": [], "exclude": []}
         }
         
         # Convert list of strings to sets for O(1) matching (case-insensitive)
         sector_set = {s.lower() for s in allowed_sectors}
         industry_set = {i.lower() for i in allowed_industries}
 
-        found_sector = False
-        found_industry = False
+        # Pre-load subindustry_map if needed
+        if not hasattr(self, 'subindustry_map'):
+            try:
+                map_path = self.config.CONFIG_DIR / "subindustry_map.json"
+                with open(map_path, "r", encoding="utf-8") as f:
+                    self.subindustry_map = json.load(f)
+            except Exception as e:
+                logger.error(f"Failed to load subindustry_map.json: {e}")
+                self.subindustry_map = []
 
-        # Rule 1: Sector Lookup
-        for item in items:
-            val = item.get("value", "").strip()
-            item_type = item.get("type", "other").lower()
-            fmt = item.get("format", "include").lower()
-            
-            if not val:
-                continue
-
-            if item_type == "sector" or (val.lower() in sector_set):
-                # We normalize the value to the one in our allowed list if possible
-                matched_val = next((s for s in allowed_sectors if s.lower() == val.lower()), val)
-                if fmt in result["company_sector"]:
-                    result["company_sector"][fmt].append(matched_val)
-                found_sector = True
-
-        # Rule 2: Industry Lookup (only if no sector found)
-        if not found_sector:
-            for item in items:
-                val = item.get("value", "").strip()
-                item_type = item.get("type", "other").lower()
-                fmt = item.get("format", "include").lower()
-                
-                if not val:
-                    continue
-
-                if item_type == "industry" or (val.lower() in industry_set):
-                    matched_val = next((i for i in allowed_industries if i.lower() == val.lower()), val)
-                    if fmt in result["company_industry"]:
-                        result["company_industry"][fmt].append(matched_val)
-                    found_industry = True
-
-        # Rule 3: Other / Subindustry Embedding Search
-        # Always process "other" type items via embedding search.
-        # Only fall through to embedding search for sector/industry typed items
-        # when no direct sector or industry match was found.
         sub_industry_includes = []
         sub_industry_excludes = []
+
         for item in items:
             val = item.get("value", "").strip()
             item_type = item.get("type", "other").lower()
@@ -476,31 +449,68 @@ class LLMClient:
             
             if not val:
                 continue
+
+            if item_type == "sic_code":
+                if fmt in result.get("UKSIC07Code", {}):
+                    if val not in result["UKSIC07Code"][fmt]:
+                        result["UKSIC07Code"][fmt].append(val)
+                continue
+
+            is_sector = (item_type == "sector") or (val.lower() in sector_set)
+            is_industry = (item_type == "industry") or (val.lower() in industry_set)
             
-            # Always process "other" items; process sector/industry items only if none matched above
-            should_search = (
-                item_type == "other"
-                or (item_type == "sector" and not found_sector)
-                or (item_type == "industry" and not found_industry)
-            )
+            matched_sector = ""
+            matched_industry = ""
+
+            # 1. Sector Lookup
+            if is_sector:
+                matched_sector = next((s for s in allowed_sectors if s.lower() == val.lower()), val)
+                if fmt in result["company_sector"]:
+                    if matched_sector not in result["company_sector"][fmt]:
+                        result["company_sector"][fmt].append(matched_sector)
+
+            # 2. Industry Lookup
+            if is_industry or is_sector:
+                matched_industry = next((i for i in allowed_industries if i.lower() == val.lower()), val)
+                if is_industry or (matched_industry.lower() in industry_set):
+                    if fmt in result["company_industry"]:
+                        if matched_industry not in result["company_industry"][fmt]:
+                            result["company_industry"][fmt].append(matched_industry)
+
+            # 3. Hierarchy Mapping from subindustry_map.json (No Embeddings)
+            target_sub_list = sub_industry_excludes if fmt == "exclude" else sub_industry_includes
+            mapped = False
             
-            if should_search:
-                heading_matches = self.matcher.find_heading_matches(val, k=5)
-                validated_matches = await self._validate_matches_with_llm(val, heading_matches, top_n=3)
+            for mapping in self.subindustry_map:
+                map_sec = mapping.get("sector", "")
+                map_ind = mapping.get("industry", "")
+                map_sub = mapping.get("sub_industry", "")
                 
-                if validated_matches:
-                    # Expand subsectors for ALL validated matches
-                    for validated_heading, _ in validated_matches:
-                        subsectors = self.matcher.alias_map.get(validated_heading, [])
-                        for match in subsectors:
-                            if fmt == "exclude":
-                                if match not in sub_industry_excludes:
-                                    sub_industry_excludes.append(match)
-                            else:
-                                if match not in sub_industry_includes:
-                                    sub_industry_includes.append(match)
+                if is_sector and matched_sector and map_sec.lower() == matched_sector.lower():
+                    # Take industry and sub_industry
+                    if map_ind and map_ind not in result["company_industry"][fmt]:
+                        result["company_industry"][fmt].append(map_ind)
+                    if map_sub and map_sub not in target_sub_list:
+                        target_sub_list.append(map_sub)
+                    mapped = True
+                
+                elif is_industry and matched_industry and map_ind.lower() == matched_industry.lower():
+                    # Take sub_industry
+                    if map_sub and map_sub not in target_sub_list:
+                        target_sub_list.append(map_sub)
+                    mapped = True
+                    
+                elif not is_sector and not is_industry and map_sub.lower() == val.lower():
+                    # Direct match on sub_industry
+                    if map_sub not in target_sub_list:
+                        target_sub_list.append(map_sub)
+                    mapped = True
             
-        # Ensure we return expanded subsectors for the validated headings
+            # Fallback if no mapping occurred
+            if not mapped and not is_sector and not is_industry:
+                if val not in target_sub_list:
+                    target_sub_list.append(val)
+            
         result["company_sub_industry"]["include"] = sub_industry_includes
         result["company_sub_industry"]["exclude"] = sub_industry_excludes
 
