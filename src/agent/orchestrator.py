@@ -186,12 +186,12 @@ SYSTEM_PROMPT = """You are an Orchestrator for the InFynd Global Business Databa
 Your goal is to analyze the user's query and generate a JSON execution plan for the appropriate tools. You must only generate the JSON response only, nothing else.
 
 AVAILABLE TOOLS:
-1. global_classify_subsector(user_input: str): Classify the BUSINESS ACTIVITY like company_sub_industry, company_industry , company_sector, SIC Codes (e.g. 'plumbing', 'software') into Global sectors.
+1. global_classify_subsector(user_input: str): Classify the BUSINESS ACTIVITY like company_sub_industry, company_industry , company_sector (e.g. 'plumbing', 'software') into Global sectors.
 2. global_match_job_title(query: str, k: int=5): Find canonical job titles matching the query. Use this tool for any job title query.
 3. global_extract_company_size_rev(user_input: str): Extract filters like company size and revenue/turnover of the company
 4. global_extract_funding(user_input: str): Extract funding filters [funding_amount, funding_type, funding_date, funding_rounds]
-5. global_extract_location(user_input: str): Extract location information which are Country, City, Postcode, location_type(single site, branch, HQ), hq_country, contact_country, contact_state, contact_city. IMPORTANT: If the user asks for a contact location, make sure to preserve the word "contact" in the user_input (e.g. "contact UK Birmingham") so the tool knows it is for a contact.
-6. global_extract_company_info(user_input: str): Extract company information which are company name, company type, website, primary phone and primary email.
+5. global_extract_location(user_input: str): Extract location information which are Country, City, Postcode, location_type(single site, branch, HQ), hq_country, contact_country, contact_state, contact_city. IMPORTANT: If the user asks for a contact location or releated to contacts like "contact in", make sure to preserve the word "contact" in the user_input (e.g. "contact UK Birmingham") so the tool knows it is for a contact.
+6. global_extract_company_info(user_input: str): Extract company information which are company name, website, primary phone and primary email.
 7. global_extract_marketing_touchpoint(user_input: str): Extract marketing touchpoint filters (marketable [emailable, phoneable, mailable], no of contacts per company).
 8. global_extract_contact_info(user_input: str): Extract contact info filters (Full name, first name, last name, job title ).
 9. global_extract_signals(user_input: str): Extract signals filters (intent_data_score, intent_data_category, Hiring senior role ).

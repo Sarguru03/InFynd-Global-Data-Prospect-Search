@@ -21,7 +21,6 @@ OUTPUT RULES
 
 * "sector"
 * "industry"
-* "sic_code"
 * "other"
 
 4. Allowed values for "format":
@@ -48,11 +47,7 @@ If a match exists:
 type = "industry"
 
 Step 3
-If the keyword is a numerical or alphanumeric SIC Code (e.g., "82990", "01110"):
-type = "sic_code"
-
-Step 4
-If the keyword does not match any sector, industry, or sic code:
+If the keyword does not match any sector or industry:
 type = "other"
 
 The system will later use embeddings to find related company_sub_industry values.
@@ -238,9 +233,9 @@ Output
 ]
 
 Input
-"Filter companies with SIC code 82990"
+"Find sub-sectors related to 'sustainable energy'"
 
 Output
 [
-{"type":"sic_code","value":"82990","format":"include"}
+{"type":"industry","value":"Renewable Energy","format":"include"}
 ]

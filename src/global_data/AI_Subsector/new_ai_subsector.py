@@ -66,14 +66,14 @@ class Config:
 # Data Models
 class FilterItem(BaseModel):
     """Represents a single filter item in the response."""
-    type: str = Field(..., description="Type of filter: 'sector', 'industry', 'sic_code' or 'other'")
+    type: str = Field(..., description="Type of filter: 'sector', 'industry' or 'other'")
     value: str = Field(..., description="The actual value of the filter")
     format: str = Field(..., description="Either 'include' or 'exclude'")
 
     @validator('type')
     def validate_type(cls, v):
-        if v not in ['sector', 'industry', 'sic_code', 'other']:
-            raise ValueError("type must be 'sector', 'industry', 'sic_code', or 'other'")
+        if v not in ['sector', 'industry', 'other']:
+            raise ValueError("type must be 'sector', 'industry', or 'other'")
         return v
 
     @validator('format')
@@ -448,12 +448,6 @@ class LLMClient:
             fmt = item.get("format", "include").lower()
             
             if not val:
-                continue
-
-            if item_type == "sic_code":
-                if fmt in result.get("UKSIC07Code", {}):
-                    if val not in result["UKSIC07Code"][fmt]:
-                        result["UKSIC07Code"][fmt].append(val)
                 continue
 
             is_sector = (item_type == "sector") or (val.lower() in sector_set)

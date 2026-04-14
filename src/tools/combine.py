@@ -16,7 +16,7 @@ ALL_FILTER_COLUMNS = [
     "country", "office_country", "city", "postcode", "location_type", "hq_country",
     "contact_country", "contact_state", "contact_city",
     "employee_range", "revenue_range",
-    "domain_name", "company_type", "company_primary_phone", "company_primary_email",
+    "domain_name", "company_primary_phone", "company_primary_email",
     "funding_amount", "funding_annouced_date", "funding_rounds", "funding_type",
     "contact_full_name", "contact_first_name", "contact_last_name",
     "contact_job_title", "contact_job_function", "contact_job_level",
