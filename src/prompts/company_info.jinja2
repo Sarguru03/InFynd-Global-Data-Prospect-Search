@@ -19,7 +19,6 @@ Identify the following fields:
 **Response Format**:
 [
   {"column_name": "domain_name", "inclusion": ["<domain_name>"], "exclusion": []},
-  {"column_name": "company_type", "inclusion": ["<company_type>"], "exclusion": []},
   {"column_name": "company_primary_phone", "inclusion": ["<company_primary_phone>"], "exclusion": []},
   {"column_name": "company_primary_email", "inclusion": ["<company_primary_email>"], "exclusion": []}
 ]
@@ -33,12 +32,4 @@ Output:
 [
   {"column_name": "domain_name", "inclusion": ["infynd"]}
 ]
-
-Example 2:
-Input : im looking for plc type companies
-output:
-[
-  {"column_name": "company_type", "inclusion": ["Public Limited Company"]}
-]
-
 RETURN JSON ONLY.
