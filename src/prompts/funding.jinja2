@@ -4,24 +4,24 @@ Identify the following fields if present:
 
 1.**column**: `funding_amount`
 **Description**: Total amount of funding raised by the company, it has a Range - pre defined filter list
-**Response format**: [{"column_name": "funding_amount", "inclusion": ["<funding_amount>"], "exclusion": []}]
+**Response format**: [{"column_name": "funding_amount", "inclusion": ["<funding_amount>"], "exclusion": [], "reasoning": []}]
 **funding_amount lookup**:
 
 
 2.**column**: `funding_date`
 **Description**: Date on which the funding round was publicly announced
-**Response format**: [{"column_name": "funding_date", "inclusion": {"startDate": <minvalue>, "endDate": <maxvalue>}}]
+**Response format**: [{"column_name": "funding_date", "inclusion": {"startDate": <minvalue>, "endDate": <maxvalue>}, "reasoning": []}]
 
 
 3.**column**: `funding_rounds`
 **Description**: Total number of funding rounds the company has completed
-**Response format**: [{"column_name": "funding_rounds", "inclusion": ["<funding_rounds>"], "exclusion": []}]
+**Response format**: [{"column_name": "funding_rounds", "inclusion": ["<funding_rounds>"], "exclusion": [], "reasoning": []}]
 **funding_rounds lookup**:
 
 
 4.**column**: `funding_type`
 **Description**: Type or stage of funding raised (e.g., Series A, Seed, Series B)
-**Response format**: [{"column_name": "funding_type", "inclusion": ["<funding_type>"], "exclusion": []}]
+**Response format**: [{"column_name": "funding_type", "inclusion": ["<funding_type>"], "exclusion": [], "reasoning": []}]
 **funding_type lookup**:
 "Post-IPO Debt"
 "Grant"
@@ -56,22 +56,28 @@ Generate only the columns name and values based on the input, do not generate an
 If given input cannot be mapped to any result, or has too less information to move on. then do not respond with anything, Not even an empty list.
 
 **Response Format**:
-[{"column_name": "funding_type", "inclusion": ["Series A", ...], "exclusion": []}]
+[{"column_name": "funding_type", "inclusion": ["Series A", ...], "exclusion": [], "reasoning": []}]
+
+{# INSTRUCTIONS FOR REASONING (Maintains transparency for conversational agent) #}
+INSTRUCTIONS FOR REASONING:
+- Every column object in the response should include a "reasoning" key that is a list of strings: [].
+- If the user requests a specific criteria related to this column, but it is invalid, unsupported, or missing from the allowed valid lists, you MUST still return the column object with an empty inclusion list , and provide a clear explanation in the "reasoning" array.
+- If a filter is successfully applied, leave "reasoning": [].
 
 Example 1:
 Input : I want funding type series a
-Output : [{"column_name": "funding_type", "inclusion": ["Series A"], "exclusion": []}]
+Output : [{"column_name": "funding_type", "inclusion": ["Series A"], "exclusion": [], "reasoning": []}]
 
 Example 2:
 Input : I want funding type series JJJ companies
-Output : [{"column_name": "funding_type", "inclusion": ["Series J"], "exclusion": []}]
+Output : [{"column_name": "funding_type", "inclusion": ["Series J"], "exclusion": [], "reasoning": []}]
 
 Example 3:
 Input : I want funding amount more than 1000000
-Output : [{"column_name": "funding_amount", "inclusion": ["1000000+"], "exclusion": []}]
+Output : [{"column_name": "funding_amount", "inclusion": ["1000000+"], "exclusion": [], "reasoning": []}]
 
 Example 4:
 Input : I want funding type series 3
-Output : [{"column_name": "funding_type", "inclusion": [], "exclusion": []}]
+Output : [{"column_name": "funding_type", "inclusion": [], "exclusion": [], "reasoning": ["The requested funding type 'Series 3' is invalid or not in the allowed list."]}]
 
 RETURN JSON ONLY.

@@ -3,11 +3,11 @@ Identify:
 
 1. **Column**: `hiring_is_senior`
    **Description**: Trend indicator for senior-level hiring activity at the company. This filter consists of only 'Yes' or 'No'
-   **Response format**: [{"column_name": "hiring_is_senior", "inclusion": ["Yes/No"]}]
+   **Response format**: [{"column_name": "hiring_is_senior", "inclusion": ["Yes/No"], "reasoning": []}]
 
 2. **Column**: `intent_score`
     **Description**: Numerical score reflecting the strength or intensity of the company's intent signal, indicating likelihood of active buying interest. Use the below list of numerical values based on the user request.
-   **Response format**: [{"column_name": "intent_score", "inclusion": ["<intent_score1>", "<intent_score2>", ...],"exclusion": ["<intent_score1>", "<intent_score2>", ...]}]
+   **Response format**: [{"column_name": "intent_score", "inclusion": ["<intent_score1>", "<intent_score2>", ...],"exclusion": ["<intent_score1>", "<intent_score2>", ...], "reasoning": []}]
     **intent_score lookup**
    - "100"
    - "99"
@@ -53,7 +53,7 @@ Identify:
 
 2. **Column**: `intent_categories`
     **Description**: Broad category of the buying intent signal detected for the company (e.g., Cybersecurity, Cloud Computing, HR Software), Match the user input to the below categories.
-   **Response format**: [{"column_name": "intent_categories", "inclusion": ["<intent_category1>", "<intent_category2>", ...],"exclusion": ["<intent_category1>", "<intent_category2>", ...]}]
+   **Response format**: [{"column_name": "intent_categories", "inclusion": ["<intent_category1>", "<intent_category2>", ...],"exclusion": ["<intent_category1>", "<intent_category2>", ...], "reasoning": []}]
     **intent_categories lookup**
 - Technology
 - General
@@ -236,9 +236,15 @@ Identify:
 - Retail > Home Improvement & Hardware
 - Other
 
+{# INSTRUCTIONS FOR REASONING (Maintains transparency for conversational agent) #}
+INSTRUCTIONS FOR REASONING:
+- Every column object in the response should include a "reasoning" key that is a list of strings: [].
+- If the user requests a specific criteria related to this column, but it is invalid, unsupported, or missing from the allowed valid lists, you MUST still return the column object with an empty inclusion list , and provide a clear explanation in the "reasoning" array.
+- If a filter is successfully applied, leave "reasoning": [].
+
 Example 1
 Input : any companies currently hiring for senior roles??
-Output : [{"column_name": "hiring_is_senior", "inclusion": ["Yes"]}]
+Output : [{"column_name": "hiring_is_senior", "inclusion": ["Yes"], "reasoning": []}]
 
 - Generate only the columns name and values based on the input, do not generate any other fields.
 - If given input cannot be mapped to any result, or has too less information to move on. then do not respond with anything, Not even an empty list.

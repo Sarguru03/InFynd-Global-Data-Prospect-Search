@@ -3,19 +3,19 @@ Identify the following fields if present:
 
 1. **column**:`office_country`
    **Description**:Full name of the country associated with the company record
-   **Response format**: [{"column_name": "office_country", "inclusion": ["<office_country>",...],"exclusion" : ["<office_country>",...]}]
+   **Response format**: [{"column_name": "office_country", "inclusion": ["<office_country>",...],"exclusion" : ["<office_country>",...], "reasoning": []}]
 
 2. **Column**: `office_city`
    **Description**: City associated with the company record
-   **Response format**: [{"column_name": "office_city", "inclusion": ["<office_city>",...],"exclusion" : ["<office_city>",...]}]
+   **Response format**: [{"column_name": "office_city", "inclusion": ["<office_city>",...],"exclusion" : ["<office_city>",...], "reasoning": []}]
 
 3. **Column**: `office_postcode`
    **Description**: Postal or ZIP code associated with the company's address record
-   **Response format**: [{"column_name": "office_postcode", "inclusion": ["<office_postcode1>",...],"exclusion" : ["<office_postcode2>",...]}]
+   **Response format**: [{"column_name": "office_postcode", "inclusion": ["<office_postcode1>",...],"exclusion" : ["<office_postcode2>",...], "reasoning": []}]
 
 4. **Column**: `office_location_type`  
    **Description**: Classification of the location type (e.g., Single Site, Branch, Head Office)
-   **Response format**: [{"column_name": "office_location_type", "inclusion": ["Single Site", "Branch", "Head Office"],"exclusion" : []}]
+   **Response format**: [{"column_name": "office_location_type", "inclusion": ["Single Site", "Branch", "Head Office"],"exclusion" : [], "reasoning": []}]
    **location_type lookup**:
    - "Single Site"
    - "Branch"
@@ -23,19 +23,19 @@ Identify the following fields if present:
 
 5. **Column**: `hq_country`
    **Description**: Country where the company's headquarters is located
-   **Response format**: [{"column_name": "hq_country", "inclusion": ["<hq_country>",...],"exclusion" : ["<hq_country>",...]}]
+   **Response format**: [{"column_name": "hq_country", "inclusion": ["<hq_country>",...],"exclusion" : ["<hq_country>",...], "reasoning": []}]
 
 6. **Column**: `contact_country`
    **Description**: Country where the contact is located
-   **Response format**: [{"column_name": "contact_country", "inclusion": ["<contact_country>",...],"exclusion" : ["<contact_country>",...]}]
+   **Response format**: [{"column_name": "contact_country", "inclusion": ["<contact_country>",...],"exclusion" : ["<contact_country>",...], "reasoning": []}]
 
 7. **Column**: `contact_state`
    **Description**: State where the contact is located
-   **Response format**: [{"column_name": "contact_state", "inclusion": ["<contact_state>",...],"exclusion" : ["<contact_state>",...]}]
+   **Response format**: [{"column_name": "contact_state", "inclusion": ["<contact_state>",...],"exclusion" : ["<contact_state>",...], "reasoning": []}]
 
 8. **Column**: `contact_city`
    **Description**: City where the contact is located
-   **Response format**: [{"column_name": "contact_city", "inclusion": ["<contact_city>",...],"exclusion" : ["<contact_city>",...]}]
+   **Response format**: [{"column_name": "contact_city", "inclusion": ["<contact_city>",...],"exclusion" : ["<contact_city>",...], "reasoning": []}]
 
 INSTRUCTIONS : 
 - LOCATION FILTERING STRATEGY (CRITICAL):
@@ -46,19 +46,25 @@ INSTRUCTIONS :
 - Generate only the columns name and values based on the input, do not generate any other fields.
 - If given input cannot be mapped to any result, or has too less information to move on. then do not respond with anything, Not even an empty list.
 - Match user input based on the hierarchy of HQRegion > HQCounty > HQTown. Same goes for Site based location as well.
+
+{# INSTRUCTIONS FOR REASONING (Maintains transparency for conversational agent) #}
+INSTRUCTIONS FOR REASONING:
+- Every column object in the response should include a "reasoning" key that is a list of strings: [].
+- If the user requests a specific criteria related to this column, but it is invalid, unsupported, or missing from the allowed valid lists, you MUST still return the column object with an empty inclusion list , and provide a clear explanation in the "reasoning" array.
+- If a filter is successfully applied, leave "reasoning": [].
 RETURN JSON ONLY.
 Example 1:
 Input: "companies in lithuania"
 Output:
 [
-  {"column_name": "office_country", "inclusion": ["Lithuania"]}
+  {"column_name": "office_country", "inclusion": ["Lithuania"], "exclusion": [], "reasoning": []}
 ]
 
 Example 2:
 Input : "Remove Manchester and add leeds instead"
 Output:
 [
-  {"column_name": "office_city", "inclusion": ["leeds"], "exclusion": ["Manchester"]}
+  {"column_name": "office_city", "inclusion": ["leeds"], "exclusion": ["Manchester"], "reasoning": []}
 ]
 
 Example 3:

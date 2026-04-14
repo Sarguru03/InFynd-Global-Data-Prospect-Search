@@ -9,7 +9,7 @@ import os
 import json
 import logging
 from typing import List, Dict, Any, Optional, Set, Tuple
-from langfuse.openai import AsyncOpenAI
+from langfuse.openai import AsyncOpenAI  # For observability via Langfuse
 from pydantic import BaseModel, Field, validator
 from pathlib import Path
 from dotenv import load_dotenv
@@ -69,6 +69,7 @@ class FilterItem(BaseModel):
     type: str = Field(..., description="Type of filter: 'sector', 'industry' or 'other'")
     value: str = Field(..., description="The actual value of the filter")
     format: str = Field(..., description="Either 'include' or 'exclude'")
+    reasoning: List[str] = Field(default_factory=list, description="List of strings explaining the matching logic")
 
     @validator('type')
     def validate_type(cls, v):
@@ -419,10 +420,10 @@ class LLMClient:
     ) -> List[Dict[str, Any]]:
         """Process LLM classifications and apply business rules."""
         result = {
-            "company_sector": {"include": [], "exclude": []},
-            "company_industry": {"include": [], "exclude": []},
-            "company_sub_industry": {"include": [], "exclude": []},
-            "UKSIC07Code": {"include": [], "exclude": []}
+            "company_sector": {"include": [], "exclude": [], "reasoning": []},
+            "company_industry": {"include": [], "exclude": [], "reasoning": []},
+            "company_sub_industry": {"include": [], "exclude": [], "reasoning": []},
+            "UKSIC07Code": {"include": [], "exclude": [], "reasoning": []}
         }
         
         # Convert list of strings to sets for O(1) matching (case-insensitive)
@@ -446,6 +447,7 @@ class LLMClient:
             val = item.get("value", "").strip()
             item_type = item.get("type", "other").lower()
             fmt = item.get("format", "include").lower()
+            reasoning = item.get("reasoning", [])
             
             if not val:
                 continue
@@ -462,6 +464,11 @@ class LLMClient:
                 if fmt in result["company_sector"]:
                     if matched_sector not in result["company_sector"][fmt]:
                         result["company_sector"][fmt].append(matched_sector)
+                    # Accumulate reasoning
+                    if reasoning:
+                        for r in reasoning:
+                            if r not in result["company_sector"]["reasoning"]:
+                                result["company_sector"]["reasoning"].append(r)
 
             # 2. Industry Lookup
             if is_industry or is_sector:
@@ -470,6 +477,11 @@ class LLMClient:
                     if fmt in result["company_industry"]:
                         if matched_industry not in result["company_industry"][fmt]:
                             result["company_industry"][fmt].append(matched_industry)
+                        # Accumulate reasoning for clarity
+                        if reasoning:
+                            for r in reasoning:
+                                if r not in result["company_industry"]["reasoning"]:
+                                    result["company_industry"]["reasoning"].append(r)
 
             # 3. Hierarchy Mapping from subindustry_map.json (No Embeddings)
             target_sub_list = sub_industry_excludes if fmt == "exclude" else sub_industry_includes

@@ -3,13 +3,13 @@ from typing import List, Dict, Any
 
 logger = logging.getLogger(__name__)
 
-# Default filter structures for all potential columns
+# Default filter structures for all potential columns (Ensures consistent output for conversational agent)
 COLUMN_DEFAULTS = {
-    "marketable": {"inclusion": [], "operator": "AND"},
-    "noOfContact": {"inclusion": []},
-    "senior_hiring_trend": {"inclusion": []},
-    "funding_annouced_date": {"inclusion": {"startDate": None, "endDate": None}},
-    "inclusion_exclusion_default": {"inclusion": [], "exclusion": []}
+    "marketable": {"inclusion": [], "operator": "AND", "reasoning": []},
+    "noOfContact": {"inclusion": [], "reasoning": []},
+    "senior_hiring_trend": {"inclusion": [], "reasoning": []},
+    "funding_annouced_date": {"inclusion": {"startDate": None, "endDate": None}, "reasoning": []},
+    "inclusion_exclusion_default": {"inclusion": [], "exclusion": [], "reasoning": []}
 }
 
 ALL_FILTER_COLUMNS = [
@@ -40,7 +40,8 @@ def _process_matches(res: Dict[str, Any]) -> List[Dict[str, Any]]:
                 items.append({
                     "column_name": col_key,
                     "inclusion": list(set(inc)),
-                    "exclusion": list(set(exc))
+                    "exclusion": list(set(exc)),
+                    "reasoning": raw[col_key].get("reasoning", [])
                 })
     
     # Fallback: if no raw response, use legacy matches/excluded format
@@ -57,7 +58,8 @@ def _process_matches(res: Dict[str, Any]) -> List[Dict[str, Any]]:
             items.append({
                 "column_name": "contact_job_title",
                 "inclusion": list(set(titles)),
-                "exclusion": list(set(excluded))
+                "exclusion": list(set(excluded)),
+                "reasoning": []  # Job title matcher reasoning is currently handled via raw output if available
             })
     
     return items
@@ -90,7 +92,8 @@ def _extract_subsector_filters(sub_item: Dict[str, Any]) -> List[Dict[str, Any]]
                     items.append({
                         "column_name": target_col,
                         "inclusion": inc,
-                        "exclusion": exc
+                        "exclusion": exc,
+                        "reasoning": col_data.get("reasoning", [])
                     })
     return items
 
@@ -150,8 +153,8 @@ def global_combine_results_tool(tool_results: List[Any]) -> Dict[str, Any]:
             return
             
         existing = combined_map[col]
-        # Simple merge for inclusion/exclusion lists
-        for key in ["inclusion", "exclusion"]:
+        # Simple merge for list values (inclusion, exclusion, reasoning)
+        for key in ["inclusion", "exclusion", "reasoning"]:
             if key in item and isinstance(item[key], list):
                 if key not in existing:
                     existing[key] = item[key]

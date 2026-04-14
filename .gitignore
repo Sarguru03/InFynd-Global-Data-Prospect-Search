@@ -3,3 +3,6 @@ __pycache__
 .env
 *.log
 *.pyc
+*.xlsx
+*.csv
+test_pipeline.py

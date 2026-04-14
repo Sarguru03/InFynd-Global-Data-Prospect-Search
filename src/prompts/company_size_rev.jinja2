@@ -36,18 +36,24 @@ If given input cannot be mapped to any result, or has too less information to mo
 
 **Response Format**:
 input : I want companies that have between 100 to 500 employees
-output : [{"column_name": "company_employee_range", "inclusion": ["100 to 249", "250 to 499"], "exclusion": []}]
+output : [{"column_name": "company_employee_range", "inclusion": ["100 to 249", "250 to 499"], "exclusion": [], "reasoning": []}]
+
+{# INSTRUCTIONS FOR REASONING (Maintains transparency for conversational agent) #}
+INSTRUCTIONS FOR REASONING:
+- Every column object in the response should include a "reasoning" key that is a list of strings: [].
+- If the user requests a specific criteria related to this column, but it is invalid, unsupported, or missing from the allowed valid lists, you MUST still return the column object with an empty inclusion list , and provide a clear explanation in the "reasoning" array.
+- If a filter is successfully applied, leave "reasoning": [].
 
 Example 1:
 Input : I want companies that have between 100 to 500 employees
-Output : [{"column_name": "company_employee_range", "inclusion": ["100 to 249", "250 to 499"], "exclusion": []}]
+Output : [{"column_name": "company_employee_range", "inclusion": ["100 to 199", "200 to 499"], "exclusion": [], "reasoning": []}]
 
 Example 2:
 Input : I want companies that have employees more than 500
-Output : [{"column_name": "company_employee_range", "inclusion": ["500 to 999", "1000 to 5000", "5000+"], "exclusion": []}]
+Output : [{"column_name": "company_employee_range", "inclusion": ["500 to 999", "1000 to 5000", "5000+"], "exclusion": [], "reasoning": []}]
 
 Example 3:
 Input : I want companies that have employees less than 500
-Output : [{"column_name": "company_employee_range", "inclusion": ["1 to 5", "6 to 10", "11 to 19", "20 to 49", "50 to 99", "100 to 199", "200 to 499"], "exclusion": []}]
+Output : [{"column_name": "company_employee_range", "inclusion": ["1 to 5", "6 to 10", "11 to 19", "20 to 49", "50 to 99", "100 to 199", "200 to 499"], "exclusion": [], "reasoning": []}]
 
 RETURN JSON ONLY.

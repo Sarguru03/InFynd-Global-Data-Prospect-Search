@@ -5,8 +5,14 @@ Identify:
 
 **Response Format**:
 [
-  {"column_name": "contact_full_name", "inclusion": ["John Doe"]}
+  {"column_name": "contact_full_name", "inclusion": ["John Doe"], "exclusion": [], "reasoning": []}
 ]
+
+{# INSTRUCTIONS FOR REASONING (Maintains transparency for conversational agent) #}
+INSTRUCTIONS FOR REASONING:
+- Every column object in the response should include a "reasoning" key that is a list of strings: [].
+- If the user requests a specific criteria related to this column, but it is invalid, unsupported, or missing from the allowed valid lists, you MUST still return the column object with an empty inclusion list , and provide a clear explanation in the "reasoning" array.
+- If a filter is successfully applied, leave "reasoning": [].
 
 INSTRUCTIONS : 
 Generate only the filters that is asked in the user prompt.
@@ -14,10 +20,10 @@ If given input cannot be mapped to any result, or has too less information to mo
 
 Example 1:
 Input : I want to find john doe
-Output : [{"column_name": "contact_full_name", "inclusion": ["John Doe"]}]
+Output : [{"column_name": "contact_full_name", "inclusion": ["John Doe"], "exclusion": [], "reasoning": []}]
 
 Example 2:
 Input : I need to find the contact details of Bob Smith
-Output : [{"column_name": "contact_full_name", "inclusion": ["Bob Smith"]}]
+Output : [{"column_name": "contact_full_name", "inclusion": ["Bob Smith"], "exclusion": [], "reasoning": []}]
 
 RETURN JSON ONLY.

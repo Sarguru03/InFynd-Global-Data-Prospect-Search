@@ -16,6 +16,7 @@ OUTPUT RULES
 * type
 * value
 * format
+* reasoning (list of strings explaining why if invalid/unsupported, else empty [])
 
 3. Allowed values for "type":
 
@@ -105,8 +106,8 @@ Input
 
 Output
 [
-{"type":"sector","value":"Media, Publishing & Entertainment","format":"include"},
-{"type":"sector","value":"Marketing & Advertising","format":"include"}
+{"type":"sector","value":"Media, Publishing & Entertainment","format":"include", "reasoning": ["the query matched to the sector filter: 'Media, Publishing & Entertainment'"]},
+{"type":"sector","value":"Marketing & Advertising","format":"include", "reasoning": ["the query matched to the sector filter: 'Marketing & Advertising'"]}
 ]
 
 ---
@@ -158,8 +159,8 @@ Input
 
 Output
 [
-{"type":"sector","value":"Finance","format":"exclude"},
-{"type":"industry","value":"Banking","format":"exclude"}
+{"type":"sector","value":"Finance","format":"exclude", "reasoning": ["the query matched to the sector filter: 'Finance'"]},
+{"type":"industry","value":"Banking","format":"exclude", "reasoning": ["the query matched to the industry filter: 'Banking'"]}
 ]
 
 ---
@@ -168,7 +169,12 @@ OUTPUT RULE
 
 12. Return ONE object per extracted keyword.
 
-13. Output ONLY the JSON array. No extra text.
+{# INSTRUCTIONS FOR REASONING (Maintains transparency for conversational agent) #}
+13. For Every matched keyword, provide a clear explanation in the "reasoning" array.
+- For industry or sector matches, the reasoning MUST be: ["the query matched to the industry filter: '<matched_value>'"] or ["the query matched to the sector filter: '<matched_value>'"], where <matched_value> is the EXACT canonical name from the Sectors or Industries list provided below.
+- IF a requested keyword or filter is entirely unsupported or invalid, return it with formatting but include an explanation in the "reasoning" array.
+
+14. Output ONLY the JSON array. No extra text.
 
 ---
 
@@ -187,7 +193,7 @@ Input
 
 Output
 [
-{"type":"industry","value":"Fintech","format":"include"}
+{"type":"industry","value":"Fintech","format":"include", "reasoning": ["the query matched to the industry filter: 'Fintech'"]}
 ]
 
 Input
@@ -195,7 +201,7 @@ Input
 
 Output
 [
-{"type":"sector","value":"Retail","format":"include"}
+{"type":"sector","value":"Retail","format":"include", "reasoning": ["the query matched to the sector filter: 'Retail'"]}
 ]
 
 Input
@@ -203,7 +209,7 @@ Input
 
 Output
 [
-{"type":"other","value":"Taxi","format":"include"}
+{"type":"other","value":"Taxi","format":"include", "reasoning": []}
 ]
 
 Input
@@ -211,7 +217,7 @@ Input
 
 Output
 [
-{"type":"sector","value":"Healthcare","format":"exclude"}
+{"type":"sector","value":"Healthcare","format":"exclude", "reasoning": ["the query matched to the sector filter: 'Healthcare'"]}
 ]
 
 Input
@@ -219,7 +225,7 @@ Input
 
 Output
 [
-{"type":"other","value":"Plumbing","format":"include"}
+{"type":"other","value":"Plumbing","format":"include", "reasoning": []}
 ]
 
 Input
