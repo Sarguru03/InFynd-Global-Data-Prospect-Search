@@ -4827,7 +4827,12 @@
     "Septic Tanks",
     "Emergency Dental Treatment",
     "Water Services",
-    "Water Utility Companies"
+    "Water Utility Companies",
+    "HVAC Equipment Sales & Service",
+    "Heating Services - Industrial & Commercial",
+    "(HVAC) Heating Contractors & Consultants",
+    "Ventilation System Contractors/HVAC Service",
+    "Boilers - Servicing, Replacements & Repairs"
   ],
   "Training Academy": [
     "Training Academy",
@@ -19439,15 +19444,7 @@
     "Plumbers",
     "Merchants/Dealers",
     "Engineers' Merchants",
-    "Agricultural Merchants/dealers",
-    "Builders Merchants",
-    "Decorators' Merchants",
-    "Stone Merchants",
-    "Glass Merchants",
-    "Produce Merchants/Dealers",
-    "Ice Merchants",
-    "Grain Merchants",
-    "Tea & Coffee Merchants"
+    "Builders Merchants"
   ],
   "Lift Manufacturers": [
     "Lift Manufacturers",
@@ -36712,7 +36709,12 @@
     "Gas Engineers",
     "Pipeline Manufacturer",
     "Mechanical Engineers",
-    "Electrician"
+    "Electrician",
+    "HVAC Equipment Sales & Service",
+    "Heating Services - Industrial & Commercial",
+    "(HVAC) Heating Contractors & Consultants",
+    "Ventilation System Contractors/HVAC Service",
+    "Boilers - Servicing, Replacements & Repairs"
   ],
   "Home & Garden": [
     "Home & Garden",
