@@ -183,22 +183,27 @@ class FAISSMatcher:
             return []
 
         matched_headings = []
+        seen_headings = set()
 
         # 1. Direct Match Check (Alias Map Headings)
         for heading in self.alias_map.keys():
             if self.normalize_query(heading) == normalized_query:
-                res = [(heading, 1.0)]
+                matched_headings.append((heading, 1.0))
+                seen_headings.add(heading)
                 print("[RETRIEVER] RESULTS (Direct Match):")
-                print(res)
-                return res
+                print([(heading, 1.0)])
+                # Intentionally not returning early here to allow embedding search for more results
 
-        # 2. Embedding Search (if no direct match)
+        # 2. Embedding Search
         if self.vector_store:
             try:
                 # Try direct text index match first exactly
                 if normalized_query in self.vector_store.key_to_index:
                     results = self.vector_store.most_similar(normalized_query, topn=k)
-                    matched_headings.extend(results)
+                    for res in results:
+                        if res[0] not in seen_headings:
+                            matched_headings.append(res)
+                            seen_headings.add(res[0])
                 else:
                     # TRUE SEMANTIC SEARCH
                     try:
@@ -215,21 +220,31 @@ class FAISSMatcher:
                         print(len(query_vector))
 
                         results = self.vector_store.similar_by_vector(query_vector, topn=k)
-                        matched_headings.extend(results)
+                        for res in results:
+                            if res[0] not in seen_headings:
+                                matched_headings.append(res)
+                                seen_headings.add(res[0])
                     except ImportError:
                         import difflib
                         keys = list(self.vector_store.key_to_index.keys())
                         close_matches = difflib.get_close_matches(normalized_query, keys, n=1, cutoff=0.6)
                         if close_matches:
                             results = self.vector_store.most_similar(close_matches[0], topn=k)
-                            matched_headings.extend(results)
+                            for res in results:
+                                if res[0] not in seen_headings:
+                                    matched_headings.append(res)
+                                    seen_headings.add(res[0])
             except Exception as e:
                 print("========================================")
                 print("[ERROR] ❌ FAILURE")
                 print(str(e))
                 logger.error(f"Error finding matches for {query}: {e}")
 
+        # Keep top k results after combining direct match and embedding results
+        # We sort them by score descending. Since direct match has 1.0, it will be at the top.
+        matched_headings.sort(key=lambda x: x[1], reverse=True)
         res = matched_headings[:k]
+        
         print("[RETRIEVER] RESULTS:")
         print(res)
         return res
