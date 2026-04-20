@@ -19,12 +19,12 @@ Identify the following fields if present:
 
 **Range Selection Rules for funding_amount:**
 - "more than X" or "above X" or "greater than X" → Use **inclusion array only** - include all ranges where the **minimum value** is greater than or equal to X
-  - Ex: "more than 10K" → inclusion: ["10K To 100K", "100K To 1M", "1M To 10M", "10M To 50M", "50M To 100M", "100M To 1B", "1B To 10B", "10B+", "Uncategorized"], exclusion: []
-  - Ex: "more than 1M" → inclusion: ["1M To 10M", "10M To 50M", "50M To 100M", "100M To 1B", "1B To 10B", "10B+", "Uncategorized"], exclusion: []
+  - Ex: "more than 10K" → inclusion: ["10K To 100K", "100K To 1M", "1M To 10M", "10M To 50M", "50M To 100M", "100M To 1B", "1B To 10B", "10B+"], exclusion: []
+  - Ex: "more than 1M" → inclusion: ["1M To 10M", "10M To 50M", "50M To 100M", "100M To 1B", "1B To 10B", "10B+"], exclusion: []
 - "less than X" or "below X" or "under X" → Use **exclusion array only** - exclude all ranges where the **minimum value** is greater than or equal to X
   - Ex: "less than 1M" → inclusion: [], exclusion: ["1M To 10M", "10M To 50M", "50M To 100M", "100M To 1B", "1B To 10B", "10B+"]
   - Ex: "less than 10M" → inclusion: [], exclusion: ["10M To 50M", "50M To 100M", "100M To 1B", "1B To 10B", "10B+"]
-- Always include "Uncategorized" in inclusion unless explicitly excluded
+- Include "Uncategorized" into the list, if user specifically asks for it.
 - If user specifies an exact range (e.g., "1M to 10M"), include only that specific range in inclusion
 
 
@@ -94,7 +94,7 @@ Output : [{"column_name": "funding_type", "inclusion": ["Series J"], "exclusion"
 
 Example 3:
 Input : I want funding amount more than 1000000
-Output : [{"column_name": "funding_amount", "inclusion": ["1M To 10M", "10M To 50M", "50M To 100M", "100M To 1B", "1B To 10B", "10B+", "Uncategorized"], "exclusion": [], "reasoning": []}]
+Output : [{"column_name": "funding_amount", "inclusion": ["1M To 10M", "10M To 50M", "50M To 100M", "100M To 1B", "1B To 10B", "10B+"], "exclusion": [], "reasoning": []}]
 
 Example 4:
 Input : I want funding type series 3
