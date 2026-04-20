@@ -3,9 +3,29 @@ Avoid hallucination: Only return values explicitly present in the user input and
 Identify the following fields if present:
 
 1.**column**: `funding_amount`
-**Description**: Total amount of funding raised by the company, it has a Range - pre defined filter list
+**Description**: Total amount of funding raised by the company, it has a Range - pre defined filter list of ranges
 **Response format**: [{"column_name": "funding_amount", "inclusion": ["<funding_amount>"], "exclusion": [], "reasoning": []}]
 **funding_amount lookup**:
+"Up To 10K"
+"10K To 100K"
+"100K To 1M"
+"1M To 10M"
+"10M To 50M"
+"50M To 100M"
+"100M To 1B"
+"1B To 10B"
+"10B+"
+"Uncategorized"
+
+**Range Selection Rules for funding_amount:**
+- "more than X" or "above X" or "greater than X" → Use **inclusion array only** - include all ranges where the **minimum value** is greater than or equal to X
+  - Ex: "more than 10K" → inclusion: ["10K To 100K", "100K To 1M", "1M To 10M", "10M To 50M", "50M To 100M", "100M To 1B", "1B To 10B", "10B+", "Uncategorized"], exclusion: []
+  - Ex: "more than 1M" → inclusion: ["1M To 10M", "10M To 50M", "50M To 100M", "100M To 1B", "1B To 10B", "10B+", "Uncategorized"], exclusion: []
+- "less than X" or "below X" or "under X" → Use **exclusion array only** - exclude all ranges where the **minimum value** is greater than or equal to X
+  - Ex: "less than 1M" → inclusion: [], exclusion: ["1M To 10M", "10M To 50M", "50M To 100M", "100M To 1B", "1B To 10B", "10B+"]
+  - Ex: "less than 10M" → inclusion: [], exclusion: ["10M To 50M", "50M To 100M", "100M To 1B", "1B To 10B", "10B+"]
+- Always include "Uncategorized" in inclusion unless explicitly excluded
+- If user specifies an exact range (e.g., "1M to 10M"), include only that specific range in inclusion
 
 
 2.**column**: `funding_date`
@@ -74,7 +94,7 @@ Output : [{"column_name": "funding_type", "inclusion": ["Series J"], "exclusion"
 
 Example 3:
 Input : I want funding amount more than 1000000
-Output : [{"column_name": "funding_amount", "inclusion": ["1000000+"], "exclusion": [], "reasoning": []}]
+Output : [{"column_name": "funding_amount", "inclusion": ["1M To 10M", "10M To 50M", "50M To 100M", "100M To 1B", "1B To 10B", "10B+", "Uncategorized"], "exclusion": [], "reasoning": []}]
 
 Example 4:
 Input : I want funding type series 3
