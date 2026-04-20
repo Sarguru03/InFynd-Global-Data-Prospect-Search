@@ -5,6 +5,8 @@ Do not include explanations, apologies, or conversational text.
 
 Your task is to extract sector or industry keywords from the user input.
 
+When extracting a user query, if by chance the user makes a typing mistake, correct it and pass the corrected value to the tool.
+
 ---
 
 OUTPUT RULES
@@ -64,6 +66,8 @@ EXTRACTION RULES
 7. Do NOT expand the query or invent related fields.
 
 8. Remove generic business words before extracting keywords.
+
+9. Correct the spelling mistakes if any.
 
 Ignore words such as:
 
