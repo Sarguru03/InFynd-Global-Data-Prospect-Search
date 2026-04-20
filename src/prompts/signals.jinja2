@@ -6,50 +6,20 @@ Identify:
    **Response format**: [{"column_name": "hiring_is_senior", "inclusion": ["Yes/No"], "reasoning": []}]
 
 2. **Column**: `intent_score`
-    **Description**: Numerical score reflecting the strength or intensity of the company's intent signal, indicating likelihood of active buying interest. Use the below list of numerical values based on the user request.
-   **Response format**: [{"column_name": "intent_score", "inclusion": ["<intent_score1>", "<intent_score2>", ...],"exclusion": ["<intent_score1>", "<intent_score2>", ...], "reasoning": []}]
-    **intent_score lookup**
-   - "100"
-   - "99"
-   - "98"
-   - "97"
-   - "96"
-   - "94"
-   - "95"
-   - "93"
-   - "84"
-   - "92"
-   - "91"
-   - "90"
-   - "89"
-   - "82"
-   - "88"
-   - "87"
-   - "86"
-   - "81"
-   - "85"
-   - "79"
-   - "83"
-   - "78"
-   - "75"
-   - "76"
-   - "73"
-   - "77"
-   - "80"
-   - "72"
-   - "68"
-   - "70"
-   - "74"
-   - "69"
-   - "67"
-   - "66"
-   - "71"
-   - "61"
-   - "65"
-   - "64"
-   - "63"
-   - "62"
-   - "60"
+    **Description**: Numerical score reflecting the strength or intensity of the company's intent signal, indicating likelihood of active buying interest. Map user requests to the appropriate range categories below. Always use range categories, not individual scores.
+   **Response format**: [{"column_name": "intent_score", "inclusion": ["<range1>", "<range2>", ...],"exclusion": ["<range1>", "<range2>", ...], "reasoning": []}]
+    **intent_score range lookup**
+   - "60 To 70"
+   - "70 To 80"
+   - "80 To 90"
+   - "90 To 100"
+   - "Uncategorized"
+
+    **Mapping Logic**:
+    - If user asks for "scoring above 60" or "above 60" → Include: ["60 To 70", "70 To 80", "80 To 90", "90 To 100"] Exclude:[]
+    - If user asks for "scoring below 70" or "below 70" → Include: [] Exclude:["70 To 80", "80 To 90", "90 To 100"]
+    - If user asks for a specific range (e.g., "60 to 70", "in the 80s") → Include only that range
+    - Include or Exclude "Uncategorized" ONLY if the user specifically asks for it (e.g., "include uncategorized", "show uncategorized scores")
 
 2. **Column**: `intent_categories`
     **Description**: Broad category of the buying intent signal detected for the company (e.g., Cybersecurity, Cloud Computing, HR Software), Match the user input to the below categories.
