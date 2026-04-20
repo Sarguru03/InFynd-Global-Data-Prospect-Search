@@ -6,23 +6,24 @@ logger = logging.getLogger(__name__)
 # Default filter structures for all potential columns (Ensures consistent output for conversational agent)
 COLUMN_DEFAULTS = {
     "marketable": {"inclusion": [], "operator": "AND", "reasoning": []},
-    "noOfContacts": {"inclusion": [], "reasoning": []},
-    "hiring_is_senior": {"inclusion": [], "reasoning": []},
-    "funding_date": {"inclusion": {"startDate": None, "endDate": None}, "reasoning": []},
+    "noOfContact": {"inclusion": [], "reasoning": []},
+    "senior_hiring_trend": {"inclusion": [], "reasoning": []},
+    "funding_annouced_date": {"inclusion": {"startDate": None, "endDate": None}, "reasoning": []},
     "inclusion_exclusion_default": {"inclusion": [], "exclusion": [], "reasoning": []}
 }
 
 ALL_FILTER_COLUMNS = [
-    "office_country", "office_city", "office_postcode", "office_location_type", "hq_country",
+    "country", "office_country", "city", "postcode", "location_type", "hq_country",
     "contact_country", "contact_state", "contact_city",
-    "company_employee_range", "company_revenue_range",
+    "employee_range", "revenue_range",
     "domain_name", "company_primary_phone", "company_primary_email",
-    "funding_amount", "funding_date", "funding_rounds", "funding_type",
-    "contact_full_name", "contact_job_title", "contact_job_function", "contact_job_level",
-    "marketable", "noOfContacts",
-    "hiring_is_senior", "intent_score", "intent_category",
+    "funding_amount", "funding_annouced_date", "funding_rounds", "funding_type",
+    "contact_full_name", "contact_first_name", "contact_last_name",
+    "contact_job_title", "contact_job_function", "contact_job_level",
+    "marketable", "noOfContact",
+    "senior_hiring_trend", "intent_data_score", "intent_data_category",
     "company_sector", "company_industry", "company_sub_industry",
-    "HighLevelSicCode", "UKSIC07Code_2", "UKSIC07Code"
+    "HighLevelSicCode", "UKSIC07Code_2", "UKSIC07Code", "DirectoryCode"
 ]
 
 def _process_matches(res: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -77,7 +78,8 @@ def _extract_subsector_filters(sub_item: Dict[str, Any]) -> List[Dict[str, Any]]
         "sub_industry": "company_sub_industry",
         "HighLevelSicCode": "HighLevelSicCode",
         "UKSIC07Code_2": "UKSIC07Code_2",
-        "UKSIC07Code": "UKSIC07Code"
+        "UKSIC07Code": "UKSIC07Code",
+        "DirectoryCode": "DirectoryCode"
     }
     
     for old_key, target_col in key_mapping.items():
