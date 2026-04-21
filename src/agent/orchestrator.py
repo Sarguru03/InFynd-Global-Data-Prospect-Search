@@ -34,7 +34,7 @@ def log_json(data):
 # Initialize LLM Client
 client = LLMClient(observation_name="orchestrator_plan")
 
-MODEL_NAME = os.getenv("LLMMODEL", "gpt-oss:20b")
+MODEL_NAME = os.getenv("LLMMODEL", "gpt-4.1-mini")
 
 # Initialize Services
 redis_handler = RedisHandler()
@@ -206,6 +206,7 @@ RULES:
 7. When user mentions any negative requirement like to avoid or to exclude any filters, make sure to convey that in the tool input as well. For example if user says "exclude London" then pass "exclude London" as input to the tool.
 8. If the user provides an input related to a filter but with no proper value to it, then do not call the tool.
 9. When extracting a user query, if by chance the user makes a typing mistake, correct it and pass the corrected value to the tool.
+10. When calling `global_extract_location`, if the user input contains 'contact', 'contacts', 'people', or 'person', you MUST include those words in the user_input argument. For example, if user says "contacts based in New York", pass "contacts based in New York" not just "New York".
 JSON FORMAT:
 {
   "plan": [

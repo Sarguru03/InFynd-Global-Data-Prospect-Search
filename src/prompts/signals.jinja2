@@ -5,9 +5,9 @@ Identify:
    **Description**: Trend indicator for senior-level hiring activity at the company. This filter consists of only 'Yes' or 'No'
    **Response format**: [{"column_name": "hiring_is_senior", "inclusion": ["Yes/No"], "reasoning": []}]
 
-2. **Column**: `intent_score`
+2. **Column**: `intent_score_range`
     **Description**: Numerical score reflecting the strength or intensity of the company's intent signal, indicating likelihood of active buying interest. Map user requests to the appropriate range categories below. Always use range categories, not individual scores.
-   **Response format**: [{"column_name": "intent_score", "inclusion": ["<range1>", "<range2>", ...],"exclusion": ["<range1>", "<range2>", ...], "reasoning": []}]
+   **Response format**: [{"column_name": "intent_score_range", "inclusion": ["<range1>", "<range2>", ...],"exclusion": ["<range1>", "<range2>", ...], "reasoning": []}]
     **intent_score range lookup**
    - "60 To 70"
    - "70 To 80"

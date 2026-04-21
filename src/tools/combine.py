@@ -17,10 +17,10 @@ ALL_FILTER_COLUMNS = [
     "contact_country", "contact_state", "contact_city",
     "company_employee_range", "company_revenue_range",
     "domain_name", "company_primary_phone", "company_primary_email",
-    "funding_amount", "funding_date", "funding_rounds", "funding_type",
+    "funding_amount_range", "funding_date", "funding_rounds", "funding_type",
     "contact_full_name", "contact_job_title", "contact_job_function", "contact_job_level",
     "marketable", "noOfContacts",
-    "hiring_is_senior", "intent_score", "intent_category",
+    "hiring_is_senior", "intent_score_range", "intent_category",
     "company_sector", "company_industry", "company_sub_industry",
     "HighLevelSicCode", "UKSIC07Code_2", "UKSIC07Code"
 ]
