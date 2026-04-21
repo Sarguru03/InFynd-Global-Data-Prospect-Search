@@ -8,6 +8,7 @@ import asyncio
 
 # Import tools
 from src.tools.subsector import global_classify_subsector_tool
+from src.tools.sic_code import global_classify_sic_code_tool
 from src.tools.job_title import global_match_job_title_tool
 from src.tools.company_size_rev import global_extract_company_size_rev_tool
 from src.tools.funding import global_extract_funding_tool
@@ -167,6 +168,20 @@ TOOLS_SCHEMA = [
                 "required": ["user_input"]
             }
         }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "global_classify_sic_code",
+            "description": "Classify the BUSINESS ACTIVITY into UK SIC codes (HighLevelSicCode, UKSIC07Code_2, UKSIC07Code). Use this alongside global_classify_subsector for business activity queries.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "user_input": {"type": "string", "description": "The business activity description."}
+                },
+                "required": ["user_input"]
+            }
+        }
     }
 ]
 
@@ -179,7 +194,8 @@ TOOL_MAP = {
     "global_extract_company_info": global_extract_company_info_tool,
     "global_extract_marketing_touchpoint": global_extract_marketing_touchpoint_tool,
     "global_extract_contact_info": global_extract_contact_info_tool,
-    "global_extract_signals": global_extract_signals_tool
+    "global_extract_signals": global_extract_signals_tool,
+    "global_classify_sic_code": global_classify_sic_code_tool
 }
 
 SYSTEM_PROMPT = """You are an Orchestrator for the InFynd Global Business Database.
@@ -195,6 +211,7 @@ AVAILABLE TOOLS:
 7. global_extract_marketing_touchpoint(user_input: str): Extract marketing touchpoint filters (marketable [emailable, phoneable, mailable], no of contacts per company).
 8. global_extract_contact_info(user_input: str): Extract contact info filters (Full name, first name, last name, job title ).
 9. global_extract_signals(user_input: str): Extract signals filters (intent_data_score, intent_data_category, Hiring senior role ).
+10. global_classify_sic_code(user_input: str): Classify the BUSINESS ACTIVITY into UK SIC codes (HighLevelSicCode, UKSIC07Code_2, UKSIC07Code). IMPORTANT: Always call this alongside global_classify_subsector when the user mentions a business activity.
 
 RULES:
 1. Analyze the query and identify which tools are needed.
