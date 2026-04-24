@@ -1,5 +1,5 @@
 import logging
-from src.global_data.AI_SIC_Code.new_ai_subsector import LLMClient as SICCodeClient, Config as SICCodeConfig
+from src.global_data.AI_SIC_Code.SIC_ai_subsector import LLMClient as SICCodeClient, Config as SICCodeConfig
 
 logger = logging.getLogger(__name__)
 
