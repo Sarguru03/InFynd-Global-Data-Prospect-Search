@@ -16,9 +16,9 @@ Identify:
    - "Uncategorized"
 
     **Mapping Logic**:
-    - If user asks for "scoring above 60" or "above 60" → Include: ["60 To 70", "70 To 80", "80 To 90", "90 To 100"] Exclude:[]
-    - If user asks for "scoring below 70" or "below 70" → Include: [] Exclude:["70 To 80", "80 To 90", "90 To 100"]
-    - If user asks for a specific range (e.g., "60 to 70", "in the 80s") → Include only that range
+    - Based on the user requirement, apply the matching options in the inclusion.
+    - If the user specifically mentions to exclude any options, then apply the exclusion.
+    - If the user asks for an option that is not available in the above filters, then respond with an empty list
     - Include or Exclude "Uncategorized" ONLY if the user specifically asks for it (e.g., "include uncategorized", "show uncategorized scores")
 
 2. **Column**: `intent_categories`
