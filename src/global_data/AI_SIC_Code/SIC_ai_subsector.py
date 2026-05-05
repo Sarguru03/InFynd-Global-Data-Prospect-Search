@@ -19,7 +19,7 @@ from collections import defaultdict
 import requests
 from pydantic import BaseModel, Field, validator
 from pathlib import Path
-from dotenv import load_dotenv
+from dotenv import find_dotenv, load_dotenv
 import asyncio
 import traceback
 from gensim.models import KeyedVectors
@@ -644,9 +644,43 @@ class FAISSMatcher:
             logger.error(f"Failed to save alias map: {str(e)}")
             raise EmbeddingMatchError(str(e))
 
-# Load environment variables from project-level .env file
-ENV_PATH = Path(__file__).resolve().parents[3] / ".env"
-load_dotenv(str(ENV_PATH), override=True)
+def _load_project_env() -> Path:
+    """Load the nearest project .env, preferring discovery over fixed cwd assumptions."""
+    discovered = find_dotenv(usecwd=True)
+    env_path = Path(discovered) if discovered else Path(__file__).resolve().parents[3] / ".env"
+    if env_path.exists():
+        _load_simple_env_values(env_path)
+    else:
+        load_dotenv(override=True)
+    return env_path
+
+
+def _load_simple_env_values(env_path: Path) -> None:
+    """Fallback parser for plain KEY=value lines when python-dotenv rejects a line."""
+    try:
+        lines = env_path.read_text(encoding="utf-8-sig").splitlines()
+    except Exception as exc:
+        logging.getLogger("ai_subsector").warning("Failed to read .env fallback parser: %s", exc)
+        return
+
+    for raw_line in lines:
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+
+        key, value = line.split("=", 1)
+        key = key.strip()
+        if not key or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key):
+            continue
+
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+            value = value[1:-1]
+
+        os.environ[key] = value
+
+
+ENV_PATH = _load_project_env()
  
 # Set Langfuse env vars explicitly if not present, following AI_Subsector pattern
 if not os.environ.get("LANGFUSE_PUBLIC_KEY"):
@@ -702,7 +736,7 @@ class Config:
         self.ALIAS_MAP_PATH = os.path.join(module_dir, 'config', 'alias_map.json')
         base_config_dir = os.path.join(module_dir, 'config')
         prompts_dir = os.path.join(module_dir, 'prompts')
-        self.SIC_CODE_MAP_PATH = os.path.join(base_config_dir, 'sic_code_five_digit_hierachy.json')
+        self.SIC_CODE_MAP_PATH = os.path.join(base_config_dir, 'new_SIC_hierarchy_mapping.json')
         self.SIC_ALIAS_MAP_PATH = os.path.join(base_config_dir, 'experian_SIC_Code_alias_map.json')
         self.DIRECTORY_ALIAS_MAP_PATH = os.path.join(base_config_dir, 'directory_code_alias_map.json')
         self.SECTORS_PATH = os.path.join(base_config_dir, 'sectors.json')
@@ -731,14 +765,18 @@ class Config:
         )
 
         # Required environment variables
-        self.API_KEY = (os.getenv("OPENAIAPIKEY") or "").strip()
+        self.API_KEY = (
+            os.getenv("OPENAIAPIKEY")
+            or os.getenv("OPENAI_API_KEY")
+            or "dummy-key"
+        ).strip()
             
         # Optional environment variables with defaults
-        self.MODEL_NAME = os.getenv("LLMMODEL", "openai/gpt-oss-20b")
+        self.MODEL_NAME = os.getenv("LLMMODEL") or "gpt-4.1-mini"
 
-        self.FALLBACK_LLM_MODEL = os.getenv("FALLBACKLLMMODEL", "openai/gpt-oss-20b")
+        self.FALLBACK_LLM_MODEL = os.getenv("FALLBACKLLMMODEL") or "gpt-4.1"
 
-        self.API_BASE_URL = os.getenv("LLMAPIURL", "http://158.101.102.39:8080/api/chat")
+        self.API_BASE_URL = os.getenv("LLMAPIURL") or "https://api.openai.com/v1/chat/completions"
         self.DIRECTORY_QUERY_EMBED_MODEL = os.getenv(
             "DIRECTORY_QUERY_EMBED_MODEL",
             "sentence-transformers/all-MiniLM-L6-v2",
@@ -793,7 +831,9 @@ class LLMClient:
             self.sic_2digit_index,
             self.sic_4digit_index,
             self.sic_sector_values,
-            self.sic_2digit_values
+            self.sic_2digit_values,
+            self.sic_3digit_hierarchy_index,
+            self.sic_4digit_hierarchy_index
         ) = self._index_sic_mapping(self.sic_mapping)
 
         self.directory_sectors = self._load_string_list_file(self.config.SECTORS_PATH)
@@ -866,20 +906,35 @@ class LLMClient:
     def _index_sic_mapping(
         self,
         mapping: List[Dict[str, str]]
-    ) -> Tuple[Dict[str, List[Dict[str, str]]], Dict[str, List[Dict[str, str]]], Dict[str, Dict[str, str]], List[str], List[str]]:
+    ) -> Tuple[
+        Dict[str, List[Dict[str, str]]],
+        Dict[str, List[Dict[str, str]]],
+        Dict[str, Dict[str, str]],
+        List[str],
+        List[str],
+        Dict[str, List[Dict[str, str]]],
+        Dict[str, List[Dict[str, str]]],
+    ]:
         sector_index: Dict[str, List[Dict[str, str]]] = defaultdict(list)
         two_digit_index: Dict[str, List[Dict[str, str]]] = defaultdict(list)
-        four_digit_index: Dict[str, Dict[str, str]] = {}
+        five_digit_index: Dict[str, Dict[str, str]] = {}
+        three_digit_hierarchy_index: Dict[str, List[Dict[str, str]]] = defaultdict(list)
+        four_digit_hierarchy_index: Dict[str, List[Dict[str, str]]] = defaultdict(list)
         sector_values: Set[str] = set()
         two_digit_values: Set[str] = set()
 
         for entry in mapping:
             try:
+                if not isinstance(entry, dict):
+                    continue
                 sector_code = str(entry.get("SIC_Sector_Code", "")).upper().strip()
                 sector_desc = entry.get("SIC_Sector_Description", "").strip()
                 two_code = str(entry.get("SIC_2Digit_Code", "")).strip()
                 two_desc = entry.get("SIC_2Digit_Description", "").strip()
-                four_code = str(entry.get("SIC_5Digit_Code", "")).strip()
+                three_code = str(entry.get("SIC_3Digit_Code", "")).strip()
+                four_code = str(entry.get("SIC_4Digit_Code", "")).strip()
+                five_code = str(entry.get("SIC_5Digit_Code", "")).strip()
+                five_desc = str(entry.get("SIC_5Digit_Description", "")).strip()
 
                 if sector_code:
                     sector_index[sector_code].append(entry)
@@ -889,8 +944,13 @@ class LLMClient:
                     two_digit_index[two_code].append(entry)
                     if two_desc:
                         two_digit_values.add(f"{two_code} - {two_desc}")
-                if four_code:
-                    four_digit_index[four_code] = entry
+                if five_code:
+                    five_digit_index[five_code] = entry
+                    if five_desc:
+                        if three_code:
+                            three_digit_hierarchy_index[three_code].append(entry)
+                        if four_code:
+                            four_digit_hierarchy_index[four_code].append(entry)
             except Exception as exc:
                 logger.warning(f"Skipping invalid SIC mapping entry: {exc}")
                 continue
@@ -898,9 +958,11 @@ class LLMClient:
         return (
             sector_index,
             two_digit_index,
-            four_digit_index,
+            five_digit_index,
             sorted(sector_values),
-            sorted(two_digit_values)
+            sorted(two_digit_values),
+            three_digit_hierarchy_index,
+            four_digit_hierarchy_index,
         )
 
     def _load_sic_prompt(self) -> str:
@@ -1376,6 +1438,10 @@ class LLMClient:
         """Classify user input into SIC codes and directory codes."""
         logger.info("classify_prompt invoked with prompt='%s'", prompt)
         sic_items = await self._identify_sic_codes(prompt)
+        sic_items = self._merge_explicit_sic_prefix_items(
+            sic_items,
+            self._extract_explicit_sic_prefix_items(prompt),
+        )
         logger.debug("Initial SIC items from LLM: %s", sic_items)
 
         accumulator = self._create_accumulator()
@@ -1427,6 +1493,93 @@ class LLMClient:
         except Exception as exc:
             logger.warning(f"Failed to parse SIC identification response: {exc}")
             return []
+
+    def _extract_explicit_sic_prefix_items(self, user_input: str) -> List[Dict[str, str]]:
+        text = str(user_input or "")
+        if not text.strip():
+            return []
+
+        patterns = [
+            re.compile(
+                r"\b(?:sic|standard\s+industrial\s+classification)(?:\s+(?:code|codes))?\D{0,20}(\d{3,5})\b",
+                re.IGNORECASE,
+            ),
+            re.compile(
+                r"\b(\d{3,5})\s*(?:digit|digits)?\s*(?:sic|standard\s+industrial\s+classification)(?:\s+(?:code|codes))?\b",
+                re.IGNORECASE,
+            ),
+        ]
+        items: List[Dict[str, str]] = []
+        seen: Set[Tuple[str, str, str]] = set()
+
+        def add_code(code: str, start_index: int) -> None:
+            item_type_by_length = {
+                3: "SIC_3Digit_Code",
+                4: "SIC_4Digit_Code",
+                5: "SIC_5Digit_Code",
+            }
+            item_type = item_type_by_length.get(len(code))
+            if not item_type:
+                return
+            prefix = text[max(0, start_index - 40):start_index].lower()
+            fmt = "exclude" if re.search(r"\b(exclude|excluding|excluded|avoid|without|except|remove|not)\b", prefix) else "include"
+            key = (item_type, code, fmt)
+            if key in seen:
+                return
+            seen.add(key)
+            items.append({"type": item_type, "value": code, "format": fmt})
+
+        for pattern in patterns:
+            for match in pattern.finditer(text):
+                add_code(match.group(1), match.start(1))
+
+        if re.search(r"\b(?:sic|standard\s+industrial\s+classification)\b", text, re.IGNORECASE):
+            for match in re.finditer(r"\b(\d{3,5})\b", text):
+                add_code(match.group(1), match.start(1))
+        elif re.fullmatch(r"\s*\d{5}\s*", text):
+            match = re.search(r"\d{5}", text)
+            if match:
+                add_code(match.group(0), match.start())
+
+        return items
+
+    def _merge_explicit_sic_prefix_items(
+        self,
+        llm_items: List[Dict[str, str]],
+        explicit_items: List[Dict[str, str]],
+    ) -> List[Dict[str, str]]:
+        if not explicit_items:
+            return llm_items
+
+        explicit_codes = {
+            str(item.get("value", "")).strip()
+            for item in explicit_items
+            if str(item.get("value", "")).strip()
+        }
+        merged: List[Dict[str, str]] = []
+        seen: Set[Tuple[str, str, str]] = set()
+
+        for item in explicit_items + list(llm_items or []):
+            if not isinstance(item, dict):
+                continue
+            item_type = str(item.get("type", "")).strip()
+            value = str(item.get("value", "")).strip()
+            fmt = self._normalize_format(item.get("format"))
+            if not item_type or not value:
+                continue
+            if (
+                item_type.upper() == "SIC_5DIGIT_CODE"
+                and value in explicit_codes
+                and len(value) in {3, 4}
+            ):
+                continue
+            key = (item_type.upper(), value, fmt)
+            if key in seen:
+                continue
+            seen.add(key)
+            merged.append({"type": item_type, "value": value, "format": fmt})
+
+        return merged
 
     def _directory_items_to_keyword_pairs(
         self,
@@ -1847,6 +2000,43 @@ class LLMClient:
                 reasoning=two_digit_level_reasoning,
             )
 
+    def _process_sic_hierarchy_prefix_item(
+        self,
+        value: str,
+        fmt: str,
+        accumulator: Dict[str, Dict[str, Set[str]]],
+        fallback_sic: List[Tuple[str, str]],
+        index: Dict[str, List[Dict[str, str]]],
+        code_label: str,
+    ) -> None:
+        code = value.split("-")[0].strip()
+        entries = index.get(code)
+
+        if not entries:
+            fallback_sic.append((value, fmt))
+            return
+
+        seen_codes: Set[str] = set()
+        for entry in entries:
+            five_code = str(entry.get("SIC_5Digit_Code", "")).strip()
+            five_desc = str(entry.get("SIC_5Digit_Description", "")).strip()
+            if not five_code or not five_desc or five_code in seen_codes:
+                continue
+            seen_codes.add(five_code)
+            self._sic_apply_code_mapping(
+                f"{five_code} - {five_desc}",
+                fmt,
+                accumulator,
+            )
+
+        if seen_codes:
+            self._add_value(
+                accumulator,
+                "UKSIC07Code",
+                fmt,
+                reasoning=f"the query matched to the SIC {code_label} code: '{code}'",
+            )
+
     def _process_SIC_5Digit_Code_item(
         self,
         value: str,
@@ -1860,6 +2050,14 @@ class LLMClient:
         entry = self.sic_4digit_index.get(code)
 
         if not entry:
+            if re.fullmatch(r"\d{5}", code):
+                self._add_value(
+                    accumulator,
+                    "UKSIC07Code",
+                    fmt,
+                    reasoning=f"the SIC 5-digit code '{code}' does not exist in the SIC hierarchy mapping",
+                )
+                return
             fallback_sic.append((value, fmt))
             return
 
@@ -1896,7 +2094,25 @@ class LLMClient:
                 self._process_sic_sector_code_item(value, fmt, accumulator, fallback_sic)
             elif item_type_upper == "SIC_2DIGIT_CODE":
                 self._process_sic_2digit_code_item(value, fmt, accumulator, fallback_sic)
-            elif item_type_upper == "SIC_5Digit_Code":
+            elif item_type_upper == "SIC_3DIGIT_CODE":
+                self._process_sic_hierarchy_prefix_item(
+                    value,
+                    fmt,
+                    accumulator,
+                    fallback_sic,
+                    self.sic_3digit_hierarchy_index,
+                    "3-digit",
+                )
+            elif item_type_upper == "SIC_4DIGIT_CODE":
+                self._process_sic_hierarchy_prefix_item(
+                    value,
+                    fmt,
+                    accumulator,
+                    fallback_sic,
+                    self.sic_4digit_hierarchy_index,
+                    "4-digit",
+                )
+            elif item_type_upper == "SIC_5DIGIT_CODE":
                 self._process_SIC_5Digit_Code_item(value, fmt, accumulator, fallback_sic)
             else:
                 # Treat as generic keyword for directory/fallback
@@ -2638,14 +2854,19 @@ explanation : Although there is no direct or similar match to hospitals to secto
             base_url = raw_url
             if raw_url:
                 if "api.openai.com" in raw_url:
-                    base_url = None
+                    if raw_url.endswith("/chat/completions"):
+                        base_url = raw_url.replace("/chat/completions", "/")
+                    elif raw_url.endswith("/responses"):
+                        base_url = raw_url.replace("/responses", "/")
+                    else:
+                        base_url = raw_url
                 else:
                     if raw_url.endswith("/chat/completions"):
-                        base_url = raw_url.replace("/chat/completions", "")
+                        base_url = raw_url.replace("/chat/completions", "/")
                     elif raw_url.endswith("/chat"):
-                        base_url = raw_url.replace("/chat", "")
-                    elif raw_url.endswith("/v1"):
-                        base_url = raw_url.replace("/v1", "")
+                        base_url = raw_url.replace("/chat", "/")
+                    else:
+                        base_url = raw_url
 
             if base_url:
                 self.client = AsyncOpenAI(

@@ -86,12 +86,13 @@ def _extract_subsector_filters(sub_item: Dict[str, Any]) -> List[Dict[str, Any]]
             if isinstance(col_data, dict):
                 inc = col_data.get("include", [])
                 exc = col_data.get("exclude", [])
-                if inc or exc:
+                reasoning = col_data.get("reasoning", [])
+                if inc or exc or reasoning:
                     items.append({
                         "column_name": target_col,
                         "inclusion": inc,
                         "exclusion": exc,
-                        "reasoning": col_data.get("reasoning", [])
+                        "reasoning": reasoning
                     })
     return items
 
@@ -162,7 +163,7 @@ def global_combine_results_tool(tool_results: List[Any]) -> Dict[str, Any]:
         
         # Overwrite non-list values (like operator)
         for k, v in item.items():
-            if k not in ["column_name", "inclusion", "exclusion"]:
+            if k not in ["column_name", "inclusion", "exclusion", "reasoning"]:
                 existing[k] = v
                 
     # 1. Process all actual tool results
@@ -207,4 +208,3 @@ def global_combine_results_tool(tool_results: List[Any]) -> Dict[str, Any]:
     print(f"Combined {len(final_items)} filter columns.")
     
     return result
- 
