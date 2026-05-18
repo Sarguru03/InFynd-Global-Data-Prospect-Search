@@ -14,19 +14,14 @@ import inspect
 import numpy as np
 from typing import List, Dict, Any, Optional, Tuple, Set
 from fuzzywuzzy import fuzz
-from dataclasses import dataclass, asdict
 from collections import defaultdict
-import requests
 from pydantic import BaseModel, Field, validator
 from pathlib import Path
 from dotenv import find_dotenv, load_dotenv
 import asyncio
 import traceback
 from gensim.models import KeyedVectors
-import sys
-import argparse
 import aiofiles
-import httpx
 from langfuse.openai import AsyncOpenAI  # For observability via Langfuse
 from src.global_data.AI_SIC_Code.retrieval import (
     get_codes_for_subindustry,
@@ -34,6 +29,13 @@ from src.global_data.AI_SIC_Code.retrieval import (
     get_codes_for_sector
 )
 from src.global_data.AI_SIC_Code.SIC_sematic_fallback import SemanticFallback
+
+MODULE_DIR = Path(__file__).resolve().parent
+CONFIG_DIR = MODULE_DIR / "config"
+PROMPTS_DIR = MODULE_DIR / "prompts"
+LOG_DIR = Path(__file__).resolve().parents[2] / "logs"
+VALID_FILTER_TYPES = {"sector", "industry", "other"}
+VALID_FILTER_FORMATS = {"include", "exclude"}
 
 
 def _dedupe_preserve_case_insensitive(items: List[str]) -> List[str]:
@@ -706,10 +708,7 @@ if logger.hasHandlers():
     logger.handlers.clear()
 
 try:
-    current_file_path = Path(__file__).resolve()
-    # Go up 2 levels to reach src root from src/experian/AI_Subsector/
-    src_root = current_file_path.parents[2] 
-    log_dir = src_root / "logs"
+    log_dir = LOG_DIR
     log_dir.mkdir(parents=True, exist_ok=True)
     
     formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
@@ -732,19 +731,16 @@ except Exception as e:
 # Configuration
 class Config:
     def __init__(self):
-        module_dir = os.path.dirname(os.path.abspath(__file__))
-        self.ALIAS_MAP_PATH = os.path.join(module_dir, 'config', 'alias_map.json')
-        base_config_dir = os.path.join(module_dir, 'config')
-        prompts_dir = os.path.join(module_dir, 'prompts')
+        base_config_dir = str(CONFIG_DIR)
+        prompts_dir = str(PROMPTS_DIR)
+        self.ALIAS_MAP_PATH = os.path.join(base_config_dir, 'alias_map.json')
         self.SIC_CODE_MAP_PATH = os.path.join(base_config_dir, 'new_SIC_hierarchy_mapping.json')
-        self.SIC_ALIAS_MAP_PATH = os.path.join(base_config_dir, 'experian_SIC_Code_alias_map.json')
         self.DIRECTORY_ALIAS_MAP_PATH = os.path.join(base_config_dir, 'directory_code_alias_map.json')
         self.SECTORS_PATH = os.path.join(base_config_dir, 'sectors.json')
         self.INDUSTRIES_PATH = os.path.join(base_config_dir, 'industries.json')
         self.SUBINDUSTRY_MAP_PATH = os.path.join(base_config_dir, 'subindustry_map.json')
         self.SIC_PROMPT_PATH = os.path.join(prompts_dir, 'SIC_Sector_2digit_identifier.jinja2')
         self.DIRECTORY_IDENTIFIER_PROMPT_PATH = os.path.join(prompts_dir, 'sector_industry_identifier.jinja2')
-        self.SIC_FALLBACK_PROMPT_PATH = os.path.join(prompts_dir, 'sic_fallback_mapping_prompt.jinja2')
         self.DIRECTORY_FALLBACK_PROMPT_PATH = os.path.join(prompts_dir, 'directory_fallback_mapping_prompt.jinja2')
         self.DIRECTORY_ALL_CODES_PATH = os.path.join(base_config_dir, 'directory_all_codes.json')
         self.DIRECTORY_EMBEDDING_CACHE_PATH = os.path.join(base_config_dir, 'industry_embeddings.json')
@@ -754,10 +750,6 @@ class Config:
         self.SUBSECTOR_EMBEDDING_BIN_PATH = os.getenv(
             "EXPERIAN_SUBSECTOR_EMBEDDING_BIN_PATH",
             os.path.join(base_config_dir, 'alias_map_embeddings.bin')
-        )
-        self.SIC_EMBEDDING_BIN_PATH = os.getenv(
-            "EXPERIAN_SIC_EMBEDDING_BIN_PATH",
-            os.path.join(base_config_dir, 'SIC_Code_alias_map_embeddings.bin')
         )
         self.DIRECTORY_EMBEDDING_BIN_PATH = os.getenv(
             "EXPERIAN_DIRECTORY_EMBEDDING_BIN_PATH",
@@ -794,13 +786,13 @@ class FilterItem(BaseModel):
 
     @validator('type')
     def validate_type(cls, v):
-        if v not in ['sector', 'industry', 'other']:
+        if v not in VALID_FILTER_TYPES:
             raise ValueError("type must be 'sector', 'industry', or 'other'")
         return v
 
     @validator('format')
     def validate_format(cls, v):
-        if v not in ['include', 'exclude']:
+        if v not in VALID_FILTER_FORMATS:
             raise ValueError("format must be 'include' or 'exclude'")
         return v
 
@@ -844,7 +836,6 @@ class LLMClient:
         # Prepare prompt template
         self.sic_prompt_template = self._load_sic_prompt()
         self.directory_identifier_prompt_template = self._load_directory_identifier_prompt()
-        self.sic_fallback_template = self._load_template(self.config.SIC_FALLBACK_PROMPT_PATH)
         self.directory_fallback_template = self._load_template(self.config.DIRECTORY_FALLBACK_PROMPT_PATH)
         self.directory_query_embedder = directory_query_embedder
         self._local_sentence_embed_model = None
@@ -2784,8 +2775,7 @@ class LLMClient:
         """Build the system prompt for the LLM."""
         try:
             # Get the directory of the current file
-            current_dir = Path(__file__).resolve().parent
-            template_path = current_dir / 'prompts' / 'sector_industry_identifier.jinja2'
+            template_path = PROMPTS_DIR / 'sector_industry_identifier.jinja2'
             
             # Read the template file
             with open(template_path, "r", encoding="utf-8") as f:
@@ -3035,7 +3025,7 @@ explanation : Although there is no direct or similar match to hospitals to secto
             )
 
             if not self.directory_semantic_fallback:
-                prompt_path = Path(__file__).resolve().parent / "prompts" / "classify_subindustry.jinja2"
+                prompt_path = PROMPTS_DIR / "classify_subindustry.jinja2"
                 async with aiofiles.open(prompt_path, "r", encoding="utf-8") as f:
                     template = await f.read()
 

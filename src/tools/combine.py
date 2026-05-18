@@ -1,5 +1,7 @@
+import copy
+import json
 import logging
-from typing import List, Dict, Any
+from typing import Any, Dict, List
 
 logger = logging.getLogger(__name__)
 
@@ -25,13 +27,29 @@ ALL_FILTER_COLUMNS = [
     "HighLevelSicCode", "UKSIC07Code_2", "UKSIC07Code"
 ]
 
+JOB_FILTER_COLUMNS = ("contact_job_title", "contact_job_function", "contact_job_level")
+SUBSECTOR_KEY_MAPPING = {
+    "company_sector": "company_sector",
+    "sectors": "company_sector",
+    "company_industry": "company_industry",
+    "industries": "company_industry",
+    "company_sub_industry": "company_sub_industry",
+    "company_sub_sector": "company_sub_industry",
+    "sub_industry": "company_sub_industry",
+    "HighLevelSicCode": "HighLevelSicCode",
+    "UKSIC07Code_2": "UKSIC07Code_2",
+    "UKSIC07Code": "UKSIC07Code"
+}
+MERGE_LIST_KEYS = ("inclusion", "exclusion", "reasoning")
+
+
 def _process_matches(res: Dict[str, Any]) -> List[Dict[str, Any]]:
     """Handle Job Title Matcher output with contact_job_title, contact_job_function, and contact_job_level."""
     raw = res.get("raw", {})
     items = []
     
     # Process all three job columns from the raw response
-    for col_key in ["contact_job_title", "contact_job_function", "contact_job_level"]:
+    for col_key in JOB_FILTER_COLUMNS:
         if col_key in raw:
             inc = raw[col_key].get("include", [])
             exc = raw[col_key].get("exclude", [])
@@ -63,24 +81,12 @@ def _process_matches(res: Dict[str, Any]) -> List[Dict[str, Any]]:
     
     return items
 
+
 def _extract_subsector_filters(sub_item: Dict[str, Any]) -> List[Dict[str, Any]]:
     """Extract filters from subsector items."""
     items = []
-    # Mapping of potential keys to their modern versions
-    key_mapping = {
-        "company_sector": "company_sector",
-        "sectors": "company_sector",
-        "company_industry": "company_industry",
-        "industries": "company_industry",
-        "company_sub_industry": "company_sub_industry",
-        "company_sub_sector": "company_sub_industry",
-        "sub_industry": "company_sub_industry",
-        "HighLevelSicCode": "HighLevelSicCode",
-        "UKSIC07Code_2": "UKSIC07Code_2",
-        "UKSIC07Code": "UKSIC07Code"
-    }
     
-    for old_key, target_col in key_mapping.items():
+    for old_key, target_col in SUBSECTOR_KEY_MAPPING.items():
         if old_key in sub_item:
             col_data = sub_item[old_key]
             if isinstance(col_data, dict):
@@ -96,6 +102,7 @@ def _extract_subsector_filters(sub_item: Dict[str, Any]) -> List[Dict[str, Any]]
                     })
     return items
 
+
 def _process_subsector_result(res: Dict[str, Any]) -> List[Dict[str, Any]]:
     """Handle Subsector wrapper output."""
     sub_res_list = res.get("result", [])
@@ -104,6 +111,7 @@ def _process_subsector_result(res: Dict[str, Any]) -> List[Dict[str, Any]]:
         for sub_item in sub_res_list:
             items.extend(_extract_subsector_filters(sub_item))
     return items
+
 
 def _process_single_result(res: Any) -> List[Dict[str, Any]]:
     """Process a single tool result item."""
@@ -124,25 +132,25 @@ def _process_single_result(res: Any) -> List[Dict[str, Any]]:
             
     return []
 
-import json
 
-def log_json(data):
+def log_json(data: Any) -> None:
     """Pretty-print JSON for console logging."""
     print(json.dumps(data, indent=2))
+
 
 def global_combine_results_tool(tool_results: List[Any]) -> Dict[str, Any]:
     """Combine results from multiple tools into a single JSON response with default empty filters."""
     print("----------------------------------------")
-    print("[TOOL:global_combine_results] 🛠 INPUT:")
+    print("[TOOL:global_combine_results] INPUT:")
     log_json(tool_results)
 
     print("[TOOL:global_combine_results] PROCESS:")
     print("Combining results and applying defaults...")
     
     # Map to track combined items by column_name
-    combined_map = {}
+    combined_map: Dict[str, Dict[str, Any]] = {}
     
-    def merge_item(item):
+    def merge_item(item: Dict[str, Any]) -> None:
         col = item.get("column_name")
         if not col:
             return
@@ -153,7 +161,7 @@ def global_combine_results_tool(tool_results: List[Any]) -> Dict[str, Any]:
             
         existing = combined_map[col]
         # Simple merge for list values (inclusion, exclusion, reasoning)
-        for key in ["inclusion", "exclusion", "reasoning"]:
+        for key in MERGE_LIST_KEYS:
             if key in item and isinstance(item[key], list):
                 if key not in existing:
                     existing[key] = item[key]
@@ -163,7 +171,7 @@ def global_combine_results_tool(tool_results: List[Any]) -> Dict[str, Any]:
         
         # Overwrite non-list values (like operator)
         for k, v in item.items():
-            if k not in ["column_name", "inclusion", "exclusion", "reasoning"]:
+            if k not in ("column_name", *MERGE_LIST_KEYS):
                 existing[k] = v
                 
     # 1. Process all actual tool results
@@ -176,7 +184,9 @@ def global_combine_results_tool(tool_results: List[Any]) -> Dict[str, Any]:
     for col in ALL_FILTER_COLUMNS:
         if col not in combined_map:
             # Create a default item
-            default_structure = COLUMN_DEFAULTS.get(col, COLUMN_DEFAULTS["inclusion_exclusion_default"])
+            default_structure = copy.deepcopy(
+                COLUMN_DEFAULTS.get(col, COLUMN_DEFAULTS["inclusion_exclusion_default"])
+            )
             combined_map[col] = {
                 "column_name": col,
                 **default_structure

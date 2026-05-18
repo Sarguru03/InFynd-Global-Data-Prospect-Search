@@ -3,21 +3,12 @@ AI Subsector Classification Service
 
 Logic and helper functions for classifying text into sectors, industries, and subindustries.
 """
-import os
 import json
 import logging
-from typing import Dict, List, Any, Optional
 from pathlib import Path
 
 # Configure logging
 logger = logging.getLogger('subsector_service')
-
-# Import the classifier code
-from .new_ai_subsector import Config, LLMClient
-
-# Initialize the classifier client
-config = Config()
-client = LLMClient(config)
 
 def load_json_config(filename: str) -> list:
     """Load JSON configuration from file."""

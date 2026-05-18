@@ -1,10 +1,12 @@
-import os
+import asyncio
 import json
 import logging
-from typing import Dict, Any, List
-from src.utils.llm import LLMClient
+import os
+from typing import Any, Dict, List, Optional
+
 from dotenv import load_dotenv
-import asyncio
+
+from src.utils.llm import LLMClient
 
 # Import tools
 from src.tools.subsector import global_classify_subsector_tool
@@ -28,9 +30,11 @@ load_dotenv()
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("Orchestrator")
 
+
 def log_json(data):
     """Pretty-print JSON for console logging."""
     print(json.dumps(data, indent=2))
+
 
 # Initialize LLM Client
 client = LLMClient(observation_name="orchestrator_plan")
@@ -39,151 +43,6 @@ MODEL_NAME = os.getenv("LLMMODEL", "gpt-4.1-mini")
 
 # Initialize Services
 redis_handler = RedisHandler()
-
-# Define Tools Schema for OpenAI
-TOOLS_SCHEMA = [
-    {
-        "type": "function",
-        "function": {
-            "name": "global_classify_subsector",
-            "description": "Classify the BUSINESS ACTIVITY (e.g. 'plumbing', 'software') into Global sectors. Do NOT use this for location or size.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "user_input": {"type": "string", "description": "The business activity description."}
-                },
-                "required": ["user_input"]
-            }
-        }
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "global_match_job_title",
-            "description": "Find canonical job titles matching the query. Use this tool for any job title query.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "query": {"type": "string", "description": "Job title query."},
-                    "k": {"type": "integer", "default": 5}
-                },
-                "required": ["query"]
-            }
-        }
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "global_extract_company_size_rev",
-            "description": "Extract filters like company size and revenue/turnover of the company",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "user_input": {"type": "string", "description": "The employee size  or revenue turnover string."}
-                },
-                "required": ["user_input"]
-            }
-        }
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "global_extract_funding",
-            "description": "Extract funding filters [funding_amount, funding_type, funding_date, funding_rounds]",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "user_input": {"type": "string", "description": "The funding string."}
-                },
-                "required": ["user_input"]
-            }
-        }
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "global_extract_location",
-            "description": "Extract location information which are Country, City, Postcode, location_type(single site, branch, HQ), hq_country, contact_country, contact_state, contact_city.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "user_input": {"type": "string", "description": "The location name."}
-                },
-                "required": ["user_input"]
-            }
-        }
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "global_extract_company_info",
-            "description": "Extract company information which are company name, company type, website, primary phone and primary email ",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "user_input": {"type": "string", "description": "The company info string."}
-                },
-                "required": ["user_input"]
-            }
-        }
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "global_extract_marketing_touchpoint",
-            "description": "Extract marketing touchpoint filters (marketable [emailable, phoneable, mailable], no of contacts per company).",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "user_input": {"type": "string", "description": "The metadata string."}
-                },
-                "required": ["user_input"]
-            }
-        }
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "global_extract_contact_info",
-            "description": "Extract contact info filters (Full name, first name, last name, job title ).",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "user_input": {"type": "string", "description": "The contact info string."}
-                },
-                "required": ["user_input"]
-            }
-        }
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "global_extract_signals",
-            "description": "Extract signals filters (intent_data_score, intent_data_category, Senior Hiring trend).",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "user_input": {"type": "string", "description": "The signals string."}
-                },
-                "required": ["user_input"]
-            }
-        }
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "global_classify_sic_code",
-            "description": "Classify the BUSINESS ACTIVITY into UK SIC codes (HighLevelSicCode, UKSIC07Code_2, UKSIC07Code). Use this alongside global_classify_subsector for business activity queries.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "user_input": {"type": "string", "description": "The business activity description."}
-                },
-                "required": ["user_input"]
-            }
-        }
-    }
-]
 
 TOOL_MAP = {
     "global_classify_subsector": global_classify_subsector_tool,
@@ -197,6 +56,8 @@ TOOL_MAP = {
     "global_extract_signals": global_extract_signals_tool,
     "global_classify_sic_code": global_classify_sic_code_tool
 }
+
+TOOL_ARG_KEYS = ("user_input", "query")
 
 SYSTEM_PROMPT = """You are an Orchestrator for the InFynd Global Business Database.
 Your goal is to analyze the user's query and generate a JSON execution plan for the appropriate tools. You must only generate the JSON response only, nothing else.
@@ -313,6 +174,7 @@ Output:
 }
 """
 
+
 class Orchestrator:
     def _get_last_turn_history_str(self, chat_history: List[Dict[str, Any]]) -> str:
         """Serialize only the latest turn for conversation-context minimization."""
@@ -379,10 +241,10 @@ class Orchestrator:
         
         logger.info(f"Tool Cache MISS: {tool_key} - Executing...")
         
-        if "user_input" in tool_args:
-            res = await tool_func(tool_args["user_input"])
-        elif "query" in tool_args:
-            res = await tool_func(tool_args["query"])
+        for arg_key in TOOL_ARG_KEYS:
+            if arg_key in tool_args:
+                res = await tool_func(tool_args[arg_key])
+                break
         else:
             val = next(iter(tool_args.values())) if tool_args else ""
             res = await tool_func(str(val))
@@ -397,9 +259,10 @@ class Orchestrator:
             return []
 
         logger.info(f"Orchestrator execution plan: {len(tool_plan)} tools")
-        tasks = []
-        for item in tool_plan:
-            tasks.append(self._execute_single_tool(item.get("tool"), item.get("arguments", {})))
+        tasks = [
+            self._execute_single_tool(item.get("tool"), item.get("arguments", {}))
+            for item in tool_plan
+        ]
         
         collected_results = []
         results = await asyncio.gather(*tasks, return_exceptions=True)
@@ -439,7 +302,7 @@ class Orchestrator:
         if isinstance(conv_response, dict):
             conv_response = [conv_response]
         elif not isinstance(conv_response, list):
-             conv_response = [{"content1": str(conv_response), "followUpQuestion": ""}]
+            conv_response = [{"content1": str(conv_response), "followUpQuestion": ""}]
 
         return {
             "conversation_response": conv_response,
@@ -449,33 +312,35 @@ class Orchestrator:
     async def process_query(
         self,
         user_input: str,
-        chat_history: List[Dict[str, str]] = None,
+        chat_history: Optional[List[Dict[str, str]]] = None,
         include_conversation_response: bool = True
     ) -> Dict[str, Any]:
         """
         Process the user query using LLM JSON Planning and Tools with Caching.
         """
+        chat_history = chat_history or []
+
         print("========================================")
-        print("[ORCHESTRATOR] 🚀 START")
+        print("[ORCHESTRATOR] START")
         print("[ORCHESTRATOR] USER INPUT:")
         print(user_input)
 
         # --- Level 1: Request Cache ---
-        req_key_base = redis_handler.generate_request_key(user_input, chat_history or [])
+        req_key_base = redis_handler.generate_request_key(user_input, chat_history)
         req_key = f"{req_key_base}:conv:{int(include_conversation_response)}"
         cached_response = await redis_handler.get_cache(req_key)
         if cached_response:
-             logger.info(f"Request Cache HIT: {req_key}")
-             print("========================================")
-             print("[ORCHESTRATOR] ✅ FINAL OUTPUT (CACHED):")
-             log_json(cached_response)
-             print("========================================")
-             return cached_response
+            logger.info(f"Request Cache HIT: {req_key}")
+            print("========================================")
+            print("[ORCHESTRATOR] FINAL OUTPUT (CACHED):")
+            log_json(cached_response)
+            print("========================================")
+            return cached_response
         
         logger.info(f"Request Cache MISS: {req_key}")
 
         # 1. Get JSON Plan from LLM
-        tool_plan = await self._get_llm_plan(user_input, chat_history or [])
+        tool_plan = await self._get_llm_plan(user_input, chat_history)
         
         print("[ORCHESTRATOR] DECISION:")
         log_json({
@@ -489,7 +354,7 @@ class Orchestrator:
         # 3. Generate Final Response
         final_response = await self._create_response(
             user_input,
-            chat_history or [],
+            chat_history,
             collected_results,
             include_conversation_response=include_conversation_response
         )
@@ -498,7 +363,7 @@ class Orchestrator:
         await redis_handler.set_cache(req_key, final_response)
         
         print("========================================")
-        print("[ORCHESTRATOR] ✅ FINAL OUTPUT:")
+        print("[ORCHESTRATOR] FINAL OUTPUT:")
         log_json(final_response)
         print("========================================")
 

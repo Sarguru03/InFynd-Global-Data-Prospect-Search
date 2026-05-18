@@ -27,9 +27,17 @@ class SemanticFallback:
 
         self.normalized = bool(self.metadata.get("normalized", False))
         if not self.normalized:
-            norms = np.linalg.norm(self.embeddings, axis=1, keepdims=True)
-            self.embeddings = self.embeddings / (norms + 1e-12)
+            self.embeddings = self._normalize_rows(self.embeddings)
             self.normalized = True
+
+    @staticmethod
+    def _normalize_rows(values: np.ndarray) -> np.ndarray:
+        norms = np.linalg.norm(values, axis=1, keepdims=True)
+        return values / (norms + 1e-12)
+
+    @staticmethod
+    def _safe_top_k(top_k: int) -> int:
+        return max(1, int(top_k))
 
     def search(
         self,
@@ -46,7 +54,7 @@ class SemanticFallback:
 
         query_emb = query_emb / (np.linalg.norm(query_emb) + 1e-12)
         similarities = self.embeddings @ query_emb
-        top_indices = np.argsort(-similarities)[: max(1, int(top_k))]
+        top_indices = np.argsort(-similarities)[: self._safe_top_k(top_k)]
 
         return [
             (self.industry_values[idx], float(similarities[idx]))
@@ -67,14 +75,13 @@ class SemanticFallback:
                 f"with embedding_dim={self.embeddings.shape[1]}"
             )
 
-        norms = np.linalg.norm(query_embs, axis=1, keepdims=True)
-        query_embs = query_embs / (norms + 1e-12)
+        query_embs = self._normalize_rows(query_embs)
         similarities = query_embs @ self.embeddings.T
 
         all_matches: List[List[Tuple[str, float]]] = []
         for i in range(similarities.shape[0]):
             sim_row = similarities[i]
-            top_indices = np.argsort(-sim_row)[: max(1, int(top_k))]
+            top_indices = np.argsort(-sim_row)[: self._safe_top_k(top_k)]
             matches = [
                 (self.industry_values[idx], float(sim_row[idx]))
                 for idx in top_indices
