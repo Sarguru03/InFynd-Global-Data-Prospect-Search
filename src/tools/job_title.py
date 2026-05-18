@@ -1,14 +1,18 @@
+import json
 import logging
 import importlib.util
 from pathlib import Path
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
 JOB_TITLE_MATCHER_AVAILABLE = False
 job_title_matcher = None
 build_job_title_response = None
+JOB_FILTER_COLUMNS = ("contact_job_title", "contact_job_function", "contact_job_level")
 
-def _load_matcher():
+
+def _load_matcher() -> None:
     global JOB_TITLE_MATCHER_AVAILABLE, job_title_matcher, build_job_title_response
     
     if JOB_TITLE_MATCHER_AVAILABLE:
@@ -20,6 +24,10 @@ def _load_matcher():
         
         if matcher_path.exists():
             spec = importlib.util.spec_from_file_location("global_data_job_title_matcher", matcher_path)
+            if spec is None:
+                logger.error("Failed to load job title matcher: invalid module spec")
+                return
+
             module = importlib.util.module_from_spec(spec)
             if spec.loader is not None:
                 spec.loader.exec_module(module)
@@ -38,16 +46,16 @@ def _load_matcher():
     except Exception as e:
         logger.error(f"Failed to load job title matcher: {e}", exc_info=True)
 
-import json
 
-def log_json(data):
+def log_json(data: Any) -> None:
     """Pretty-print JSON for console logging."""
     print(json.dumps(data, indent=2))
 
-async def global_match_job_title_tool(query: str):
+
+async def global_match_job_title_tool(query: str) -> Any:
     """Match job titles."""
     print("----------------------------------------")
-    print("[TOOL:global_match_job_title] 🛠 INPUT:")
+    print("[TOOL:global_match_job_title] INPUT:")
     print(query)
 
     print("[TOOL:global_match_job_title] PROCESS:")
@@ -57,7 +65,7 @@ async def global_match_job_title_tool(query: str):
     
     if not JOB_TITLE_MATCHER_AVAILABLE:
         print("========================================")
-        print("[ERROR] ❌ FAILURE")
+        print("[ERROR] FAILURE")
         print("Job title matcher not available")
         return {"error": "Job title matcher not available"}
         
@@ -69,7 +77,7 @@ async def global_match_job_title_tool(query: str):
         excluded = []
         
         # Collect from all three columns
-        for col_key in ["contact_job_title", "contact_job_function", "contact_job_level"]:
+        for col_key in JOB_FILTER_COLUMNS:
             if col_key in response:
                 included = response[col_key].get("include", [])
                 matches.extend([{"title": t, "column": col_key} for t in included])
@@ -83,7 +91,7 @@ async def global_match_job_title_tool(query: str):
         return result
     except Exception as e:
         print("========================================")
-        print("[ERROR] ❌ FAILURE")
+        print("[ERROR] FAILURE")
         print(str(e))
         logger.error(f"Job title matching failed: {e}")
         return {"error": str(e)}

@@ -1,20 +1,18 @@
-import logging
 import json
-import aiofiles
-from typing import Any, Optional
+import logging
 from pathlib import Path
+from typing import Any, Optional
+
+import aiofiles
+
 from src.utils.llm import LLMClient
 
 logger = logging.getLogger(__name__)
 
 PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "prompts"
 
+
 def _gcr_build_safe_template(template: str) -> str:
-    # Basic safety replacement if needed, though Jinja handling in Python usually safer with proper env.
-    # The original code did manual string replacements.
-    # safe_tpl = template.replace("{", "{{").replace("}", "}}")...
-    # For now, let's assume the template is standard Jinja or f-string compatible.
-    # Original code replacement logic:
     safe_tpl = template.replace("{", "{{").replace("}", "}}")
     safe_tpl = (
         safe_tpl
@@ -24,11 +22,13 @@ def _gcr_build_safe_template(template: str) -> str:
     )
     return safe_tpl
 
+
 def _try_load_json(text: str) -> Optional[Any]:
     try:
         return json.loads(text)
     except (json.JSONDecodeError, TypeError):
         return None
+
 
 def _extract_json_from_text(text: str) -> Optional[Any]:
     if not isinstance(text, str):
@@ -68,19 +68,21 @@ def _extract_json_from_text(text: str) -> Optional[Any]:
 
     return None
 
-def log_json(data):
+
+def log_json(data: Any) -> None:
     """Pretty-print JSON for console logging."""
     print(json.dumps(data, indent=2))
+
 
 async def generate_conversation_response(
     history: str,
     current_input: str,
     filter_results: Any,
-    conversation_prompt_template: str = None
+    conversation_prompt_template: Optional[str] = None
 ) -> Any:
     """Generate final conversation response."""
     print("----------------------------------------")
-    print("[TOOL:generate_conversation_response] 🛠 INPUT:")
+    print("[TOOL:generate_conversation_response] INPUT:")
     log_json({
         "history": history,
         "current_input": current_input,
@@ -95,10 +97,6 @@ async def generate_conversation_response(
             async with aiofiles.open(PROMPTS_DIR / "conversation.jinja2", "r", encoding="utf-8") as f:
                 conversation_prompt_template = await f.read()
 
-        # The original used client.chat.completions.create with "user/system" roles.
-        # Our LLMClient.complete uses standard call.
-        
-        # We need to format the prompt.
         safe_tpl = _gcr_build_safe_template(conversation_prompt_template)
         
         prompt = safe_tpl.format(
@@ -108,8 +106,6 @@ async def generate_conversation_response(
         )
         
         client = LLMClient(observation_name="conversation_response")
-        # The prompt is essentially a system prompt instructing how to respond.
-        
         response_text = await client.complete(
             prompt="Generate response based on the system instructions.",
             system_prompt=prompt,
@@ -133,7 +129,7 @@ async def generate_conversation_response(
              
     except Exception as e:
         print("========================================")
-        print("[ERROR] ❌ FAILURE")
+        print("[ERROR] FAILURE")
         print(str(e))
         logger.error(f"Conversation response generation failed: {e}")
         return [{

@@ -1,12 +1,14 @@
-import os
 import json
 import logging
+import os
+from typing import Any, Dict, List, Optional
+
 import httpx
-from typing import Optional, Any
 from dotenv import load_dotenv
 from langfuse.openai import AsyncOpenAI
 
 logger = logging.getLogger(__name__)
+
 
 def _first_non_empty(*values: Optional[str]) -> Optional[str]:
     for value in values:
@@ -14,9 +16,11 @@ def _first_non_empty(*values: Optional[str]) -> Optional[str]:
             return str(value).strip()
     return None
 
-def log_json(data):
+
+def log_json(data: Any) -> None:
     """Pretty-print JSON for console logging."""
     print(json.dumps(data, indent=2))
+
 
 class LLMClient:
     def __init__(
@@ -69,7 +73,6 @@ class LLMClient:
             os.path.exists(self.client_key)
         )
         
-        http_client = None
         if self.use_mtls:
             logger.info(f"mTLS enabled. Using certificates from {self.cert_path}")
             http_client = httpx.AsyncClient(
@@ -92,7 +95,12 @@ class LLMClient:
             http_client=http_client
         )
 
-    def _prepare_messages(self, prompt: Optional[str], system_prompt: Optional[str], messages: Optional[list]) -> list:
+    def _prepare_messages(
+        self,
+        prompt: Optional[str],
+        system_prompt: Optional[str],
+        messages: Optional[List[Dict[str, Any]]]
+    ) -> List[Dict[str, Any]]:
         if messages is None:
             messages = []
             if system_prompt:
@@ -103,12 +111,12 @@ class LLMClient:
 
     async def complete(
         self, 
-        prompt: str = None, 
-        system_prompt: str = None, 
-        messages: list = None,
-        tools: list = None,
+        prompt: Optional[str] = None, 
+        system_prompt: Optional[str] = None, 
+        messages: Optional[List[Dict[str, Any]]] = None,
+        tools: Optional[List[Dict[str, Any]]] = None,
         temperature: float = 0.2,
-        model: str = None,
+        model: Optional[str] = None,
         observation_name: Optional[str] = None
     ) -> Any:
         
@@ -117,7 +125,7 @@ class LLMClient:
         usage_model = model or self.model
         obs_name = observation_name or self.observation_name
         
-        kwargs = {
+        kwargs: Dict[str, Any] = {
             "model": usage_model,
             "messages": messages,
             "temperature": temperature,
@@ -130,7 +138,7 @@ class LLMClient:
             
         try:
             print("----------------------------------------")
-            print("[LLM] 🤖 PROMPT:")
+            print("[LLM] PROMPT:")
             log_json(messages)
 
             print("----------------------------------------")
@@ -149,12 +157,12 @@ class LLMClient:
             # Convert response to dict for logging if possible, otherwise use str
             try:
                 log_json(response.model_dump())
-            except:
+            except Exception:
                 print(str(response))
 
             if not response.choices:
-                 logger.error("Empty choices in response")
-                 raise ValueError("Unexpected empty response from LLM")
+                logger.error("Empty choices in response")
+                raise ValueError("Unexpected empty response from LLM")
             
             choice = response.choices[0]
             msg = choice.message
@@ -191,7 +199,7 @@ class LLMClient:
     async def complete_json(
         self,
         prompt: str,
-        system_prompt: str = None,
+        system_prompt: Optional[str] = None,
         observation_name: Optional[str] = None
     ) -> Any:
         """Helper to get JSON response from LLM."""

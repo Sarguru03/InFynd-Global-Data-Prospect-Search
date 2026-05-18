@@ -14,26 +14,28 @@ import inspect
 import numpy as np
 from typing import List, Dict, Any, Optional, Tuple, Set
 from fuzzywuzzy import fuzz
-from dataclasses import dataclass, asdict
 from collections import defaultdict
-import requests
 from pydantic import BaseModel, Field, validator
 from pathlib import Path
-from dotenv import load_dotenv
+from dotenv import find_dotenv, load_dotenv
 import asyncio
 import traceback
 from gensim.models import KeyedVectors
-import sys
-import argparse
 import aiofiles
-import httpx
 from langfuse.openai import AsyncOpenAI  # For observability via Langfuse
 from src.global_data.AI_SIC_Code.retrieval import (
     get_codes_for_subindustry,
     get_codes_for_industry,
     get_codes_for_sector
 )
-from src.global_data.AI_SIC_Code.semantic_fallback import SemanticFallback
+from src.global_data.AI_SIC_Code.SIC_sematic_fallback import SemanticFallback
+
+MODULE_DIR = Path(__file__).resolve().parent
+CONFIG_DIR = MODULE_DIR / "config"
+PROMPTS_DIR = MODULE_DIR / "prompts"
+LOG_DIR = Path(__file__).resolve().parents[2] / "logs"
+VALID_FILTER_TYPES = {"sector", "industry", "other"}
+VALID_FILTER_FORMATS = {"include", "exclude"}
 
 
 def _dedupe_preserve_case_insensitive(items: List[str]) -> List[str]:
@@ -644,9 +646,43 @@ class FAISSMatcher:
             logger.error(f"Failed to save alias map: {str(e)}")
             raise EmbeddingMatchError(str(e))
 
-# Load environment variables from project-level .env file
-ENV_PATH = Path(__file__).resolve().parents[3] / ".env"
-load_dotenv(str(ENV_PATH), override=True)
+def _load_project_env() -> Path:
+    """Load the nearest project .env, preferring discovery over fixed cwd assumptions."""
+    discovered = find_dotenv(usecwd=True)
+    env_path = Path(discovered) if discovered else Path(__file__).resolve().parents[3] / ".env"
+    if env_path.exists():
+        _load_simple_env_values(env_path)
+    else:
+        load_dotenv(override=True)
+    return env_path
+
+
+def _load_simple_env_values(env_path: Path) -> None:
+    """Fallback parser for plain KEY=value lines when python-dotenv rejects a line."""
+    try:
+        lines = env_path.read_text(encoding="utf-8-sig").splitlines()
+    except Exception as exc:
+        logging.getLogger("ai_subsector").warning("Failed to read .env fallback parser: %s", exc)
+        return
+
+    for raw_line in lines:
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+
+        key, value = line.split("=", 1)
+        key = key.strip()
+        if not key or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key):
+            continue
+
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+            value = value[1:-1]
+
+        os.environ[key] = value
+
+
+ENV_PATH = _load_project_env()
  
 # Set Langfuse env vars explicitly if not present, following AI_Subsector pattern
 if not os.environ.get("LANGFUSE_PUBLIC_KEY"):
@@ -672,10 +708,7 @@ if logger.hasHandlers():
     logger.handlers.clear()
 
 try:
-    current_file_path = Path(__file__).resolve()
-    # Go up 2 levels to reach src root from src/experian/AI_Subsector/
-    src_root = current_file_path.parents[2] 
-    log_dir = src_root / "logs"
+    log_dir = LOG_DIR
     log_dir.mkdir(parents=True, exist_ok=True)
     
     formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
@@ -698,32 +731,25 @@ except Exception as e:
 # Configuration
 class Config:
     def __init__(self):
-        module_dir = os.path.dirname(os.path.abspath(__file__))
-        self.ALIAS_MAP_PATH = os.path.join(module_dir, 'config', 'alias_map.json')
-        base_config_dir = os.path.join(module_dir, 'config')
-        prompts_dir = os.path.join(module_dir, 'prompts')
-        self.SIC_CODE_MAP_PATH = os.path.join(base_config_dir, 'experian_sic_code_map.json')
-        self.SIC_ALIAS_MAP_PATH = os.path.join(base_config_dir, 'experian_SIC_Code_alias_map.json')
+        base_config_dir = str(CONFIG_DIR)
+        prompts_dir = str(PROMPTS_DIR)
+        self.ALIAS_MAP_PATH = os.path.join(base_config_dir, 'alias_map.json')
+        self.SIC_CODE_MAP_PATH = os.path.join(base_config_dir, 'new_SIC_hierarchy_mapping.json')
         self.DIRECTORY_ALIAS_MAP_PATH = os.path.join(base_config_dir, 'directory_code_alias_map.json')
         self.SECTORS_PATH = os.path.join(base_config_dir, 'sectors.json')
         self.INDUSTRIES_PATH = os.path.join(base_config_dir, 'industries.json')
         self.SUBINDUSTRY_MAP_PATH = os.path.join(base_config_dir, 'subindustry_map.json')
         self.SIC_PROMPT_PATH = os.path.join(prompts_dir, 'SIC_Sector_2digit_identifier.jinja2')
-        self.DIRECTORY_IDENTIFIER_PROMPT_PATH = os.path.join(prompts_dir, 'Directory_identifier.jinja2')
-        self.SIC_FALLBACK_PROMPT_PATH = os.path.join(prompts_dir, 'sic_fallback_mapping_prompt.jinja2')
+        self.DIRECTORY_IDENTIFIER_PROMPT_PATH = os.path.join(prompts_dir, 'sector_industry_identifier.jinja2')
         self.DIRECTORY_FALLBACK_PROMPT_PATH = os.path.join(prompts_dir, 'directory_fallback_mapping_prompt.jinja2')
         self.DIRECTORY_ALL_CODES_PATH = os.path.join(base_config_dir, 'directory_all_codes.json')
         self.DIRECTORY_EMBEDDING_CACHE_PATH = os.path.join(base_config_dir, 'industry_embeddings.json')
-        self.INVERTED_INDEX_PATH = os.path.join(base_config_dir, 'inverted_index.json')
+        self.INVERTED_INDEX_PATH = os.path.join(base_config_dir, 'sic_inverted_index.json')
         self.SIC_INVERTED_INDEX_PATH = os.path.join(base_config_dir, 'sic_inverted_index.json')
 
         self.SUBSECTOR_EMBEDDING_BIN_PATH = os.getenv(
             "EXPERIAN_SUBSECTOR_EMBEDDING_BIN_PATH",
             os.path.join(base_config_dir, 'alias_map_embeddings.bin')
-        )
-        self.SIC_EMBEDDING_BIN_PATH = os.getenv(
-            "EXPERIAN_SIC_EMBEDDING_BIN_PATH",
-            os.path.join(base_config_dir, 'experian_SIC_Code_alias_map_embeddings.bin')
         )
         self.DIRECTORY_EMBEDDING_BIN_PATH = os.getenv(
             "EXPERIAN_DIRECTORY_EMBEDDING_BIN_PATH",
@@ -731,14 +757,18 @@ class Config:
         )
 
         # Required environment variables
-        self.API_KEY = (os.getenv("OPENAIAPIKEY") or "").strip()
+        self.API_KEY = (
+            os.getenv("OPENAIAPIKEY")
+            or os.getenv("OPENAI_API_KEY")
+            or "dummy-key"
+        ).strip()
             
         # Optional environment variables with defaults
-        self.MODEL_NAME = os.getenv("LLMMODEL", "openai/gpt-oss-20b")
+        self.MODEL_NAME = os.getenv("LLMMODEL") or "gpt-4.1-mini"
 
-        self.FALLBACK_LLM_MODEL = os.getenv("FALLBACKLLMMODEL", "openai/gpt-oss-20b")
+        self.FALLBACK_LLM_MODEL = os.getenv("FALLBACKLLMMODEL") or "gpt-4.1"
 
-        self.API_BASE_URL = os.getenv("LLMAPIURL", "http://158.101.102.39:8080/api/chat")
+        self.API_BASE_URL = os.getenv("LLMAPIURL") or "https://api.openai.com/v1/chat/completions"
         self.DIRECTORY_QUERY_EMBED_MODEL = os.getenv(
             "DIRECTORY_QUERY_EMBED_MODEL",
             "sentence-transformers/all-MiniLM-L6-v2",
@@ -756,13 +786,13 @@ class FilterItem(BaseModel):
 
     @validator('type')
     def validate_type(cls, v):
-        if v not in ['sector', 'industry', 'other']:
+        if v not in VALID_FILTER_TYPES:
             raise ValueError("type must be 'sector', 'industry', or 'other'")
         return v
 
     @validator('format')
     def validate_format(cls, v):
-        if v not in ['include', 'exclude']:
+        if v not in VALID_FILTER_FORMATS:
             raise ValueError("format must be 'include' or 'exclude'")
         return v
 
@@ -793,7 +823,9 @@ class LLMClient:
             self.sic_2digit_index,
             self.sic_4digit_index,
             self.sic_sector_values,
-            self.sic_2digit_values
+            self.sic_2digit_values,
+            self.sic_3digit_hierarchy_index,
+            self.sic_4digit_hierarchy_index
         ) = self._index_sic_mapping(self.sic_mapping)
 
         self.directory_sectors = self._load_string_list_file(self.config.SECTORS_PATH)
@@ -804,7 +836,6 @@ class LLMClient:
         # Prepare prompt template
         self.sic_prompt_template = self._load_sic_prompt()
         self.directory_identifier_prompt_template = self._load_directory_identifier_prompt()
-        self.sic_fallback_template = self._load_template(self.config.SIC_FALLBACK_PROMPT_PATH)
         self.directory_fallback_template = self._load_template(self.config.DIRECTORY_FALLBACK_PROMPT_PATH)
         self.directory_query_embedder = directory_query_embedder
         self._local_sentence_embed_model = None
@@ -849,7 +880,7 @@ class LLMClient:
 
         # Initialize fallback candidate sets once.
         self.directory_code_values = self._load_directory_code_values_sync()
-        self.sic_4digit_code_values = self._load_sic_4digit_code_values()
+        self.SIC_5Digit_Code_values = self._load_SIC_5Digit_Code_values()
         self.directory_semantic_fallback = self._build_directory_semantic_fallback()
 
     def _load_sic_mapping(self, path: str) -> List[Dict[str, str]]:
@@ -866,20 +897,35 @@ class LLMClient:
     def _index_sic_mapping(
         self,
         mapping: List[Dict[str, str]]
-    ) -> Tuple[Dict[str, List[Dict[str, str]]], Dict[str, List[Dict[str, str]]], Dict[str, Dict[str, str]], List[str], List[str]]:
+    ) -> Tuple[
+        Dict[str, List[Dict[str, str]]],
+        Dict[str, List[Dict[str, str]]],
+        Dict[str, Dict[str, str]],
+        List[str],
+        List[str],
+        Dict[str, List[Dict[str, str]]],
+        Dict[str, List[Dict[str, str]]],
+    ]:
         sector_index: Dict[str, List[Dict[str, str]]] = defaultdict(list)
         two_digit_index: Dict[str, List[Dict[str, str]]] = defaultdict(list)
-        four_digit_index: Dict[str, Dict[str, str]] = {}
+        five_digit_index: Dict[str, Dict[str, str]] = {}
+        three_digit_hierarchy_index: Dict[str, List[Dict[str, str]]] = defaultdict(list)
+        four_digit_hierarchy_index: Dict[str, List[Dict[str, str]]] = defaultdict(list)
         sector_values: Set[str] = set()
         two_digit_values: Set[str] = set()
 
         for entry in mapping:
             try:
+                if not isinstance(entry, dict):
+                    continue
                 sector_code = str(entry.get("SIC_Sector_Code", "")).upper().strip()
                 sector_desc = entry.get("SIC_Sector_Description", "").strip()
                 two_code = str(entry.get("SIC_2Digit_Code", "")).strip()
                 two_desc = entry.get("SIC_2Digit_Description", "").strip()
+                three_code = str(entry.get("SIC_3Digit_Code", "")).strip()
                 four_code = str(entry.get("SIC_4Digit_Code", "")).strip()
+                five_code = str(entry.get("SIC_5Digit_Code", "")).strip()
+                five_desc = str(entry.get("SIC_5Digit_Description", "")).strip()
 
                 if sector_code:
                     sector_index[sector_code].append(entry)
@@ -889,8 +935,13 @@ class LLMClient:
                     two_digit_index[two_code].append(entry)
                     if two_desc:
                         two_digit_values.add(f"{two_code} - {two_desc}")
-                if four_code:
-                    four_digit_index[four_code] = entry
+                if five_code:
+                    five_digit_index[five_code] = entry
+                    if five_desc:
+                        if three_code:
+                            three_digit_hierarchy_index[three_code].append(entry)
+                        if four_code:
+                            four_digit_hierarchy_index[four_code].append(entry)
             except Exception as exc:
                 logger.warning(f"Skipping invalid SIC mapping entry: {exc}")
                 continue
@@ -898,9 +949,11 @@ class LLMClient:
         return (
             sector_index,
             two_digit_index,
-            four_digit_index,
+            five_digit_index,
             sorted(sector_values),
-            sorted(two_digit_values)
+            sorted(two_digit_values),
+            three_digit_hierarchy_index,
+            four_digit_hierarchy_index,
         )
 
     def _load_sic_prompt(self) -> str:
@@ -1092,12 +1145,12 @@ class LLMClient:
 
         return _dedupe_preserve_case_insensitive(values)
 
-    def _load_sic_4digit_code_values(self) -> List[str]:
+    def _load_SIC_5Digit_Code_values(self) -> List[str]:
         values = [
-            f"{str(entry.get('SIC_4Digit_Code', '')).strip()} - {str(entry.get('SIC_4Digit_Description', '')).strip()}"
+            f"{str(entry.get('SIC_5Digit_Code', '')).strip()} - {str(entry.get('SIC_5Digit_Description', '')).strip()}"
             for entry in self.sic_mapping
-            if str(entry.get("SIC_4Digit_Code", "")).strip()
-            and str(entry.get("SIC_4Digit_Description", "")).strip()
+            if str(entry.get("SIC_5Digit_Code", "")).strip()
+            and str(entry.get("SIC_5Digit_Description", "")).strip()
         ]
         return _dedupe_preserve_case_insensitive(values)
 
@@ -1376,6 +1429,10 @@ class LLMClient:
         """Classify user input into SIC codes and directory codes."""
         logger.info("classify_prompt invoked with prompt='%s'", prompt)
         sic_items = await self._identify_sic_codes(prompt)
+        sic_items = self._merge_explicit_sic_prefix_items(
+            sic_items,
+            self._extract_explicit_sic_prefix_items(prompt),
+        )
         logger.debug("Initial SIC items from LLM: %s", sic_items)
 
         accumulator = self._create_accumulator()
@@ -1427,6 +1484,93 @@ class LLMClient:
         except Exception as exc:
             logger.warning(f"Failed to parse SIC identification response: {exc}")
             return []
+
+    def _extract_explicit_sic_prefix_items(self, user_input: str) -> List[Dict[str, str]]:
+        text = str(user_input or "")
+        if not text.strip():
+            return []
+
+        patterns = [
+            re.compile(
+                r"\b(?:sic|standard\s+industrial\s+classification)(?:\s+(?:code|codes))?\D{0,20}(\d{3,5})\b",
+                re.IGNORECASE,
+            ),
+            re.compile(
+                r"\b(\d{3,5})\s*(?:digit|digits)?\s*(?:sic|standard\s+industrial\s+classification)(?:\s+(?:code|codes))?\b",
+                re.IGNORECASE,
+            ),
+        ]
+        items: List[Dict[str, str]] = []
+        seen: Set[Tuple[str, str, str]] = set()
+
+        def add_code(code: str, start_index: int) -> None:
+            item_type_by_length = {
+                3: "SIC_3Digit_Code",
+                4: "SIC_4Digit_Code",
+                5: "SIC_5Digit_Code",
+            }
+            item_type = item_type_by_length.get(len(code))
+            if not item_type:
+                return
+            prefix = text[max(0, start_index - 40):start_index].lower()
+            fmt = "exclude" if re.search(r"\b(exclude|excluding|excluded|avoid|without|except|remove|not)\b", prefix) else "include"
+            key = (item_type, code, fmt)
+            if key in seen:
+                return
+            seen.add(key)
+            items.append({"type": item_type, "value": code, "format": fmt})
+
+        for pattern in patterns:
+            for match in pattern.finditer(text):
+                add_code(match.group(1), match.start(1))
+
+        if re.search(r"\b(?:sic|standard\s+industrial\s+classification)\b", text, re.IGNORECASE):
+            for match in re.finditer(r"\b(\d{3,5})\b", text):
+                add_code(match.group(1), match.start(1))
+        elif re.fullmatch(r"\s*\d{5}\s*", text):
+            match = re.search(r"\d{5}", text)
+            if match:
+                add_code(match.group(0), match.start())
+
+        return items
+
+    def _merge_explicit_sic_prefix_items(
+        self,
+        llm_items: List[Dict[str, str]],
+        explicit_items: List[Dict[str, str]],
+    ) -> List[Dict[str, str]]:
+        if not explicit_items:
+            return llm_items
+
+        explicit_codes = {
+            str(item.get("value", "")).strip()
+            for item in explicit_items
+            if str(item.get("value", "")).strip()
+        }
+        merged: List[Dict[str, str]] = []
+        seen: Set[Tuple[str, str, str]] = set()
+
+        for item in explicit_items + list(llm_items or []):
+            if not isinstance(item, dict):
+                continue
+            item_type = str(item.get("type", "")).strip()
+            value = str(item.get("value", "")).strip()
+            fmt = self._normalize_format(item.get("format"))
+            if not item_type or not value:
+                continue
+            if (
+                item_type.upper() == "SIC_5DIGIT_CODE"
+                and value in explicit_codes
+                and len(value) in {3, 4}
+            ):
+                continue
+            key = (item_type.upper(), value, fmt)
+            if key in seen:
+                continue
+            seen.add(key)
+            merged.append({"type": item_type, "value": value, "format": fmt})
+
+        return merged
 
     def _directory_items_to_keyword_pairs(
         self,
@@ -1714,14 +1858,15 @@ class LLMClient:
 
         return cleaned
 
-    def _add_value(self, accumulator: Dict[str, Dict[str, Any]], bucket: str, fmt: str, value: str, reasoning: Optional[str] = None) -> None:
+    def _add_value(self, accumulator: Dict[str, Dict[str, Any]], bucket: str, fmt: str, value: Optional[str] = None, reasoning: Optional[str] = None) -> None:
         if bucket not in accumulator:
             return
-        normalized = value.strip()
-        if not normalized:
-            return
-        key = "exclude" if fmt == "exclude" else "include"
-        accumulator[bucket][key].add(normalized)
+        if value:
+            normalized = value.strip()
+            if not normalized:
+                return
+            key = "exclude" if fmt == "exclude" else "include"
+            accumulator[bucket][key].add(normalized)
         if reasoning:
             accumulator[bucket]["reasoning"].append(reasoning)
 
@@ -1760,34 +1905,19 @@ class LLMClient:
             fallback_sic.append((value, fmt))
             return
 
-        # High-level sector (single entry)
-        sector_desc = entries[0].get("SIC_Sector_Description", "").strip()
-        if sector_desc:
-            val = f"{code} - {sector_desc}"
-            self._add_value(
-                accumulator,
-                "HighLevelSicCode",
-                fmt,
-                val,
-                reasoning=f"the query matched to the SIC sector: '{val}'"
-            )
-
-        # 2-digit and 4-digit mappings for all entries
+        # HighLevelSicCode
+        high_level_reasoning = None
         for entry in entries:
-            two_code = entry.get("SIC_2Digit_Code", "").strip()
-            two_desc = entry.get("SIC_2Digit_Description", "").strip()
-            if two_code and two_desc:
-                val = f"{two_code} - {two_desc}"
-                self._add_value(
-                    accumulator,
-                    "UKSIC07Code_2",
-                    fmt,
-                    val,
-                    reasoning=f"the query matched to the SIC 2-digit code: '{val}'"
-                )
+            sector_code = entry.get("SIC_Sector_Code", "").strip()
+            sector_desc = entry.get("SIC_Sector_Description", "").strip()
+            if sector_code and sector_desc:
+                high_level_reasoning = f"the query matched to the SIC sector: '{sector_code} - {sector_desc}'"
+                break
 
-            four_code = entry.get("SIC_4Digit_Code", "").strip()
-            four_desc = entry.get("SIC_4Digit_Description", "").strip()
+        # 5-digit mappings for all entries
+        for entry in entries:
+            four_code = entry.get("SIC_5Digit_Code", "").strip()
+            four_desc = entry.get("SIC_5Digit_Description", "").strip()
             if four_code and four_desc:
                 val = f"{four_code} - {four_desc}"
                 self._add_value(
@@ -1795,8 +1925,16 @@ class LLMClient:
                     "UKSIC07Code",
                     fmt,
                     val,
-                    reasoning=f"the query matched to the SIC code: '{val}'"
                 )
+                
+        if high_level_reasoning:
+            self._add_value(
+                accumulator,
+                "UKSIC07Code",
+                fmt,
+                reasoning=high_level_reasoning,
+            )
+        
 
     def _process_sic_2digit_code_item(
         self,
@@ -1813,34 +1951,29 @@ class LLMClient:
             return
 
         # This level’s own description
-        two_desc = entries[0].get("SIC_2Digit_Description", "").strip()
-        if two_desc:
-            val = f"{code} - {two_desc}"
-            self._add_value(
-                accumulator,
-                "UKSIC07Code_2",
-                fmt,
-                val,
-                reasoning=f"the query matched to the SIC 2-digit code: '{val}'"
-            )
+        # two_desc = entries[0].get("SIC_2Digit_Description", "").strip()
+        # if two_desc:
+        #     val = f"{code} - {two_desc}"
+        #     self._add_value(
+        #         accumulator,
+        #         "UKSIC07Code_2",
+        #         fmt,
+        #         val,
+        #         reasoning=f"the query matched to the SIC 2-digit code: '{val}'"
+        #     )
+
+        two_digit_level_reasoning = None
+        for entry in entries:
+            sector_code = entry.get("SIC_2Digit_Code", "").strip()
+            sector_desc = entry.get("SIC_2Digit_Description", "").strip()
+            if sector_code and sector_desc:
+                two_digit_level_reasoning = f"the query matched to the SIC sector: '{sector_code} - {sector_desc}'"
+                break
 
         # Sector + 4-digit codes
         for entry in entries:
-            # Add Sector info too
-            sec_code = entry.get("SIC_Sector_Code", "").strip()
-            sec_desc = entry.get("SIC_Sector_Description", "").strip()
-            if sec_code and sec_desc:
-                val = f"{sec_code} - {sec_desc}"
-                self._add_value(
-                    accumulator,
-                    "HighLevelSicCode",
-                    fmt,
-                    val,
-                    reasoning=f"the query matched to the SIC sector: '{val}'"
-                )
-
-            four_code = entry.get("SIC_4Digit_Code", "").strip()
-            four_desc = entry.get("SIC_4Digit_Description", "").strip()
+            four_code = entry.get("SIC_5Digit_Code", "").strip()
+            four_desc = entry.get("SIC_5Digit_Description", "").strip()
             if four_code and four_desc:
                 val = f"{four_code} - {four_desc}"
                 self._add_value(
@@ -1848,25 +1981,79 @@ class LLMClient:
                     "UKSIC07Code",
                     fmt,
                     val,
-                    reasoning=f"the query matched to the SIC code: '{val}'"
                 )
 
-    def _process_sic_4digit_code_item(
+        if two_digit_level_reasoning:
+            self._add_value(
+                accumulator,
+                "UKSIC07Code",
+                fmt,
+                reasoning=two_digit_level_reasoning,
+            )
+
+    def _process_sic_hierarchy_prefix_item(
+        self,
+        value: str,
+        fmt: str,
+        accumulator: Dict[str, Dict[str, Set[str]]],
+        fallback_sic: List[Tuple[str, str]],
+        index: Dict[str, List[Dict[str, str]]],
+        code_label: str,
+    ) -> None:
+        code = value.split("-")[0].strip()
+        entries = index.get(code)
+
+        if not entries:
+            fallback_sic.append((value, fmt))
+            return
+
+        seen_codes: Set[str] = set()
+        for entry in entries:
+            five_code = str(entry.get("SIC_5Digit_Code", "")).strip()
+            five_desc = str(entry.get("SIC_5Digit_Description", "")).strip()
+            if not five_code or not five_desc or five_code in seen_codes:
+                continue
+            seen_codes.add(five_code)
+            self._sic_apply_code_mapping(
+                f"{five_code} - {five_desc}",
+                fmt,
+                accumulator,
+            )
+
+        if seen_codes:
+            self._add_value(
+                accumulator,
+                "UKSIC07Code",
+                fmt,
+                reasoning=f"the query matched to the SIC {code_label} code: '{code}'",
+            )
+
+    def _process_SIC_5Digit_Code_item(
         self,
         value: str,
         fmt: str,
         accumulator: Dict[str, Dict[str, Set[str]]],
         fallback_sic: List[Tuple[str, str]],
     ) -> None:
+
+        
         code = value.split("-")[0].strip()
         entry = self.sic_4digit_index.get(code)
 
         if not entry:
+            if re.fullmatch(r"\d{5}", code):
+                self._add_value(
+                    accumulator,
+                    "UKSIC07Code",
+                    fmt,
+                    reasoning=f"the SIC 5-digit code '{code}' does not exist in the SIC hierarchy mapping",
+                )
+                return
             fallback_sic.append((value, fmt))
             return
 
-        # 4-digit description
-        four_desc = entry.get("SIC_4Digit_Description", "").strip()
+        # 5-digit description
+        four_desc = entry.get("SIC_5Digit_Description", "").strip()
         desc = f"{code} - {four_desc}"
         self._sic_apply_code_mapping(desc, fmt, accumulator)
 
@@ -1898,8 +2085,26 @@ class LLMClient:
                 self._process_sic_sector_code_item(value, fmt, accumulator, fallback_sic)
             elif item_type_upper == "SIC_2DIGIT_CODE":
                 self._process_sic_2digit_code_item(value, fmt, accumulator, fallback_sic)
+            elif item_type_upper == "SIC_3DIGIT_CODE":
+                self._process_sic_hierarchy_prefix_item(
+                    value,
+                    fmt,
+                    accumulator,
+                    fallback_sic,
+                    self.sic_3digit_hierarchy_index,
+                    "3-digit",
+                )
             elif item_type_upper == "SIC_4DIGIT_CODE":
-                self._process_sic_4digit_code_item(value, fmt, accumulator, fallback_sic)
+                self._process_sic_hierarchy_prefix_item(
+                    value,
+                    fmt,
+                    accumulator,
+                    fallback_sic,
+                    self.sic_4digit_hierarchy_index,
+                    "4-digit",
+                )
+            elif item_type_upper == "SIC_5DIGIT_CODE":
+                self._process_SIC_5Digit_Code_item(value, fmt, accumulator, fallback_sic)
             else:
                 # Treat as generic keyword for directory/fallback
                 directory_keywords.append((value, fmt))
@@ -1919,7 +2124,7 @@ class LLMClient:
         """Apply SIC code and its parent sector/2-digit mappings to the accumulator."""
         code = entry.split("-", 1)[0].strip()
         mapping_entry = self.sic_4digit_index.get(code)
-        # 1. 4-Digit SIC (UKSIC07Code)
+        # 1. 5-Digit SIC (UKSIC07Code)
         self._add_value(
             accumulator, 
             "UKSIC07Code", 
@@ -1928,32 +2133,32 @@ class LLMClient:
             reasoning=f"the query matched to the SIC code: '{entry}'"
         )
         
-        if mapping_entry:
-            # 2. 2-Digit SIC (UKSIC07Code_2)
-            two_code = mapping_entry.get("SIC_2Digit_Code")
-            two_desc = mapping_entry.get("SIC_2Digit_Description")
-            if two_code and two_desc:
-                val = f"{two_code} - {two_desc}"
-                self._add_value(
-                    accumulator, 
-                    "UKSIC07Code_2", 
-                    fmt, 
-                    val,
-                    reasoning=f"the query matched to the SIC 2-digit code: '{val}'"
-                )
+        # if mapping_entry:
+        #     # 2. 2-Digit SIC (UKSIC07Code_2)
+        #     two_code = mapping_entry.get("SIC_2Digit_Code")
+        #     two_desc = mapping_entry.get("SIC_2Digit_Description")
+        #     if two_code and two_desc:
+        #         val = f"{two_code} - {two_desc}"
+        #         self._add_value(
+        #             accumulator, 
+        #             "UKSIC07Code_2", 
+        #             fmt, 
+        #             val,
+        #             reasoning=f"the query matched to the SIC 2-digit code: '{val}'"
+        #         )
             
-            # 3. High-Level Sector (HighLevelSicCode)
-            sec_code = mapping_entry.get("SIC_Sector_Code")
-            sec_desc = mapping_entry.get("SIC_Sector_Description")
-            if sec_code and sec_desc:
-                val = f"{sec_code} - {sec_desc}"
-                self._add_value(
-                    accumulator, 
-                    "HighLevelSicCode", 
-                    fmt, 
-                    val,
-                    reasoning=f"the query matched to the SIC sector: '{val}'"
-                )
+        #     # 3. High-Level Sector (HighLevelSicCode)
+        #     sec_code = mapping_entry.get("SIC_Sector_Code")
+        #     sec_desc = mapping_entry.get("SIC_Sector_Description")
+        #     if sec_code and sec_desc:
+        #         val = f"{sec_code} - {sec_desc}"
+        #         self._add_value(
+        #             accumulator, 
+        #             "HighLevelSicCode", 
+        #             fmt, 
+        #             val,
+        #             reasoning=f"the query matched to the SIC sector: '{val}'"
+        #         )
 
 
     async def _augment_sic_with_fallback(
@@ -2570,8 +2775,7 @@ class LLMClient:
         """Build the system prompt for the LLM."""
         try:
             # Get the directory of the current file
-            current_dir = Path(__file__).resolve().parent
-            template_path = current_dir / 'prompts' / 'sector_industry_identifier.jinja2'
+            template_path = PROMPTS_DIR / 'sector_industry_identifier.jinja2'
             
             # Read the template file
             with open(template_path, "r", encoding="utf-8") as f:
@@ -2640,14 +2844,19 @@ explanation : Although there is no direct or similar match to hospitals to secto
             base_url = raw_url
             if raw_url:
                 if "api.openai.com" in raw_url:
-                    base_url = None
+                    if raw_url.endswith("/chat/completions"):
+                        base_url = raw_url.replace("/chat/completions", "/")
+                    elif raw_url.endswith("/responses"):
+                        base_url = raw_url.replace("/responses", "/")
+                    else:
+                        base_url = raw_url
                 else:
                     if raw_url.endswith("/chat/completions"):
-                        base_url = raw_url.replace("/chat/completions", "")
+                        base_url = raw_url.replace("/chat/completions", "/")
                     elif raw_url.endswith("/chat"):
-                        base_url = raw_url.replace("/chat", "")
-                    elif raw_url.endswith("/v1"):
-                        base_url = raw_url.replace("/v1", "")
+                        base_url = raw_url.replace("/chat", "/")
+                    else:
+                        base_url = raw_url
 
             if base_url:
                 self.client = AsyncOpenAI(
@@ -2816,7 +3025,7 @@ explanation : Although there is no direct or similar match to hospitals to secto
             )
 
             if not self.directory_semantic_fallback:
-                prompt_path = Path(__file__).resolve().parent / "prompts" / "classify_subindustry.jinja2"
+                prompt_path = PROMPTS_DIR / "classify_subindustry.jinja2"
                 async with aiofiles.open(prompt_path, "r", encoding="utf-8") as f:
                     template = await f.read()
 
@@ -3039,7 +3248,7 @@ explanation : Although there is no direct or similar match to hospitals to secto
     def _pllmr_load_sub_map(self, config_dir: str):
         base = config_dir or os.path.dirname(self.config.SIC_CODE_MAP_PATH)
         path = os.path.join(base, "subindustry_map.json")
-        sic_2digit_path = os.path.join(base, "experian_SIC_2Digit_code.json")
+        sic_2digit_path = os.path.join(base, "sic_code_2Digit_code.json")
         
         sub_map = self._load_json_file(path)
         
@@ -3054,7 +3263,7 @@ explanation : Although there is no direct or similar match to hospitals to secto
                     if code and desc:
                         self.sic_2digit_map[code] = f"{code} - {desc}"
         except Exception:
-            logger.warning("Failed to load experian_SIC_2Digit_code.json")
+            logger.warning("Failed to load sic_code_2Digit_code.json")
             
         return sub_map
 

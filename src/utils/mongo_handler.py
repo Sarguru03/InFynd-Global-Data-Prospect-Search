@@ -1,18 +1,33 @@
-
-import os
-import uuid
-import logging
-import asyncio
-from typing import Optional, Dict, List, Any
-from motor.motor_asyncio import AsyncIOMotorClient
 from datetime import datetime, timezone
+import logging
+import os
+from typing import Any, Dict, List, Optional
+
+from motor.motor_asyncio import AsyncIOMotorClient
 
 logger = logging.getLogger("MongoHandler")
+
 
 class MongoHandler:
     # For these filters, we always want "latest user intent wins".
     # Example: Active -> Inactive should replace prior value, not append both.
-    REPLACE_ON_UPDATE_COLUMNS = {"companyliveflag", "tradingstatus","CommercialDelphiBand","FinancialStabilityScore"}
+    REPLACE_ON_UPDATE_COLUMNS = {
+        "companyliveflag",
+        "tradingstatus",
+        "commercialdelphiband",
+        "financialstabilityscore"
+    }
+    KEY_MIGRATION = {
+        "sub_industry": "company_sub_industry",
+        "company_sub_sector": "company_sub_industry",
+        "industries": "company_industry",
+        "sectors": "company_sector",
+        "job_title": "contact_job_title",
+        "company_name": "domain_name",
+        "website_domain": "domain_name",
+        "primary_phone": "company_primary_phone",
+        "primary_email": "company_primary_email"
+    }
 
     def __init__(self, uri: Optional[str] = None, db_name: Optional[str] = None):
         # Use env variables if not provided
@@ -86,25 +101,12 @@ class MongoHandler:
         """
         Merge new filter items into the existing list, handling key migrations.
         """
-        # Mapping of legacy names to modern names
-        KEY_MIGRATION = {
-            "sub_industry": "company_sub_industry",
-            "company_sub_sector": "company_sub_industry",
-            "industries": "company_industry",
-            "sectors": "company_sector",
-            "job_title": "contact_job_title",
-            "company_name": "domain_name",
-            "website_domain": "domain_name",
-            "primary_phone": "company_primary_phone",
-            "primary_email": "company_primary_email"
-        }
-
         # 1. Normalize existing filters: migrate keys if found
         normalized_existing = []
         for item in existing:
             col = item.get("column_name")
-            if col in KEY_MIGRATION:
-                new_col = KEY_MIGRATION[col]
+            if col in self.KEY_MIGRATION:
+                new_col = self.KEY_MIGRATION[col]
                 item["column_name"] = new_col
                 col = new_col
             normalized_existing.append(item)
@@ -116,8 +118,8 @@ class MongoHandler:
         for item in new_items:
             col = item.get("column_name")
             # Migrate key in incoming item as well
-            if col in KEY_MIGRATION:
-                new_col = KEY_MIGRATION[col]
+            if col in self.KEY_MIGRATION:
+                new_col = self.KEY_MIGRATION[col]
                 item["column_name"] = new_col
                 col = new_col
                 
@@ -155,8 +157,8 @@ class MongoHandler:
             
             # Handle List Types (Merge arrays)
             if "inclusion" in item or "exclusion" in item:
-               self._merge_lists(existing_item, item, "inclusion")
-               self._merge_lists(existing_item, item, "exclusion")
+                self._merge_lists(existing_item, item, "inclusion")
+                self._merge_lists(existing_item, item, "exclusion")
             
             # Handle Direct Values (Overwrite)
             self._update_non_list_values(existing_item, item)
@@ -172,12 +174,12 @@ class MongoHandler:
 
     def _merge_lists(self, target: Dict, source: Dict, key: str):
         if key in source:
-             if key not in target:
-                 target[key] = source[key]
-             else:
-                 # Append unique
-                 current_set = set(target[key])
-                 for val in source[key]:
-                     if val not in current_set:
-                         target[key].append(val)
-                         current_set.add(val)
+            if key not in target:
+                target[key] = source[key]
+            else:
+                # Append unique
+                current_set = set(target[key])
+                for val in source[key]:
+                    if val not in current_set:
+                        target[key].append(val)
+                        current_set.add(val)

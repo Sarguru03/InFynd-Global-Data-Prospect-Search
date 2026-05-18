@@ -1,14 +1,12 @@
 import os
-import asyncio
 import json
 import logging
 import hashlib
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple, Any, Set
+from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 import difflib
 import aiofiles
-import httpx
 from pydantic import BaseModel, Field
 from fuzzywuzzy import fuzz
 from dotenv import load_dotenv
@@ -31,6 +29,17 @@ except ImportError:
 
 # Initialize stemmer
 stemmer = PorterStemmer()
+CURRENT_FILE_PATH = Path(__file__).resolve()
+MODULE_DIR = CURRENT_FILE_PATH.parent
+SRC_ROOT = CURRENT_FILE_PATH.parents[2]
+CONFIG_DIR = MODULE_DIR / "config"
+PROMPTS_DIR = MODULE_DIR / "prompts"
+CACHE_TTL_SECONDS = 1209600
+JOB_RESPONSE_COLUMNS = ("contact_job_title", "contact_job_function", "contact_job_level")
+VALID_INTENT_TYPES = {"job_function", "job_level", "job_title"}
+VALID_FORMATS = {"include", "exclude"}
+SPLIT_ALIAS_PREFIX = "job_title_alias_map_part_"
+SPLIT_ALIAS_SUFFIX = ".json"
 
 # Configure logging
 logger = logging.getLogger(__name__)
@@ -41,9 +50,7 @@ if logger.hasHandlers():
     logger.handlers.clear()
 
 try:
-    current_file_path = Path(__file__).resolve()
-    src_root = current_file_path.parents[2] 
-    log_dir = src_root / "logs"
+    log_dir = SRC_ROOT / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)
     
     formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
@@ -144,35 +151,26 @@ class FAISSJobTitleMatcher:
 
     def _load_job_function_and_level(self) -> None:
         """Load job_function.json and job_title_level.json for deterministic matching."""
-        config_dir = Path(__file__).resolve().parent / "config"
-        
-        # Load job functions
-        func_path = config_dir / "job_function.json"
-        try:
-            if func_path.exists():
-                with open(func_path, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                for item in data:
-                    val = item.get("job_function", "")
-                    if val:
-                        self.job_functions[val.strip().lower()] = val.strip()
-                logger.info("Loaded %d job functions from %s", len(self.job_functions), func_path)
-        except Exception as e:
-            logger.error("Failed to load job_function.json: %s", e)
+        self._load_lookup_file(CONFIG_DIR / "job_function.json", "job_function", self.job_functions)
+        self._load_lookup_file(CONFIG_DIR / "job_title_level.json", "job_title_level", self.job_levels)
 
-        # Load job levels
-        level_path = config_dir / "job_title_level.json"
+    def _load_lookup_file(self, path: Path, field_name: str, target: Dict[str, str]) -> None:
         try:
-            if level_path.exists():
-                with open(level_path, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                for item in data:
-                    val = item.get("job_title_level", "")
-                    if val:
-                        self.job_levels[val.strip().lower()] = val.strip()
-                logger.info("Loaded %d job levels from %s", len(self.job_levels), level_path)
+            if not path.exists():
+                return
+
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+
+            for item in data:
+                val = item.get(field_name, "")
+                if val:
+                    normalized = val.strip()
+                    target[normalized.lower()] = normalized
+
+            logger.info("Loaded %d %s values from %s", len(target), field_name, path)
         except Exception as e:
-            logger.error("Failed to load job_title_level.json: %s", e)
+            logger.error("Failed to load %s: %s", path.name, e)
 
     def classify_term(self, term: str) -> Tuple[str, Optional[str]]:
         """Classify a term as job_function, job_level, or job_title.
@@ -241,9 +239,7 @@ class FAISSJobTitleMatcher:
                 raise FileNotFoundError(f"Split job titles directory not found: {split_dir}")
             
             self.alias_map = {}
-            split_files = sorted([f for f in os.listdir(split_dir) 
-                               if f.startswith('job_title_alias_map_part_') 
-                               and f.endswith('.json')])
+            split_files = self._get_split_alias_files(split_dir)
             
             if not split_files:
                 raise FileNotFoundError(f"No split JSON files found in {split_dir}")
@@ -271,6 +267,12 @@ class FAISSJobTitleMatcher:
             logger.error(error_msg)
             raise RuntimeError(error_msg) from exc
 
+    def _get_split_alias_files(self, split_dir: str) -> List[str]:
+        return sorted(
+            filename for filename in os.listdir(split_dir)
+            if filename.startswith(SPLIT_ALIAS_PREFIX) and filename.endswith(SPLIT_ALIAS_SUFFIX)
+        )
+
     def _save_alias_map(self, canonical_title: str) -> None:
         """Write the updated alias map back to the last split file."""
         if not self.alias_map_path:
@@ -279,9 +281,7 @@ class FAISSJobTitleMatcher:
             split_dir = os.path.join(self.alias_map_path, "split_job_titles")
             if not os.path.exists(split_dir):
                 return
-            split_files = sorted([f for f in os.listdir(split_dir) 
-                                 if f.startswith('job_title_alias_map_part_') 
-                                 and f.endswith('.json')])
+            split_files = self._get_split_alias_files(split_dir)
             if not split_files:
                 return
             last_file = os.path.join(split_dir, split_files[-1])
@@ -324,15 +324,19 @@ class FAISSJobTitleMatcher:
     @staticmethod
     def _variants(word: str) -> List[str]:
         w = word.lower().strip()
-        if not w: return []
+        if not w:
+            return []
+
         base = w.rstrip("s")
         variants = {w, base}
         if w.endswith("er"):
-            variants.add(w + "s"); variants.add(w[:-2] + "ing")
+            variants.add(w + "s")
+            variants.add(w[:-2] + "ing")
         elif w.endswith("ing"):
             variants.add(w[:-3] + "er")
         else:
-            variants.add(w + "s"); variants.add(w + "ing")
+            variants.add(w + "s")
+            variants.add(w + "ing")
         return list(variants)
 
     def _get_vocab_views(self) -> Tuple[List[str], List[Tuple[str, str]]]:
@@ -345,9 +349,11 @@ class FAISSJobTitleMatcher:
         return tokens, pairs
 
     def _embedding_token_fallback(self, original_query: str, topn: int) -> List[Tuple[str, float]]:
-        if not self.vector_store: return []
+        if not self.vector_store:
+            return []
         tokens, pairs = self._get_vocab_views()
-        if not tokens: return []
+        if not tokens:
+            return []
         normalized_query = self._normalize_token(original_query)
         simple_query = self._simple_form(original_query)
         kv = self.vector_store
@@ -357,13 +363,15 @@ class FAISSJobTitleMatcher:
         if direct_token and direct_token in kv.key_to_index:
             try:
                 return [(t, float(s)) for t, s in kv.most_similar(direct_token, topn=topn)]
-            except (KeyError, Exception): pass
+            except (KeyError, Exception):
+                pass
 
         # 2) Vector search
         try:
             vec = kv.get_vector(direct_token or normalized_query)
             return [(t, float(s)) for t, s in kv.similar_by_vector(vec, topn=topn)]
-        except (KeyError, Exception): pass
+        except (KeyError, Exception):
+            pass
 
         # 3) Seed tokens expansion
         query_variants = self._variants(simple_query)
@@ -374,17 +382,22 @@ class FAISSJobTitleMatcher:
             lookup = {simp: raw for raw, simp in pairs}
             for candidate in close:
                 token = lookup.get(candidate)
-                if token: seed_tokens.add(token)
+                if token:
+                    seed_tokens.add(token)
 
-        if not seed_tokens: return []
+        if not seed_tokens:
+            return []
         
         # Centroid logic
         vecs = []
         for token in seed_tokens:
-            try: vecs.append(kv.get_vector(token))
-            except KeyError: continue
+            try:
+                vecs.append(kv.get_vector(token))
+            except KeyError:
+                continue
         
-        if not vecs: return [(t, 0.75) for t in list(seed_tokens)[:topn]]
+        if not vecs:
+            return [(t, 0.75) for t in list(seed_tokens)[:topn]]
         
         centroid = np.mean(np.vstack(vecs), axis=0)
         try:
@@ -397,11 +410,14 @@ class FAISSJobTitleMatcher:
         seen = set()
         for token in list(seed_tokens)[:topn]:
             if token.lower() not in seen:
-                seen.add(token.lower()); results.append((token, 0.75))
+                seen.add(token.lower())
+                results.append((token, 0.75))
         for token, score in expanded:
             if token.lower() not in seen:
-                seen.add(token.lower()); results.append((token, float(score)))
-                if len(results) >= topn: break
+                seen.add(token.lower())
+                results.append((token, float(score)))
+                if len(results) >= topn:
+                    break
         return results
 
     async def _make_llm_request(self, system_prompt: str, user_prompt: str, model_name: Optional[str] = None) -> dict:
@@ -432,12 +448,14 @@ class FAISSJobTitleMatcher:
 
     async def parse_query_intent(self, user_input: str) -> List[Dict[str, str]]:
         cleaned = (user_input or "").strip()
-        if not cleaned: return []
-        if not self.llm_config: return [{"contact_job_title": cleaned, "format": "include", "type": "job_title"}]
+        default_intent = {"contact_job_title": cleaned, "format": "include", "type": "job_title"}
+        if not cleaned:
+            return []
+        if not self.llm_config:
+            return [default_intent]
         
         try:
-            prompts_dir = Path(__file__).resolve().parent / "prompts"
-            async with aiofiles.open(prompts_dir / "job_title_identifier.jinja2", "r", encoding="utf-8") as f:
+            async with aiofiles.open(PROMPTS_DIR / "job_title_identifier.jinja2", "r", encoding="utf-8") as f:
                 identifier_prompt = await f.read()
             
             response = await self._make_llm_request(identifier_prompt, f"User query:\n{cleaned}\n\n")
@@ -446,29 +464,33 @@ class FAISSJobTitleMatcher:
             
             results = []
             for item in (parsed if isinstance(parsed, list) else [parsed]):
-                if not isinstance(item, dict): continue
+                if not isinstance(item, dict):
+                    continue
                 title = str(item.get("contact_job_title", cleaned)).strip()
                 fmt = str(item.get("format", "include")).strip().lower()
                 term_type = str(item.get("type", "job_title")).strip().lower()
-                if term_type not in {"job_function", "job_level", "job_title"}:
+                if term_type not in VALID_INTENT_TYPES:
                     term_type = "job_title"
                 results.append({
                     "contact_job_title": title,
-                    "format": fmt if fmt in {"include", "exclude"} else "include",
+                    "format": fmt if fmt in VALID_FORMATS else "include",
                     "type": term_type
                 })
-            return results or [{"contact_job_title": cleaned, "format": "include", "type": "job_title"}]
+            return results or [default_intent]
         except Exception as e:
             logger.warning("Intent parsing failed: %s", e)
-            return [{"contact_job_title": cleaned, "format": "include", "type": "job_title"}]
+            return [default_intent]
 
     async def _validate_matches_with_llm(self, query: str, matches: List[Tuple[str, float]]) -> Tuple[Optional[str], float]:
-        if not matches: return None, 0.0
-        if not self.llm_config: return matches[0][0], matches[0][1]
+        if not matches:
+            return None, 0.0
+        if not self.llm_config:
+            return matches[0][0], matches[0][1]
         
         q_norm = self._normalize_token(query)
         for match, score in matches:
-            if q_norm == self._normalize_token(match): return match, max(score, 0.9)
+            if q_norm == self._normalize_token(match):
+                return match, max(score, 0.9)
             
         info = [f"{i+1}. {m} (score: {s:.1%})" for i, (m, s) in enumerate(matches[:5])]
         user_p = f"Query: \"{query}\"\nOptions:\n" + "\n".join(info) + "\nChoose the best match or 'NO_MATCH'."
@@ -477,34 +499,43 @@ class FAISSJobTitleMatcher:
         try:
             resp = await self._make_llm_request(sys_p, user_p)
             selected = resp["choices"][0]["message"]["content"].strip()
-            if selected.upper() == "NO_MATCH": return matches[0][0], matches[0][1] * 0.9
+            if selected.upper() == "NO_MATCH":
+                return matches[0][0], matches[0][1] * 0.9
             
             for match, score in matches:
                 if selected.lower().replace(" ", "") == match.lower().replace(" ", ""):
                     return match, max(score, 0.9)
             return matches[0][0], matches[0][1] * 0.9
-        except Exception: return matches[0][0], matches[0][1]
+        except Exception:
+            return matches[0][0], matches[0][1]
 
     async def _get_llm_fallback_match(self, query: str) -> Optional[Tuple[str, float, List[str]]]:
-        if not self.llm_config: return None
+        if not self.llm_config:
+            return None
         try:
-            prompts_dir = Path(__file__).resolve().parent / "prompts"
-            async with aiofiles.open(prompts_dir / "fallback_mapping_prompt.jinja2", "r", encoding="utf-8") as f:
+            async with aiofiles.open(PROMPTS_DIR / "fallback_mapping_prompt.jinja2", "r", encoding="utf-8") as f:
                 prompt = await f.read()
             resp = await self._make_llm_request(prompt, query, self.llm_config.FALLBACK_MODEL)
             titles = json.loads(resp["choices"][0]["message"]["content"].strip())
-            if not titles or not isinstance(titles, list): return None
+            if not titles or not isinstance(titles, list):
+                return None
             
             best = titles[0]
             aliases = [a for a in titles[1:] if isinstance(a, str)]
             
             # Update alias map
-            if best not in self.alias_map: self.alias_map[best] = []
-            cur = set(self.alias_map[best]); added = []
+            if best not in self.alias_map:
+                self.alias_map[best] = []
+            cur = set(self.alias_map[best])
+            added = []
             for a in aliases:
-                if a not in cur: self.alias_map[best].append(a); added.append(a)
-            if best not in self.key_list: self.key_list.append(best)
-            if added or best not in cur: self._save_alias_map(best)
+                if a not in cur:
+                    self.alias_map[best].append(a)
+                    added.append(a)
+            if best not in self.key_list:
+                self.key_list.append(best)
+            if added or best not in cur:
+                self._save_alias_map(best)
             
             return best, 0.8, self.alias_map[best]
         except Exception as e:
@@ -514,24 +545,31 @@ class FAISSJobTitleMatcher:
     async def find_matches(self, query: str, k: int = 5, threshold: float = 0.3) -> List[JobTitleMatch]:
         try:
             clean_q = self._normalize_token(query)
-            if not clean_q: return []
+            if not clean_q:
+                return []
             
             # Direct
             direct = []
             for title in self.key_list:
                 t_low = title.lower()
                 score = 0.0
-                if clean_q == t_low: score = 1.0
-                elif clean_q.replace(" ", "") == t_low.replace(" ", ""): score = 0.9
-                elif clean_q in t_low or t_low in clean_q or fuzz.ratio(clean_q, t_low) > 80: score = 0.8
-                if score > 0: direct.append((title, score))
+                if clean_q == t_low:
+                    score = 1.0
+                elif clean_q.replace(" ", "") == t_low.replace(" ", ""):
+                    score = 0.9
+                elif clean_q in t_low or t_low in clean_q or fuzz.ratio(clean_q, t_low) > 80:
+                    score = 0.8
+                if score > 0:
+                    direct.append((title, score))
             
             matches = sorted(direct, key=lambda x: x[1], reverse=True) if direct else self._embedding_token_fallback(clean_q, k)
-            if threshold: matches = [(m, s) for m, s in matches if s >= threshold]
+            if threshold:
+                matches = [(m, s) for m, s in matches if s >= threshold]
             
             if matches:
                 best, conf = await self._validate_matches_with_llm(clean_q, matches)
-                if best: return [JobTitleMatch(title=best, score=conf, aliases=self.alias_map.get(best, []))]
+                if best:
+                    return [JobTitleMatch(title=best, score=conf, aliases=self.alias_map.get(best, []))]
             
             fallback = await self._get_llm_fallback_match(clean_q)
             if fallback:
@@ -545,27 +583,31 @@ def _append_titles(target: List[str], titles: List[str]) -> None:
     seen = {t.lower() for t in target}
     for t in titles:
         if isinstance(t, str) and t.strip() and t.strip().lower() not in seen:
-            target.append(t.strip()); seen.add(t.strip().lower())
+            cleaned = t.strip()
+            target.append(cleaned)
+            seen.add(cleaned.lower())
+
+
+def _build_cache_key(user_input: str) -> str:
+    norm_words = [stemmer.stem(w.lower()) for w in user_input.split()]
+    norm_in = " ".join(norm_words)
+    q_hash = hashlib.md5(norm_in.encode("utf-8")).hexdigest()
+    return f"ai_job_title:response:{q_hash}"
+
 
 async def build_job_title_response(matcher: FAISSJobTitleMatcher, user_input: str) -> Dict[str, Any]:
     # Cache
+    cache_key = _build_cache_key(user_input)
     try:
-        norm_words = [stemmer.stem(w.lower()) for w in user_input.split()]
-        norm_in = " ".join(norm_words)
-        q_hash = hashlib.md5(norm_in.encode('utf-8')).hexdigest()
-        cache_key = f"ai_job_title:response:{q_hash}"
         cached = await get_cache(cache_key)
         if cached:
             logger.info("Redis Cache hit")
             return json.loads(cached)
-    except Exception as e: logger.error(f"Cache error: {e}")
+    except Exception as e:
+        logger.error(f"Cache error: {e}")
 
     intents = await matcher.parse_query_intent(user_input)
-    response = {
-        "contact_job_title":    {"include": [], "exclude": []},
-        "contact_job_function": {"include": [], "exclude": []},
-        "contact_job_level":    {"include": [], "exclude": []}
-    }
+    response = {column: {"include": [], "exclude": []} for column in JOB_RESPONSE_COLUMNS}
     
     for intent in intents:
         term = intent["contact_job_title"]
@@ -593,17 +635,18 @@ async def build_job_title_response(matcher: FAISSJobTitleMatcher, user_input: st
                 _append_titles(target, [best.title] + best.aliases)
             logger.info("Term '%s' classified as job_title via embedding search", term)
 
-    try: await set_cache(cache_key, json.dumps(response), ttl=1209600)
-    except Exception: pass
+    try:
+        await set_cache(cache_key, json.dumps(response), ttl=CACHE_TTL_SECONDS)
+    except Exception:
+        pass
     return response
 
 # Standard instance initialization
 load_dotenv()
-config_dir = Path(__file__).resolve().parent / "config"
 llm_cfg = LLMConfig()
 matcher = FAISSJobTitleMatcher(
-    alias_map_path=str(config_dir),
+    alias_map_path=str(CONFIG_DIR),
     model_name=os.getenv("JOBTITLEEMBEDDINGMODEL"),
     llm_config=llm_cfg,
-    embedding_bin_path=str(config_dir / "job_title_embeddings.bin")
+    embedding_bin_path=str(CONFIG_DIR / "job_title_embeddings.bin")
 )

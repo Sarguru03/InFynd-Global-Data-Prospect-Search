@@ -6,30 +6,57 @@ for sectors and industries using an LLM, with strict deterministic lookup.
 """
 
 import os
+import copy
 import json
 import logging
-from typing import List, Dict, Any, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 from langfuse.openai import AsyncOpenAI
 from pydantic import BaseModel, Field, validator
 from pathlib import Path
 from dotenv import load_dotenv
 from jinja2 import Template
-import asyncio
 import aiofiles
 import traceback
 
 logger = logging.getLogger("ai_subsector")
 logger.setLevel(logging.INFO)
-log_dir = Path(__file__).resolve().parents[2] / "logs"
-log_dir.mkdir(parents=True, exist_ok=True)
-fh = logging.FileHandler(log_dir / "subsector.log")
-fh.setFormatter(logging.Formatter("%(asctime)s %(levelname)s [%(name)s] %(message)s"))
-fh.setLevel(logging.INFO)
-logger.addHandler(fh)
 logger.propagate = False
 
-# Load environment variables from project-level .env file
+MODULE_DIR = Path(__file__).resolve().parent
+CONFIG_DIR = MODULE_DIR / "config"
+PROMPTS_DIR = MODULE_DIR / "prompts"
+LOG_DIR = Path(__file__).resolve().parents[2] / "logs"
 ENV_PATH = Path(__file__).resolve().parents[3] / ".env"
+GENERIC_QUERY_WORDS = {
+    "companies", "services", "firms", "business", "providers",
+    "company", "service", "firm", "provider"
+}
+EMPTY_CLASSIFICATION_RESULT = {
+    "company_sector": {"include": [], "exclude": []},
+    "company_industry": {"include": [], "exclude": []},
+    "company_sub_industry": {"include": [], "exclude": []}
+}
+VALID_FILTER_TYPES = {"sector", "industry", "other"}
+VALID_FILTER_FORMATS = {"include", "exclude"}
+
+
+def empty_classification_result() -> Dict[str, Dict[str, List[str]]]:
+    return copy.deepcopy(EMPTY_CLASSIFICATION_RESULT)
+
+
+def append_unique(target: List[str], value: str) -> None:
+    if value not in target:
+        target.append(value)
+
+
+if not logger.handlers:
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    fh = logging.FileHandler(LOG_DIR / "subsector.log")
+    fh.setFormatter(logging.Formatter("%(asctime)s %(levelname)s [%(name)s] %(message)s"))
+    fh.setLevel(logging.INFO)
+    logger.addHandler(fh)
+
+# Load environment variables from project-level .env file
 load_dotenv(str(ENV_PATH), override=True)
 
 # Set Langfuse env vars explicitly if not present, for safety
@@ -42,7 +69,6 @@ if not os.environ.get("LANGFUSE_SECRET_KEY"):
     if val:
         os.environ["LANGFUSE_SECRET_KEY"] = val
 
-LANGFUSE_BASE_URL = "https://cloud.langfuse.com"
 
 # Configuration
 class Config:
@@ -52,7 +78,7 @@ class Config:
         self.API_KEY = (raw_api_key or "").strip()
             
         # Paths for matching
-        self.CONFIG_DIR = Path(__file__).resolve().parent / "config"
+        self.CONFIG_DIR = CONFIG_DIR
         self.ALIAS_MAP_PATH = self.CONFIG_DIR / "alias_map.json"
         self.EMBEDDING_BIN_PATH = self.CONFIG_DIR / "subsector_embeddings.bin"
 
@@ -72,13 +98,13 @@ class FilterItem(BaseModel):
 
     @validator('type')
     def validate_type(cls, v):
-        if v not in ['sector', 'industry', 'other']:
+        if v not in VALID_FILTER_TYPES:
             raise ValueError("type must be 'sector', 'industry', or 'other'")
         return v
 
     @validator('format')
     def validate_format(cls, v):
-        if v not in ['include', 'exclude']:
+        if v not in VALID_FILTER_FORMATS:
             raise ValueError("format must be 'include' or 'exclude'")
         return v
 
@@ -141,9 +167,8 @@ class FAISSMatcher:
         val = re.sub(r'[^\w\s]', ' ', val)
         
         # 2. Remove generic words
-        generic_words = ["companies", "services", "firms", "business", "providers", "company", "service", "firm", "provider"]
         words = val.split()
-        words = [w for w in words if w not in generic_words]
+        words = [w for w in words if w not in GENERIC_QUERY_WORDS]
         
         # 3. Basic singularization (plumbers -> plumber)
         # For simplicity, we handle common 's', 'es', 'ies' suffixes
@@ -319,12 +344,12 @@ class LLMClient:
         except Exception as e:
             logger.error(f"Error in LLM classification: {str(e)}")
             traceback.print_exc()
-            return [{"company_sector": {"include": [], "exclude": []}, "company_industry": {"include": [], "exclude": []}, "company_sub_industry": {"include": [], "exclude": []}}]
+            return [empty_classification_result()]
     
     async def _build_system_prompt(self, sectors: List[str], industries: List[str]) -> str:
         """Build the system prompt for the LLM."""
         try:
-            template_path = Path(__file__).resolve().parent / "prompts" / "sector_industry_identifier.jinja2"
+            template_path = PROMPTS_DIR / "sector_industry_identifier.jinja2"
             async with aiofiles.open(template_path, "r", encoding="utf-8") as f:
                 template_content = await f.read()
             
@@ -450,15 +475,11 @@ class LLMClient:
         allowed_industries: List[str]
     ) -> List[Dict[str, Any]]:
         """Process LLM classifications and apply business rules."""
-        result = {
-            "company_sector": {"include": [], "exclude": []},
-            "company_industry": {"include": [], "exclude": []},
-            "company_sub_industry": {"include": [], "exclude": []}
-        }
+        result = empty_classification_result()
         
-        # Convert list of strings to sets for O(1) matching (case-insensitive)
-        sector_set = {s.lower() for s in allowed_sectors}
-        industry_set = {i.lower() for i in allowed_industries}
+        # Convert allowed values to maps for O(1) matching while preserving original casing.
+        sector_lookup = {s.lower(): s for s in allowed_sectors}
+        industry_lookup = {i.lower(): i for i in allowed_industries}
 
         found_sector = False
         found_industry = False
@@ -472,21 +493,20 @@ class LLMClient:
             if not val:
                 continue
 
-            if item_type == "sector" or (val.lower() in sector_set):
+            if item_type == "sector" or (val.lower() in sector_lookup):
                 # We normalize the value to the one in our allowed list if possible
-                matched_val = next((s for s in allowed_sectors if s.lower() == val.lower()), val)
+                matched_val = sector_lookup.get(val.lower(), val)
                 if fmt in result["company_sector"]:
-                    if matched_val not in result["company_sector"][fmt]:
-                        result["company_sector"][fmt].append(matched_val)
+                    append_unique(result["company_sector"][fmt], matched_val)
                 found_sector = True
                 
                 # Fetch subindustries & industries from map based on sector match
                 for entry in self.matcher.subindustry_map:
                     if entry.get("sector", "").lower() == matched_val.lower():
-                        if fmt in result["company_industry"] and entry["industry"] not in result["company_industry"][fmt]:
-                            result["company_industry"][fmt].append(entry["industry"])
-                        if fmt in result["company_sub_industry"] and entry["sub_industry"] not in result["company_sub_industry"][fmt]:
-                            result["company_sub_industry"][fmt].append(entry["sub_industry"])
+                        if fmt in result["company_industry"]:
+                            append_unique(result["company_industry"][fmt], entry["industry"])
+                        if fmt in result["company_sub_industry"]:
+                            append_unique(result["company_sub_industry"][fmt], entry["sub_industry"])
 
         # Rule 2: Industry Lookup (only if no sector found)
         if not found_sector:
@@ -498,18 +518,17 @@ class LLMClient:
                 if not val:
                     continue
 
-                if item_type == "industry" or (val.lower() in industry_set):
-                    matched_val = next((i for i in allowed_industries if i.lower() == val.lower()), val)
+                if item_type == "industry" or (val.lower() in industry_lookup):
+                    matched_val = industry_lookup.get(val.lower(), val)
                     if fmt in result["company_industry"]:
-                        if matched_val not in result["company_industry"][fmt]:
-                            result["company_industry"][fmt].append(matched_val)
+                        append_unique(result["company_industry"][fmt], matched_val)
                     found_industry = True
                     
                     # Fetch subindustries from map based on industry match
                     for entry in self.matcher.subindustry_map:
                         if entry.get("industry", "").lower() == matched_val.lower():
-                            if fmt in result["company_sub_industry"] and entry["sub_industry"] not in result["company_sub_industry"][fmt]:
-                                result["company_sub_industry"][fmt].append(entry["sub_industry"])
+                            if fmt in result["company_sub_industry"]:
+                                append_unique(result["company_sub_industry"][fmt], entry["sub_industry"])
 
         # Rule 3: Other / Subindustry Embedding Search
         # Always process "other" type items via embedding search.
@@ -542,18 +561,14 @@ class LLMClient:
                         subsectors = self.matcher.alias_map.get(validated_heading, [])
                         for match in subsectors:
                             if fmt == "exclude":
-                                if match not in sub_industry_excludes:
-                                    sub_industry_excludes.append(match)
+                                append_unique(sub_industry_excludes, match)
                             else:
-                                if match not in sub_industry_includes:
-                                    sub_industry_includes.append(match)
+                                append_unique(sub_industry_includes, match)
             
         # Ensure we return expanded subsectors for the validated headings
         for sub in sub_industry_includes:
-            if sub not in result["company_sub_industry"]["include"]:
-                result["company_sub_industry"]["include"].append(sub)
+            append_unique(result["company_sub_industry"]["include"], sub)
         for sub in sub_industry_excludes:
-            if sub not in result["company_sub_industry"]["exclude"]:
-                result["company_sub_industry"]["exclude"].append(sub)
+            append_unique(result["company_sub_industry"]["exclude"], sub)
 
         return [result]

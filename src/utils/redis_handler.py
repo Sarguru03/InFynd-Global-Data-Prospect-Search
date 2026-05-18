@@ -1,13 +1,13 @@
-
-import os
-import json
 import hashlib
+import json
 import logging
-from typing import Optional, Any
+from typing import Any, Dict, List, Optional
+
 import redis.asyncio as redis
 from nltk.stem import PorterStemmer
 
 logger = logging.getLogger("RedisHandler")
+
 
 class RedisHandler:
     def __init__(self, host: str = "localhost", port: int = 6379, db: int = 0):
@@ -22,7 +22,9 @@ class RedisHandler:
         """Lazily create Redis connection in the current event loop."""
         if self._redis is None:
             self._redis = redis.Redis(
-                host=self._host, port=self._port, db=self._db,
+                host=self._host,
+                port=self._port,
+                db=self._db,
                 decode_responses=True
             )
         return self._redis
@@ -55,29 +57,24 @@ class RedisHandler:
         """
         if not text:
             return ""
-        words = text.lower().split()
-        stemmed = [self.stemmer.stem(w) for w in words]
-        return " ".join(stemmed)
+        return " ".join(self.stemmer.stem(word) for word in text.lower().split())
 
-    def generate_tool_key(self, tool_name: str, args: dict) -> str:
+    def generate_tool_key(self, tool_name: str, args: Dict[str, Any]) -> str:
         """
         Generate a deterministic cache key for a tool call.
         Normalizes string arguments using stemming.
         """
-        # Create a normalized copy of args
-        norm_args = {}
-        for k, v in args.items():
-            if isinstance(v, str):
-                norm_args[k] = self.normalize_input(v)
-            else:
-                norm_args[k] = v
+        norm_args = {
+            key: self.normalize_input(value) if isinstance(value, str) else value
+            for key, value in args.items()
+        }
         
         # Sort keys for determinism
         args_str = json.dumps(norm_args, sort_keys=True)
         args_hash = hashlib.md5(args_str.encode()).hexdigest()
         return f"tool:{tool_name}:{args_hash}"
 
-    def generate_request_key(self, user_input: str, history: list) -> str:
+    def generate_request_key(self, user_input: str, history: List[Dict[str, Any]]) -> str:
         """
         Generate key for full request caching (Level 1).
         """

@@ -70,7 +70,7 @@ mcp_server_global/
     │   │   ├── config/                     # Job title reference data
     │   │   └── prompts/                    # Job title classification prompts
     │   ├── AI_Subsector/
-    │   │   ├── new_ai_subsector.py         # LLM-based subsector classification
+    │   │   ├── SIC_ai_subsector.py         # LLM-based subsector classification
     │   │   ├── ai_subsector_service.py     # Service wrapper
     │   │   ├── config/                     # Sector/industry reference data
     │   │   └── prompts/                    # Subsector classification prompts
