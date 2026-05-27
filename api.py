@@ -156,7 +156,11 @@ async def chat_endpoint(request: ChatRequest):
         new_filters = result.get("filter_response", [])
 
         # 3. Build finalized filters (merge existing + new) for conversation response generation
-        finalized_filters = mongo_handler._merge_filters(current_filters, new_filters)
+        finalized_filters = mongo_handler._merge_filters(
+            current_filters,
+            new_filters,
+            user_input=request.user_input
+        )
         history_str = _get_last_turn_history_str(history)
         conv_response = await generate_conversation_response(
             history=history_str,

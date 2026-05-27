@@ -1,9 +1,12 @@
 import copy
 import json
 import logging
+import re
 from typing import Any, Dict, List
 
 logger = logging.getLogger(__name__)
+
+SUPPRESSED_FILTER_COLUMNS = {"HighLevelSicCode", "UKSIC07Code_2"}
 
 # Default filter structures for all potential columns (Ensures consistent output for conversational agent)
 COLUMN_DEFAULTS = {
@@ -23,8 +26,7 @@ ALL_FILTER_COLUMNS = [
     "contact_full_name", "contact_job_title", "contact_job_function", "contact_job_level",
     "marketable", "noOfContacts",
     "hiring_is_senior", "intent_score_range", "intent_category",
-    "company_sector", "company_industry", "company_sub_industry",
-    "HighLevelSicCode", "UKSIC07Code_2", "UKSIC07Code"
+    "company_sector", "company_industry", "company_sub_industry", "company_sic_label"
 ]
 
 JOB_FILTER_COLUMNS = ("contact_job_title", "contact_job_function", "contact_job_level")
@@ -36,11 +38,10 @@ SUBSECTOR_KEY_MAPPING = {
     "company_sub_industry": "company_sub_industry",
     "company_sub_sector": "company_sub_industry",
     "sub_industry": "company_sub_industry",
-    "HighLevelSicCode": "HighLevelSicCode",
-    "UKSIC07Code_2": "UKSIC07Code_2",
-    "UKSIC07Code": "UKSIC07Code"
+    "UKSIC07Code": "company_sic_label"
 }
 MERGE_LIST_KEYS = ("inclusion", "exclusion", "reasoning")
+SIC_CODE_PREFIX_PATTERN = re.compile(r"^\s*\d{2,5}\s*[-–:]\s*")
 
 
 def _process_matches(res: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -87,12 +88,17 @@ def _extract_subsector_filters(sub_item: Dict[str, Any]) -> List[Dict[str, Any]]
     items = []
     
     for old_key, target_col in SUBSECTOR_KEY_MAPPING.items():
+        if old_key in SUPPRESSED_FILTER_COLUMNS:
+            continue
         if old_key in sub_item:
             col_data = sub_item[old_key]
             if isinstance(col_data, dict):
                 inc = col_data.get("include", [])
                 exc = col_data.get("exclude", [])
                 reasoning = col_data.get("reasoning", [])
+                if target_col == "company_sic_label":
+                    inc = _strip_sic_codes_from_values(inc)
+                    exc = _strip_sic_codes_from_values(exc)
                 if inc or exc or reasoning:
                     items.append({
                         "column_name": target_col,
@@ -101,6 +107,20 @@ def _extract_subsector_filters(sub_item: Dict[str, Any]) -> List[Dict[str, Any]]
                         "reasoning": reasoning
                     })
     return items
+
+
+def _strip_sic_codes_from_values(values: Any) -> Any:
+    """Keep SIC descriptions only, removing leading numeric code prefixes."""
+    if not isinstance(values, list):
+        return values
+
+    cleaned_values = []
+    for value in values:
+        if isinstance(value, str):
+            cleaned_values.append(SIC_CODE_PREFIX_PATTERN.sub("", value).strip())
+        else:
+            cleaned_values.append(value)
+    return cleaned_values
 
 
 def _process_subsector_result(res: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -209,7 +229,7 @@ def global_combine_results_tool(tool_results: List[Any]) -> Dict[str, Any]:
             
     # Add any columns that might not be in ALL_FILTER_COLUMNS but were returned by tools
     for col, item in combined_map.items():
-        if col not in ALL_FILTER_COLUMNS:
+        if col not in ALL_FILTER_COLUMNS and col not in SUPPRESSED_FILTER_COLUMNS:
             final_items.append(item)
 
     result = {"combined_filters": final_items}

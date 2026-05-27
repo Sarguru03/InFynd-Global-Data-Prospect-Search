@@ -1901,15 +1901,6 @@
     "Leasing Non-residential Real Estate",
     "Property Renovation/Remodeling"
   ],
-  "Emergency Plumbing": [
-    "Plumbers",
-    "Plumbing & Sanitation Pipes & Fittings",
-    "Emergency Plumbing",
-    "Central Heating - Installation & Servicing",
-    "Boilers - Servicing, Replacements & Repairs",
-    "Plumbing Leaky Faucets Burst Pipes Clogged Drains",
-    "Pipework Contractors"
-  ],
   "Garage Conversions": [
     "Garage Conversions",
     "Property Renovation/Remodeling",
@@ -4746,42 +4737,41 @@
     "Food and Drink Production",
     "Food Manufacturing",
     "Wholesale Food",
-    "Gourmet",
-    "FMCG & CPG"
+    "Wholesale Nurseries",
+    "Food Wholesale",
+    "Roasting Coffee & Coffee Wholesale",
+    "Stationery - Wholesale",
+    "Wholesale Jewellery"
   ],
-  "Container Shipping": [
-    "Container Shipping",
-    "Shipping & Forwarding",
-    "International Shipping",
-    "International Freight Forwarding",
-    "Freight Service",
-    "Project Shipping & Out Of Gauge",
-    "Ship Chartering Services",
-    "Ship Brokers",
-    "Shipping Agents & Overseas Removals",
-    "Warehousing & Distribution"
+  "Temperature Controlled Food Distribution": [
+    "Temperature Controlled Food Distribution",
+    "Food Distribution",
+    "Prepared Foods",
+    "Sustainable Food Procurement",
+    "Food Packing",
+    "On-Demand Food Delivery",
+    "Production & Distribution Of Confectionery",
+    "Food Safety",
+    "Food Production",
+    "Thermal Management",
+    "Food Processing",
+    "Temperature Monitoring Systems Manufacturers"
   ],
-  "Money Transfer Services": [
-    "Money Transfer Services",
-    "Currency Exchange Service",
-    "Banks & Financial Institutions",
-    "Credit & Finance Companies",
-    "Financial Products - Direct",
-    "Finance",
-    "Payment Solution",
-    "Credit Institutions - Business & Personal",
-    "Merchant Banks"
-  ],
-  "Insulation Installers": [
-    "Insulation Installers",
-    "Home Insulation",
-    "Solid Wall Insulation",
-    "Attic & Roof Insulation Contractors",
-    "Building Materials Suppliers",
-    "Roofing Services & Contractors",
-    "Roof Coatings",
-    "Building Refurbishment And Renovation Contractors",
-    "Construction Contractors/Builders"
+  "Emergency Plumbing": [
+    "Emergency Plumbing",
+    "Plumbing & Sanitation Pipes & Fittings",
+    "Plumbers",
+    "Industrial Pipework",
+    "Pipelines",
+    "Pipework Contractors",
+    "Septic Tanks",
+    "Water Services",
+    "Water Utility Companies",
+    "HVAC Equipment Sales & Service",
+    "Heating Services - Industrial & Commercial",
+    "(HVAC) Heating Contractors & Consultants",
+    "Ventilation System Contractors/HVAC Service",
+    "Boilers - Servicing, Replacements & Repairs"
   ],
   "Mailing Houses/Mailing Services": [
     "Mailing Houses/Mailing Services",
@@ -5464,17 +5454,6 @@
     "Prepared Foods",
     "Vegetables",
     "Agriculture Products"
-  ],
-  "Commercial Refrigeration": [
-    "Commercial Refrigeration",
-    "Refrigeration Equipment - Commercial",
-    "Refrigeration Equipment Manufacturers & Distributors",
-    "Refrigerators & Freezers",
-    "Refrigerated Cabinets",
-    "Refrigerated Containers",
-    "Cool/Cold Storage",
-    "Temperature Controlled Storage",
-    "Energy Efficient Commercial Refrigeration"
   ],
   "Gas Appliances - Sales & Service": [
     "Gas Appliances - Sales & Service",
@@ -13804,18 +13783,6 @@
     "Catering Equipment - Hire/Rental",
     "Catering Equipment"
   ],
-  "Temperature Controlled Food Distribution": [
-    "Temperature Controlled Food Distribution",
-    "Food Distribution",
-    "Chilled Courier Distribution",
-    "Refrigerated Groupage Distribution",
-    "Refrigerated Containers",
-    "Cool/Cold Storage",
-    "Temperature Controlled Storage",
-    "Warehousing & Distribution",
-    "Food Wholesale",
-    "Distribution"
-  ],
   "Heat Exchanger & Pasteuriser Inspection": [
     "Heat Exchanger & Pasteuriser Inspection",
     "Heat Exchangers",
@@ -19630,51 +19597,20 @@
     "International Courier",
     "Sameday Courier & Haulage"
   ],
-  "Lightning Conductors/Lightning Rod": [
-    "Lightning Conductors/Lightning Rod",
-    "Electrical Engineers",
-    "Electrical contractor",
-    "Electrical Goods Sales, Manufacturers & Wholesalers",
-    "Electrical Testing & Inspecting",
-    "Electrician",
-    "Electrical Appliance - Servicing & Repairs",
-    "Electrical Heating Equipment & Systems",
-    "Lighting Contractors",
-    "Lighting Consultants"
-  ],
-  "Legal Helplines": [
-    "Legal Helplines",
-    "Solicitors/Lawyers",
-    "Solicitors - Family",
-    "Employment Law - Solicitors",
-    "Tax Advice",
-    "Debt Advice",
-    "Bankruptcy",
-    "Counselling & Advice",
-    "Financial Helplines"
-  ],
-  "Unfined Beers": [
-    "Unfined Beers",
-    "Beer",
-    "Breweries",
-    "Real Ales",
-    "Brewery Tours",
-    "Wines Spirits & Beer/liquor Store",
-    "Wholesale Wines, Spirits & Beer",
-    "Premium Hand Crafted Ale",
-    "Packaged Beer"
-  ],
-  "Oil Tanks": [
-    "Oil Tanks",
-    "Fuel Dealers",
-    "Fuel Pump Manufacturers & Suppliers",
-    "Oil And Gas Companies",
-    "Oil Fuel Distributors",
-    "Heating Oil",
-    "Petroleum Products - Manufacturers",
-    "Waste Oil Disposal",
-    "Tank Suppliers & Installers",
-    "Liquid Waste Tankering"
+  "Commercial Refrigeration": [
+    "Commercial Refrigeration",
+    "Refrigeration Equipment - Commercial",
+    "Refrigerants",
+    "Refrigeration Equipment Manufacturers & Distributors",
+    "Refrigerated Cabinets",
+    "Refrigerated Containers",
+    "HVAC and Refrigeration Equipment Manufacturing",
+    "Air Conditioning & Refrigeration Contractors",
+    "Refrigerated Groupage Distribution",
+    "Refrigerators & Freezers",
+    "Heating Services - Industrial & Commercial",
+    "Refrigerator Repair Services",
+    "Confectionery & Retail"
   ],
   "Records Management": [
     "Records Management",

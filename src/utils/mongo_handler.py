@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 import logging
 import os
+import re
 from typing import Any, Dict, List, Optional
 
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -26,8 +27,24 @@ class MongoHandler:
         "company_name": "domain_name",
         "website_domain": "domain_name",
         "primary_phone": "company_primary_phone",
-        "primary_email": "company_primary_email"
+        "primary_email": "company_primary_email",
+        "UKSIC07Code": "company_sic_label"
     }
+    LOCATION_SCOPE_COLUMNS = {"office_country", "hq_country", "contact_country"}
+    SUPPRESSED_FILTER_COLUMNS = {"HighLevelSicCode", "UKSIC07Code_2"}
+    SIC_CODE_PREFIX_PATTERN = re.compile(r"^\s*\d{2,5}\s*[-–:]\s*")
+    LOCATION_REPLACEMENT_TERMS = (
+        "only",
+        "just",
+        "instead",
+        "rather than",
+        "replace",
+        "switch to",
+        "change to",
+        "narrow",
+        "those in",
+        "ones in",
+    )
 
     def __init__(self, uri: Optional[str] = None, db_name: Optional[str] = None):
         # Use env variables if not provided
@@ -68,7 +85,11 @@ class MongoHandler:
         if session:
             current_filters = session.get("current_filters", [])
         
-        updated_filters = self._merge_filters(current_filters, new_filter_response)
+        updated_filters = self._merge_filters(
+            current_filters,
+            new_filter_response,
+            user_input=user_input
+        )
 
         # Construct new history item
         new_turn = {
@@ -97,7 +118,12 @@ class MongoHandler:
             logger.error(f"Error updating session {conv_id}: {e}")
             raise
 
-    def _merge_filters(self, existing: List[Dict[str, Any]], new_items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    def _merge_filters(
+        self,
+        existing: List[Dict[str, Any]],
+        new_items: List[Dict[str, Any]],
+        user_input: str = ""
+    ) -> List[Dict[str, Any]]:
         """
         Merge new filter items into the existing list, handling key migrations.
         """
@@ -105,10 +131,13 @@ class MongoHandler:
         normalized_existing = []
         for item in existing:
             col = item.get("column_name")
+            if col in self.SUPPRESSED_FILTER_COLUMNS:
+                continue
             if col in self.KEY_MIGRATION:
                 new_col = self.KEY_MIGRATION[col]
                 item["column_name"] = new_col
                 col = new_col
+            self._normalize_filter_item_values(item)
             normalized_existing.append(item)
 
         # 2. Build map and lookup for merging
@@ -117,24 +146,38 @@ class MongoHandler:
         
         for item in new_items:
             col = item.get("column_name")
+            if col in self.SUPPRESSED_FILTER_COLUMNS:
+                continue
             # Migrate key in incoming item as well
             if col in self.KEY_MIGRATION:
                 new_col = self.KEY_MIGRATION[col]
                 item["column_name"] = new_col
                 col = new_col
+            self._normalize_filter_item_values(item)
                 
             if col:
                 normalized_col = str(col).lower()
                 target_col = col_lookup.get(normalized_col, col)
-                self._merge_single_filter_item(merged_map, item, target_col)
+                self._merge_single_filter_item(
+                    merged_map,
+                    item,
+                    target_col,
+                    user_input=user_input
+                )
                 # Keep lookup synced
                 col_lookup[normalized_col] = target_col
 
         return list(merged_map.values())
 
-    def _merge_single_filter_item(self, merged_map: Dict[str, Any], item: Dict[str, Any], col: str):
+    def _merge_single_filter_item(
+        self,
+        merged_map: Dict[str, Any],
+        item: Dict[str, Any],
+        col: str,
+        user_input: str = ""
+    ):
         """Merge a single filter item into the merged_map."""
-        if str(col).lower() in self.REPLACE_ON_UPDATE_COLUMNS:
+        if self._should_replace_filter(col, item, user_input):
             # Replace entire filter block for latest intent.
             merged_map[col] = item
             return
@@ -183,3 +226,45 @@ class MongoHandler:
                     if val not in current_set:
                         target[key].append(val)
                         current_set.add(val)
+
+    def _should_replace_filter(self, col: str, item: Dict[str, Any], user_input: str) -> bool:
+        """Return True when the incoming item should replace existing state."""
+        normalized_col = str(col).lower()
+        if normalized_col in self.REPLACE_ON_UPDATE_COLUMNS:
+            return True
+
+        if normalized_col not in self.LOCATION_SCOPE_COLUMNS:
+            return False
+
+        if not self._has_active_filter_values(item):
+            return False
+
+        normalized_input = str(user_input or "").lower()
+        return any(term in normalized_input for term in self.LOCATION_REPLACEMENT_TERMS)
+
+    def _has_active_filter_values(self, item: Dict[str, Any]) -> bool:
+        """Ignore default empty filter objects emitted by the combine tool."""
+        for key in ("inclusion", "exclusion"):
+            value = item.get(key)
+            if isinstance(value, list) and value:
+                return True
+            if isinstance(value, dict) and any(v is not None for v in value.values()):
+                return True
+        reasoning = item.get("reasoning")
+        return isinstance(reasoning, list) and bool(reasoning)
+
+    def _normalize_filter_item_values(self, item: Dict[str, Any]) -> None:
+        """Normalize filter values that need storage/display cleanup."""
+        if item.get("column_name") != "company_sic_label":
+            return
+
+        for key in ("inclusion", "exclusion"):
+            values = item.get(key)
+            if not isinstance(values, list):
+                continue
+            item[key] = [
+                self.SIC_CODE_PREFIX_PATTERN.sub("", value).strip()
+                if isinstance(value, str)
+                else value
+                for value in values
+            ]

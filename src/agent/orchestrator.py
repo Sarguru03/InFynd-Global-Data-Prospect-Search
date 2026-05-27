@@ -72,7 +72,7 @@ AVAILABLE TOOLS:
 7. global_extract_marketing_touchpoint(user_input: str): Extract marketing touchpoint filters (marketable [emailable, phoneable, mailable], no of contacts per company).
 8. global_extract_contact_info(user_input: str): Extract contact info filters (Full name, first name, last name, job title ).
 9. global_extract_signals(user_input: str): Extract signals filters (intent_data_score, intent_data_category, Hiring senior role ).
-10. global_classify_sic_code(user_input: str): Classify the BUSINESS ACTIVITY into UK SIC codes (HighLevelSicCode, UKSIC07Code_2, UKSIC07Code). IMPORTANT: Always call this alongside global_classify_subsector when the user mentions a business activity.
+10. global_classify_sic_code(user_input: str): Classify the BUSINESS ACTIVITY into the final company SIC label filter (company_sic_label). IMPORTANT: Always call this alongside global_classify_subsector when the user mentions a business activity.
 
 RULES:
 1. Analyze the query and identify which tools are needed.
@@ -85,6 +85,7 @@ RULES:
 8. If the user provides an input related to a filter but with no proper value to it, then do not call the tool.
 9. When extracting a user query, if by chance the user makes a typing mistake, correct it and pass the corrected value to the tool.
 10. When calling `global_extract_location`, if the user input contains 'contact', 'contacts', 'people', or 'person', you MUST include those words in the user_input argument. For example, if user says "contacts based in New York", pass "contacts based in New York" not just "New York".
+11. For follow-up location refinements, preserve the user's narrowing intent instead of re-adding the previous broad location. If the previous query was "companies in UK" and the user says "I want only those in Wales", call `global_extract_location` with "only Wales" or "only those in Wales", NOT "Wales UK". Do the same for England, Scotland, Wales, and Northern Ireland.
 JSON FORMAT:
 {
   "plan": [
@@ -150,6 +151,19 @@ Output:
 }
 
 Example 4:
+Previous user query: "companies in UK"
+User: "I want only those in Wales"
+Output:
+{
+  "plan": [
+    {
+      "tool": "global_extract_location",
+      "arguments": { "user_input": "only those in Wales" }
+    }
+  ]
+}
+
+Example 5:
 User: "give me marketable contacts only"
 Output:
 {
@@ -161,7 +175,7 @@ Output:
   ]
 }
 
-Example 4:
+Example 6:
 User: "any companies currently hiring for senior roles?"
 Output:
 {
