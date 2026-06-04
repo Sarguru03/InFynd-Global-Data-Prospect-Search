@@ -29,6 +29,7 @@ from src.global_data.AI_SIC_Code.retrieval import (
     get_codes_for_sector
 )
 from src.global_data.AI_SIC_Code.SIC_sematic_fallback import SemanticFallback
+from src.utils.sentence_transformer_cache import get_sentence_transformer
 
 MODULE_DIR = Path(__file__).resolve().parent
 CONFIG_DIR = MODULE_DIR / "config"
@@ -1216,8 +1217,7 @@ class LLMClient:
 
         model_name = self._select_directory_embed_model_name()
         try:
-            from sentence_transformers import SentenceTransformer
-            self._local_sentence_embed_model = SentenceTransformer(
+            self._local_sentence_embed_model = get_sentence_transformer(
                 model_name,
                 local_files_only=True,
             )

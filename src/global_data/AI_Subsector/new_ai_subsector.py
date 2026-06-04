@@ -17,6 +17,7 @@ from dotenv import load_dotenv
 from jinja2 import Template
 import aiofiles
 import traceback
+from src.utils.sentence_transformer_cache import get_sentence_transformer
 
 logger = logging.getLogger("ai_subsector")
 logger.setLevel(logging.INFO)
@@ -88,6 +89,10 @@ class Config:
         self.API_BASE_URL = os.getenv("LLMAPIURL", "https://api.openai.com/v1/chat/completions")
         self.TIMEOUT = int(os.getenv("REQUESTTIMEOUT", "60"))
         self.MAX_TOKENS = int(os.getenv("MAXTOKENS", "2000"))
+        self.EMBEDDING_MODEL_NAME = os.getenv(
+            "SUBSECTOR_EMBEDDING_MODEL",
+            "sentence-transformers/all-MiniLM-L6-v2",
+        )
 
 # Data Models
 class FilterItem(BaseModel):
@@ -116,9 +121,11 @@ class FAISSMatcher:
         self.alias_map: Dict[str, List[str]] = {}
         self.subindustry_map: List[Dict[str, str]] = []
         self.vector_store: Any = None
+        self._embedding_model = None
         self._load_alias_map()
         self._load_subindustry_map()
         self._load_vector_store()
+        self._warm_embedding_model()
 
     def _load_alias_map(self):
         """Load the alias map for normalization."""
@@ -156,6 +163,22 @@ class FAISSMatcher:
                 logger.info("Embeddings loaded successfully")
         except Exception as e:
             logger.error(f"Error loading embeddings: {e}")
+
+    def _warm_embedding_model(self):
+        """Load the query embedding model during service initialization."""
+        if not self.vector_store:
+            return
+        try:
+            self._embedding_model = get_sentence_transformer(self.config.EMBEDDING_MODEL_NAME)
+            logger.info("Initialized subsector query embedding model: %s", self.config.EMBEDDING_MODEL_NAME)
+        except Exception as e:
+            self._embedding_model = None
+            logger.warning("Failed to initialize subsector query embedding model: %s", e)
+
+    def _get_embedding_model(self):
+        if self._embedding_model is None:
+            self._embedding_model = get_sentence_transformer(self.config.EMBEDDING_MODEL_NAME)
+        return self._embedding_model
 
     def normalize_query(self, query: str) -> str:
         """Normalize query for better matching: lowercase, singularize, remove junk."""
@@ -232,13 +255,9 @@ class FAISSMatcher:
                 else:
                     # TRUE SEMANTIC SEARCH
                     try:
-                        from sentence_transformers import SentenceTransformer
                         import numpy as np
                         
-                        if not hasattr(self, '_embedding_model'):
-                            self._embedding_model = SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')
-                            
-                        query_vector = self._embedding_model.encode([normalized_query], normalize_embeddings=True)[0]
+                        query_vector = self._get_embedding_model().encode([normalized_query], normalize_embeddings=True)[0]
                         query_vector = query_vector.astype(np.float32)
                         
                         print("[EMBEDDING] VECTOR SHAPE:")
