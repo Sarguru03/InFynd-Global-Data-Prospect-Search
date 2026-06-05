@@ -1433,6 +1433,7 @@ class LLMClient:
             sic_items,
             self._extract_explicit_sic_prefix_items(prompt),
         )
+        sic_items = self._filter_inferred_sic_code_items(sic_items, prompt)
         logger.debug("Initial SIC items from LLM: %s", sic_items)
 
         accumulator = self._create_accumulator()
@@ -1572,16 +1573,48 @@ class LLMClient:
 
         return merged
 
+    def _filter_inferred_sic_code_items(
+        self,
+        items: List[Dict[str, str]],
+        user_input: str,
+    ) -> List[Dict[str, str]]:
+        text = str(user_input or "")
+        filtered: List[Dict[str, str]] = []
+
+        for item in items or []:
+            if not isinstance(item, dict):
+                continue
+
+            item_type = str(item.get("type", "")).strip().upper()
+            value = str(item.get("value", "")).strip()
+
+            if item_type in {"SIC_3DIGIT_CODE", "SIC_4DIGIT_CODE", "SIC_5DIGIT_CODE"}:
+                code = value.split("-", 1)[0].strip()
+                if not code or not re.search(rf"\b{re.escape(code)}\b", text):
+                    logger.info(
+                        "Ignoring inferred SIC code not present in user input: type=%s value=%r",
+                        item_type,
+                        value,
+                    )
+                    continue
+
+            filtered.append(item)
+
+        return filtered
+
     def _directory_items_to_keyword_pairs(
         self,
         items: List[Dict[str, str]],
     ) -> List[Tuple[str, str]]:
         output: List[Tuple[str, str]] = []
+        ignored_values = {"sic", "uksic", "uksic07", "sic code", "sic codes"}
         for item in items:
             if not isinstance(item, dict):
                 continue
             value = str(item.get("value", "")).strip()
             if not value:
+                continue
+            if value.lower() in ignored_values:
                 continue
             fmt = self._normalize_format(item.get("format"))
             output.append((value, fmt))
@@ -1617,6 +1650,84 @@ class LLMClient:
         if best_score >= 90:
             return best_match
         return None
+
+    def _resolve_subindustry_by_tokens(self, value: str, options: List[str]) -> Optional[str]:
+        value_clean = str(value or "").strip()
+        if not value_clean or not options:
+            return None
+
+        query_tokens = re.findall(r"[a-z0-9]+", value_clean.lower())
+        if not query_tokens:
+            return None
+
+        best_match: Optional[str] = None
+        best_score = 0
+        for opt in options:
+            opt_tokens = re.findall(r"[a-z0-9]+", str(opt).lower())
+            if not opt_tokens:
+                continue
+
+            score = 0
+            for query_token in query_tokens:
+                query_norm = self._normalize_match_token(query_token)
+                for opt_token in opt_tokens:
+                    opt_norm = self._normalize_match_token(opt_token)
+                    if query_norm and query_norm == opt_norm:
+                        score += 100
+                        break
+                    if query_norm and opt_norm and (query_norm in opt_norm or opt_norm in query_norm):
+                        score += 90
+                        break
+
+            if score > best_score or (
+                score == best_score
+                and best_match
+                and len(str(opt)) < len(best_match)
+            ):
+                best_score = score
+                best_match = opt
+
+        if best_score >= 90:
+            return best_match
+        return None
+
+    def _get_codes_by_sic_description(self, query: str) -> List[str]:
+        query_clean = str(query or "").strip()
+        if not query_clean:
+            return []
+
+        query_tokens = [
+            token for token in re.findall(r"[a-z0-9]+", query_clean.lower())
+            if len(token) > 2 and token not in {"sic", "uksic", "code", "codes"}
+        ]
+        if not query_tokens:
+            return []
+
+        prefix_results: List[str] = []
+        contains_results: List[str] = []
+        seen_codes: Set[str] = set()
+        for code, data in self.sic_inverted_index.items():
+            description = str(data.get("description", "")).strip()
+            if not description:
+                continue
+            value = f"{code} - {description}"
+            description_lower = description.lower()
+            for token in query_tokens:
+                token_norm = self._normalize_match_token(token)
+                first_description_token = next(iter(re.findall(r"[a-z0-9]+", description_lower)), "")
+                first_description_norm = self._normalize_match_token(first_description_token)
+                if token_norm and token_norm == first_description_norm:
+                    if code not in seen_codes:
+                        seen_codes.add(code)
+                        prefix_results.append(value)
+                    break
+                if self._token_matches_description(token, description):
+                    if code not in seen_codes:
+                        seen_codes.add(code)
+                        contains_results.append(value)
+                    break
+
+        return prefix_results or contains_results
 
     def _collect_subindustries_from_match(
         self,
@@ -2176,76 +2287,92 @@ class LLMClient:
             logger.info("SIC augmentation query='%s', format='%s'", query, fmt)
 
             sic_codes: List[str] = []
+            description_matches = self._get_codes_by_sic_description(query)
+            if description_matches:
+                logger.info(
+                    "SIC description fallback | query='%s' | codes=%d",
+                    query,
+                    len(description_matches),
+                )
+                sic_codes.extend(description_matches)
+            else:
 
-            # 1. Use the same LLM-based classification as directory codes
-            #    to determine if query maps to a sector, industry, or other
-            classified_items = await self._identify_directory_keywords(query)
+                # 1. Use the same LLM-based classification as directory codes
+                #    to determine if query maps to a sector, industry, or other
+                classified_items = await self._identify_directory_keywords(query)
             
-            sectors_from_map = _dedupe_preserve_case_insensitive(
-                [row["sector"] for row in self.directory_subindustry_map]
-            )
-            industries_from_map = _dedupe_preserve_case_insensitive(
-                [row["industry"] for row in self.directory_subindustry_map]
-            )
+                sectors_from_map = _dedupe_preserve_case_insensitive(
+                    [row["sector"] for row in self.directory_subindustry_map]
+                )
+                industries_from_map = _dedupe_preserve_case_insensitive(
+                    [row["industry"] for row in self.directory_subindustry_map]
+                )
 
-            for item in classified_items:
-                item_type = str(item.get("type", "other")).strip().lower()
-                item_value = str(item.get("value", "")).strip()
-                
-                if not item_value:
-                    continue
-
-                if item_type == "sector":
-                    matched_sector = self._resolve_option_from_list(item_value, sectors_from_map)
-                    if matched_sector:
-                        matches = get_codes_for_sector(matched_sector, self.sic_inverted_index)
-                        sic_codes.extend([f"{m['code']} - {m['description']}" for m in matches])
-                        logger.info("SIC sector match | value='%s' matched='%s' | codes=%d", item_value, matched_sector, len(matches))
+                for item in classified_items:
+                    item_type = str(item.get("type", "other")).strip().lower()
+                    item_value = str(item.get("value", "")).strip()
                     
-                elif item_type == "industry":
-                    matched_industry = self._resolve_option_from_list(item_value, industries_from_map)
-                    if matched_industry:
-                        matches = get_codes_for_industry(matched_industry, self.sic_inverted_index)
-                        sic_codes.extend([f"{m['code']} - {m['description']}" for m in matches])
-                        logger.info("SIC industry match | value='%s' matched='%s' | codes=%d", item_value, matched_industry, len(matches))
+                    if not item_value:
+                        continue
+                    if item_value.lower() in {"sic", "uksic", "uksic07", "sic code", "sic codes"}:
+                        continue
 
-                else:
-                    # type == "other" -> subindustry-level resolution
-                    best_alias = item_value
-                    
-                    # --- Fast Path: Exact Subindustry Match ---
-                    subindustries = _dedupe_preserve_case_insensitive(
-                        [row.get("sub_industry", "") for row in getattr(self, "directory_subindustry_map", [])]
-                    )
-                    exact_match = self._resolve_option_from_list(item_value, subindustries)
+                    if item_type == "sector":
+                        matched_sector = self._resolve_option_from_list(item_value, sectors_from_map)
+                        if matched_sector:
+                            matches = get_codes_for_sector(matched_sector, self.sic_inverted_index)
+                            sic_codes.extend([f"{m['code']} - {m['description']}" for m in matches])
+                            logger.info("SIC sector match | value='%s' matched='%s' | codes=%d", item_value, matched_sector, len(matches))
+                        
+                    elif item_type == "industry":
+                        matched_industry = self._resolve_option_from_list(item_value, industries_from_map)
+                        if matched_industry:
+                            matches = get_codes_for_industry(matched_industry, self.sic_inverted_index)
+                            sic_codes.extend([f"{m['code']} - {m['description']}" for m in matches])
+                            logger.info("SIC industry match | value='%s' matched='%s' | codes=%d", item_value, matched_industry, len(matches))
 
-                    if exact_match:
-                        logger.info("SIC short-circuit: Exact subindustry match found for '%s': %s", item_value, exact_match)
-                        best_alias = exact_match
-                    elif self._directory_has_valid_matcher():
-                        canonical_matches = self._directory_safe_find_matches(item_value)
-                        if canonical_matches:
-                             resolved_alias = await self._directory_resolve_best_alias(item_value, canonical_matches)
-                             if resolved_alias:
-                                 best_alias = resolved_alias
-                                 logger.info("SIC fallback mapped free-form query '%s' to canonical '%s'", item_value, best_alias)
-
-                    matches = get_codes_for_subindustry(best_alias, self.sic_inverted_index, include_secondary=False)
-                    if not matches:
-                        matches = get_codes_for_subindustry(best_alias, self.sic_inverted_index, include_secondary=True)
-                    
-                    # If still no codes, try resolving the parent industry from the best_alias via the map
-                    if not matches and best_alias:
-                        parent_industry = next(
-                            (row["industry"] for row in self.directory_subindustry_map if row.get("sub_industry", "").strip().lower() == best_alias.strip().lower()), 
-                            None
+                    else:
+                        # type == "other" -> subindustry-level resolution
+                        best_alias = item_value
+                        
+                        # --- Fast Path: Exact Subindustry Match ---
+                        subindustries = _dedupe_preserve_case_insensitive(
+                            [row.get("sub_industry", "") for row in getattr(self, "directory_subindustry_map", [])]
                         )
-                        if parent_industry:
-                             logger.info("SIC fallback ascending to parent industry '%s' for alias '%s'", parent_industry, best_alias)
-                             matches = get_codes_for_industry(parent_industry, self.sic_inverted_index)
+                        exact_match = self._resolve_option_from_list(item_value, subindustries)
 
-                    if matches:
-                        sic_codes.extend([f"{m['code']} - {m['description']}" for m in matches])
+                        if exact_match:
+                            logger.info("SIC short-circuit: Exact subindustry match found for '%s': %s", item_value, exact_match)
+                            best_alias = exact_match
+                        elif self._directory_has_valid_matcher():
+                            canonical_matches = self._directory_safe_find_matches(item_value)
+                            if canonical_matches:
+                                 resolved_alias = await self._directory_resolve_best_alias(item_value, canonical_matches)
+                                 if resolved_alias:
+                                     best_alias = resolved_alias
+                                     logger.info("SIC fallback mapped free-form query '%s' to canonical '%s'", item_value, best_alias)
+                        else:
+                            token_match = self._resolve_subindustry_by_tokens(item_value, subindustries)
+                            if token_match:
+                                best_alias = token_match
+                                logger.info("SIC fallback token-mapped query '%s' to subindustry '%s'", item_value, best_alias)
+
+                        matches = get_codes_for_subindustry(best_alias, self.sic_inverted_index, include_secondary=False)
+                        if not matches:
+                            matches = get_codes_for_subindustry(best_alias, self.sic_inverted_index, include_secondary=True)
+                        
+                        # If still no codes, try resolving the parent industry from the best_alias via the map
+                        if not matches and best_alias:
+                            parent_industry = next(
+                                (row["industry"] for row in self.directory_subindustry_map if row.get("sub_industry", "").strip().lower() == best_alias.strip().lower()), 
+                                None
+                            )
+                            if parent_industry:
+                                 logger.info("SIC fallback ascending to parent industry '%s' for alias '%s'", parent_industry, best_alias)
+                                 matches = get_codes_for_industry(parent_industry, self.sic_inverted_index)
+
+                        if matches:
+                            sic_codes.extend([f"{m['code']} - {m['description']}" for m in matches])
                     
             if not sic_codes:
                 logger.info("SIC inverted index lookup | no codes found for query='%s'", query)

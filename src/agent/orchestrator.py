@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 from typing import Any, Dict, List, Optional
 
 from dotenv import load_dotenv
@@ -40,6 +41,8 @@ def log_json(data):
 client = LLMClient(observation_name="orchestrator_plan")
 
 MODEL_NAME = os.getenv("LLMMODEL", "gpt-4.1-mini")
+REQUEST_CACHE_VERSION = "sic_explicit_only_v4"
+SIC_TOOL_CACHE_VERSION = "sic_keyword_fallback_v3"
 
 # Initialize Services
 redis_handler = RedisHandler()
@@ -72,7 +75,7 @@ AVAILABLE TOOLS:
 7. global_extract_marketing_touchpoint(user_input: str): Extract marketing touchpoint filters (marketable [emailable, phoneable, mailable], no of contacts per company).
 8. global_extract_contact_info(user_input: str): Extract contact info filters (Full name, first name, last name, job title ).
 9. global_extract_signals(user_input: str): Extract signals filters (intent_data_score, intent_data_category, Hiring senior role ).
-10. global_classify_sic_code(user_input: str): Classify the BUSINESS ACTIVITY into the final company SIC label filter (company_sic_label). IMPORTANT: Always call this alongside global_classify_subsector when the user mentions a business activity.
+10. global_classify_sic_code(user_input: str): Classify an explicitly requested SIC / UKSIC / SIC code filter into the final company SIC label filter (company_sic_label). IMPORTANT: Use this tool ONLY when the user explicitly asks for SIC-based filtering or mentions SIC, SIC code, UKSIC, UKSIC07, standard industrial classification, or a specific SIC code. Do not call it for general business activity prompts like "janitorial services", "plumbing companies", or "software companies".
 
 RULES:
 1. Analyze the query and identify which tools are needed.
@@ -86,6 +89,7 @@ RULES:
 9. When extracting a user query, if by chance the user makes a typing mistake, correct it and pass the corrected value to the tool.
 10. When calling `global_extract_location`, if the user input contains 'contact', 'contacts', 'people', or 'person', you MUST include those words in the user_input argument. For example, if user says "contacts based in New York", pass "contacts based in New York" not just "New York".
 11. For follow-up location refinements, preserve the user's narrowing intent instead of re-adding the previous broad location. If the previous query was "companies in UK" and the user says "I want only those in Wales", call `global_extract_location` with "only Wales" or "only those in Wales", NOT "Wales UK". Do the same for England, Scotland, Wales, and Northern Ireland.
+12. Do NOT call `global_classify_sic_code` for ordinary sector, industry, or sub-industry requests. Only call it when the user explicitly requests SIC-based filtering.
 JSON FORMAT:
 {
   "plan": [
@@ -186,10 +190,61 @@ Output:
     }
   ]
 }
+
+Example 7:
+User: "janitorial services"
+Output:
+{
+  "plan": [
+    {
+      "tool": "global_classify_subsector",
+      "arguments": { "user_input": "janitorial services" }
+    }
+  ]
+}
+
+Example 8:
+User: "janitorial services with SIC codes"
+Output:
+{
+  "plan": [
+    {
+      "tool": "global_classify_subsector",
+      "arguments": { "user_input": "janitorial services" }
+    },
+    {
+      "tool": "global_classify_sic_code",
+      "arguments": { "user_input": "janitorial services with SIC codes" }
+    }
+  ]
+}
 """
 
 
+SIC_REQUEST_PATTERN = re.compile(
+    r"\b(?:sic|uksic|uksic07|standard\s+industrial\s+classification)\b|\b\d{2,5}\s*(?:sic|code|codes)\b",
+    re.IGNORECASE,
+)
+
+
 class Orchestrator:
+    def _explicitly_requests_sic(self, user_input: str) -> bool:
+        return bool(SIC_REQUEST_PATTERN.search(user_input or ""))
+
+    def _filter_sic_tool_for_general_queries(
+        self,
+        tool_plan: List[Dict[str, Any]],
+        user_input: str
+    ) -> List[Dict[str, Any]]:
+        if self._explicitly_requests_sic(user_input):
+            return tool_plan
+
+        return [
+            item
+            for item in tool_plan
+            if item.get("tool") != "global_classify_sic_code"
+        ]
+
     def _get_last_turn_history_str(self, chat_history: List[Dict[str, Any]]) -> str:
         """Serialize only the latest turn for conversation-context minimization."""
         if not chat_history:
@@ -247,7 +302,11 @@ class Orchestrator:
             logger.warning(f"Unknown tool in plan: {tool_name}")
             return None
 
-        tool_key = redis_handler.generate_tool_key(tool_name, tool_args)
+        cache_args = dict(tool_args)
+        if tool_name == "global_classify_sic_code":
+            cache_args["_cache_version"] = SIC_TOOL_CACHE_VERSION
+
+        tool_key = redis_handler.generate_tool_key(tool_name, cache_args)
         cached_res = await redis_handler.get_cache(tool_key)
         if cached_res:
             logger.info(f"Tool Cache HIT: {tool_key}")
@@ -341,7 +400,7 @@ class Orchestrator:
 
         # --- Level 1: Request Cache ---
         req_key_base = redis_handler.generate_request_key(user_input, chat_history)
-        req_key = f"{req_key_base}:conv:{int(include_conversation_response)}"
+        req_key = f"{req_key_base}:conv:{int(include_conversation_response)}:{REQUEST_CACHE_VERSION}"
         cached_response = await redis_handler.get_cache(req_key)
         if cached_response:
             logger.info(f"Request Cache HIT: {req_key}")
@@ -355,6 +414,7 @@ class Orchestrator:
 
         # 1. Get JSON Plan from LLM
         tool_plan = await self._get_llm_plan(user_input, chat_history)
+        tool_plan = self._filter_sic_tool_for_general_queries(tool_plan, user_input)
         
         print("[ORCHESTRATOR] DECISION:")
         log_json({
