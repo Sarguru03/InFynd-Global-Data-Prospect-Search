@@ -50,6 +50,12 @@ def append_unique(target: List[str], value: str) -> None:
         target.append(value)
 
 
+def normalize_match_text(value: str) -> str:
+    """Normalize category labels for comparing LLM echoes with retriever keys."""
+    import re
+    return re.sub(r"[^a-z0-9]+", " ", value.lower()).strip()
+
+
 if not logger.handlers:
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     fh = logging.FileHandler(LOG_DIR / "subsector.log")
@@ -119,6 +125,7 @@ class FAISSMatcher:
     def __init__(self, config: Config):
         self.config = config
         self.alias_map: Dict[str, List[str]] = {}
+        self.alias_heading_lookup: Dict[str, str] = {}
         self.subindustry_map: List[Dict[str, str]] = []
         self.vector_store: Any = None
         self._embedding_model = None
@@ -133,9 +140,17 @@ class FAISSMatcher:
             if self.config.ALIAS_MAP_PATH.exists():
                 with open(self.config.ALIAS_MAP_PATH, "r", encoding="utf-8") as f:
                     self.alias_map = json.load(f)
+                self.alias_heading_lookup = {
+                    normalize_match_text(heading): heading
+                    for heading in self.alias_map.keys()
+                }
                 logger.info(f"Loaded {len(self.alias_map)} categories from alias map")
         except Exception as e:
             logger.error(f"Error loading alias map: {e}")
+
+    def _canonical_alias_heading(self, heading: str) -> str:
+        """Return the alias-map key for a retriever heading when separators differ."""
+        return self.alias_heading_lookup.get(normalize_match_text(heading), heading)
 
     def _load_subindustry_map(self):
         """Load the deterministic subindustry map."""
@@ -248,10 +263,11 @@ class FAISSMatcher:
                 # Try direct text index match first exactly
                 if normalized_query in self.vector_store.key_to_index:
                     results = self.vector_store.most_similar(normalized_query, topn=k)
-                    for res in results:
-                        if res[0] not in seen_headings:
-                            matched_headings.append(res)
-                            seen_headings.add(res[0])
+                    for heading, score in results:
+                        canonical_heading = self._canonical_alias_heading(heading)
+                        if canonical_heading not in seen_headings:
+                            matched_headings.append((canonical_heading, score))
+                            seen_headings.add(canonical_heading)
                 else:
                     # TRUE SEMANTIC SEARCH
                     try:
@@ -264,20 +280,22 @@ class FAISSMatcher:
                         print(len(query_vector))
 
                         results = self.vector_store.similar_by_vector(query_vector, topn=k)
-                        for res in results:
-                            if res[0] not in seen_headings:
-                                matched_headings.append(res)
-                                seen_headings.add(res[0])
+                        for heading, score in results:
+                            canonical_heading = self._canonical_alias_heading(heading)
+                            if canonical_heading not in seen_headings:
+                                matched_headings.append((canonical_heading, score))
+                                seen_headings.add(canonical_heading)
                     except ImportError:
                         import difflib
                         keys = list(self.vector_store.key_to_index.keys())
                         close_matches = difflib.get_close_matches(normalized_query, keys, n=1, cutoff=0.6)
                         if close_matches:
                             results = self.vector_store.most_similar(close_matches[0], topn=k)
-                            for res in results:
-                                if res[0] not in seen_headings:
-                                    matched_headings.append(res)
-                                    seen_headings.add(res[0])
+                            for heading, score in results:
+                                canonical_heading = self._canonical_alias_heading(heading)
+                                if canonical_heading not in seen_headings:
+                                    matched_headings.append((canonical_heading, score))
+                                    seen_headings.add(canonical_heading)
             except Exception as e:
                 print("========================================")
                 print("[ERROR] ❌ FAILURE")
@@ -471,15 +489,29 @@ class LLMClient:
             if raw_response.upper() == "NO_MATCH":
                 return []
             
-            # Parse comma-separated matches from LLM response
+            # Parse comma-separated matches from LLM response. The model may echo
+            # labels with harmless separator changes, e.g. Doctors Physicians for
+            # Doctors/Physicians or Doctors_Physicians.
             selected_texts = [t.strip().strip('"').strip("'") for t in raw_response.split(",")]
             
             validated_matches = []
+            normalized_top_matches = {
+                normalize_match_text(match): (match, score)
+                for match, score in top_matches
+            }
             for selected in selected_texts:
-                for match, score in top_matches:
-                    if match.lower() == selected.lower() and (match, score) not in validated_matches:
-                        validated_matches.append((match, score))
-                        break
+                selected_match = normalized_top_matches.get(normalize_match_text(selected))
+                if selected_match and selected_match not in validated_matches:
+                    validated_matches.append(selected_match)
+            
+            if not validated_matches and top_matches[0][1] >= 0.75:
+                logger.info(
+                    "Using high-confidence retriever fallback for query=%r match=%r score=%.4f",
+                    query,
+                    top_matches[0][0],
+                    top_matches[0][1],
+                )
+                return [top_matches[0]]
             
             return validated_matches
                 
