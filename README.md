@@ -55,11 +55,6 @@ mcp_server_global/
 ├── api.py                          # FastAPI application & endpoint definitions
 ├── requirements.txt                # Python dependencies
 ├── .gitignore
-├── mtls/                           # mTLS certificates for secure LLM communication
-│   └── llm/
-│       ├── ca.crt
-│       ├── client.crt
-│       └── client.key
 └── src/
     ├── __init__.py
     ├── agent/
@@ -97,7 +92,7 @@ mcp_server_global/
     │   ├── marketing_touchpoint.jinja2
     │   └── signals.jinja2
     ├── utils/
-    │   ├── llm.py                  # Async OpenAI client with mTLS & Langfuse
+    │   ├── llm.py                  # Async OpenAI client with Langfuse
     │   ├── mongo_handler.py        # MongoDB session CRUD & filter merging
     │   ├── redis_handler.py        # Redis caching with deterministic key generation
     │   └── audio.py                # Speech-to-text transcription utility
@@ -285,20 +280,7 @@ cp .env.example .env
 # Edit .env with your actual credentials and connection strings
 ```
 
-### 5. (Optional) Set up mTLS certificates
-
-If your LLM endpoint requires mutual TLS, place the following files under `mtls/llm/`:
-
-```
-mtls/llm/
-├── ca.crt        # CA certificate
-├── client.crt    # Client certificate
-└── client.key    # Client private key
-```
-
-The application automatically detects and uses these certificates when present.
-
-### 6. Run the server
+### 5. Run the server
 
 ```bash
 python api.py
@@ -312,7 +294,7 @@ You can also run with Uvicorn directly for more control:
 uvicorn api:app --host 0.0.0.0 --port 3080 --reload
 ```
 
-### 7. Access API documentation
+### 6. Access API documentation
 
 FastAPI auto-generates interactive API docs:
 

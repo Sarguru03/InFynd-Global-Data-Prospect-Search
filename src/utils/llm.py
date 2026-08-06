@@ -61,28 +61,7 @@ class LLMClient:
 
         self.api_key = api_key or _first_non_empty(os.getenv("OPENAIAPIKEY"), os.getenv("OPENAI_API_KEY"), "dummy-key")
 
-        # mTLS Configuration
-        self.cert_path = os.path.join(os.getcwd(), "mtls", "llm")
-        self.ca_cert = os.path.join(self.cert_path, "ca.crt")
-        self.client_cert = os.path.join(self.cert_path, "client.crt")
-        self.client_key = os.path.join(self.cert_path, "client.key")
-        
-        self.use_mtls = (
-            os.path.exists(self.ca_cert) and 
-            os.path.exists(self.client_cert) and 
-            os.path.exists(self.client_key)
-        )
-        
-        if self.use_mtls:
-            logger.info(f"mTLS enabled. Using certificates from {self.cert_path}")
-            http_client = httpx.AsyncClient(
-                verify=False,
-                cert=(self.client_cert, self.client_key),
-                timeout=self.timeout
-            )
-        else:
-            logger.info("mTLS disabled. Certificates not found.")
-            http_client = httpx.AsyncClient(timeout=self.timeout)
+        http_client = httpx.AsyncClient(timeout=self.timeout)
 
         if lf_pub and lf_sec:
             logger.info("Langfuse tracking enabled for AsyncOpenAI")
