@@ -30,6 +30,7 @@ INSTRUCTIONS :
 - LOCATION FILTERING STRATEGY (CRITICAL):
 * DEFAULT: For any location mentioned, default to using `office_country`, `office_city`, etc.
 - COUNTRY STANDARDIZATION: If the user inputs "UK" or "U.K." (case-insensitive), you MUST convert and standardize it to "United Kingdom" in the parsed output. Do not output "UK".
+- UK ONLY RESTRICTION: This system ONLY supports data for the United Kingdom. If the user mentions any country other than the UK (e.g., India, USA, France, Germany), you MUST NOT extract it into the `inclusion` list. Instead, leave the `inclusion` list empty and add a clear explanation in the `reasoning` array stating that only UK data is available.
 - If the user prompt contains town, then only update the town, do not generate any other fields in relation to the town. Same goes for region, county, postcode, etc.
 - Generate only the columns name and values based on the input, do not generate any other fields.
 - If given input cannot be mapped to any result, or has too less information to move on. then do not respond with anything, Not even an empty list.
