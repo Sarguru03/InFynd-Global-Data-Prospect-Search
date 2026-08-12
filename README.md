@@ -284,6 +284,7 @@ cp .env.example .env
 
 ```bash
 python api.py
+pm2 start ./runall.sh --name "infynd-mcp-server"
 ```
 
 The server starts on `http://127.0.0.1:3080` by default (configurable via `HOST` and `PORT` environment variables).
