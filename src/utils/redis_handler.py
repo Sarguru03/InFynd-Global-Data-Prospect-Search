@@ -10,7 +10,7 @@ logger = logging.getLogger("RedisHandler")
 
 
 class RedisHandler:
-    def __init__(self, host: str = "localhost", port: int = 6379, db: int = 0):
+    def __init__(self, host: str = "localhost", port: int = 6379, db: int = 1):
         self._host = host
         self._port = port
         self._db = db

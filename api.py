@@ -90,7 +90,17 @@ class SubsectorRequest(BaseModel):
     company_sector: Optional[List[str]] = None
     company_industry: Optional[List[str]] = None
 
-app = FastAPI(title="InFynd Global MCP API")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    logger.info("Setting up MongoDB TTL index...")
+    try:
+        await mongo_handler.collection.create_index("updated_at", expireAfterSeconds=86400)
+        logger.info("TTL index created successfully.")
+    except Exception as e:
+        logger.error(f"Failed to create TTL index: {e}")
+    yield
+
+app = FastAPI(title="InFynd Global MCP API", lifespan=lifespan)
 
 # Allow all CORS origins
 app.add_middleware(

@@ -108,8 +108,8 @@ class MongoHandler:
                 {"conv_id": conv_id},
                 {
                     "$push": {"history": new_turn},
-                    "$set": {"current_filters": updated_filters, "updated_at": datetime.now(timezone.utc).isoformat()},
-                    "$setOnInsert": {"created_at": datetime.now(timezone.utc).isoformat()}
+                    "$set": {"current_filters": updated_filters, "updated_at": datetime.now(timezone.utc)},
+                    "$setOnInsert": {"created_at": datetime.now(timezone.utc)}
                 },
                 upsert=True
             )
