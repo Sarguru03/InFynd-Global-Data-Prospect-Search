@@ -16,6 +16,11 @@ from src.tools.company_size_rev import global_extract_company_size_rev_tool
 from src.tools.location import global_extract_location_tool
 from src.tools.company_info import global_extract_company_info_tool
 from src.tools.marketing_touchpoint import global_extract_marketing_touchpoint_tool
+from src.tools.signals import (
+    global_extract_signals_tool,
+    query_mentions_signal_catalog,
+    query_requests_signal_filter,
+)
 from src.tools.contact import global_extract_contact_info_tool
 from src.tools.combine import global_combine_results_tool
 from src.tools.chat import generate_conversation_response
@@ -38,7 +43,7 @@ def log_json(data):
 client = LLMClient(observation_name="orchestrator_plan")
 
 MODEL_NAME = os.getenv("LLMMODEL", "gpt-4.1-mini")
-REQUEST_CACHE_VERSION = "industry_location_hierarchy_contactability_v6"
+REQUEST_CACHE_VERSION = "industry_location_hierarchy_contactability_signals_v7"
 
 # Initialize Services
 redis_handler = RedisHandler()
@@ -52,6 +57,7 @@ TOOL_MAP = {
     "global_extract_location": global_extract_location_tool,
     "global_extract_company_info": global_extract_company_info_tool,
     "global_extract_marketing_touchpoint": global_extract_marketing_touchpoint_tool,
+    "global_extract_signals": global_extract_signals_tool,
     "global_extract_contact_info": global_extract_contact_info_tool
 }
 
@@ -68,6 +74,7 @@ AVAILABLE TOOLS:
 5. global_extract_company_info(user_input: str): Extract company information which are company name, website, primary phone and primary email.
 6. global_extract_marketing_touchpoint(user_input: str): Extract contactability filters (Company Emailable, Company Phoneable, Contact Emailable, Contact Phoneable).
 7. global_extract_contact_info(user_input: str): Extract contact info filters (Full name, first name, last name, job title ).
+8. global_extract_signals(user_input: str): Use only for explicit intent/signal/topic requests, not ordinary company industry/activity queries. A direct signal category request returns only intent_category; a topic or matching value returns its intent_topic and parent intent_category.
 
 RULES:
 1. Analyze the query and identify which tools are needed.
@@ -81,6 +88,7 @@ RULES:
 9. When extracting a user query, if by chance the user makes a typing mistake, correct it and pass the corrected value to the tool.
 10. When calling `global_extract_location`, if the user input contains 'contact', 'contacts', 'people', or 'person', you MUST include those words in the user_input argument. For example, if user says "contacts based in New York", pass "contacts based in New York" not just "New York".
 11. For follow-up location refinements, preserve the user's narrowing intent instead of re-adding the previous broad location. If the previous query was "companies in UK" and the user says "I want only those in Wales", call `global_extract_location` with "only Wales" or "only those in Wales", NOT "Wales UK". Do the same for England, Scotland, Wales, and Northern Ireland.
+12. Call `global_extract_signals` only when the user explicitly asks about intent, signals, topics, trends, interest, research, or demand. Do not use it for a plain company activity request such as "Artificial Intelligence companies"; use the industry classifier for that.
 JSON FORMAT:
 {
   "plan": [
@@ -171,6 +179,42 @@ Output:
 }
 
 Example 6:
+User: "Find Artificial Intelligence companies"
+Output:
+{
+  "plan": [
+    {
+      "tool": "global_classify_industry",
+      "arguments": { "user_input": "Artificial Intelligence companies" }
+    }
+  ]
+}
+
+Example 7:
+User: "Show companies with intent category Artificial Intelligence"
+Output:
+{
+  "plan": [
+    {
+      "tool": "global_extract_signals",
+      "arguments": { "user_input": "Show companies with intent category Artificial Intelligence" }
+    }
+  ]
+}
+
+Example 8:
+User: "Show companies researching retrieval augmented generation"
+Output:
+{
+  "plan": [
+    {
+      "tool": "global_extract_signals",
+      "arguments": { "user_input": "Show companies researching retrieval augmented generation" }
+    }
+  ]
+}
+
+Example 6:
 User: "janitorial services"
 Output:
 {
@@ -237,6 +281,12 @@ class Orchestrator:
                 plan = plan_data.get("plan", [])
                 if isinstance(plan, list) and plan:
                     inferred = self._infer_plan(user_input)
+                    if not query_requests_signal_filter(user_input):
+                        plan = [
+                            item for item in plan
+                            if not isinstance(item, dict) or item.get("tool") != "global_extract_signals"
+                        ]
+                        planned_tools = {item.get("tool") for item in plan if isinstance(item, dict)}
                     inferred_by_tool = {item["tool"]: item for item in inferred}
                     planned_tools = {item.get("tool") for item in plan if isinstance(item, dict)}
                     # Keep full user wording for tools that depend on explicit
@@ -244,7 +294,7 @@ class Orchestrator:
                     for item in plan:
                         if not isinstance(item, dict) or item.get("tool") not in {
                             "global_extract_location", "global_extract_marketing_touchpoint",
-                            "global_match_job_title",
+                            "global_match_job_title", "global_extract_signals",
                         }:
                             continue
                         inferred_item = inferred_by_tool.get(item["tool"])
@@ -286,10 +336,17 @@ class Orchestrator:
             add("global_extract_company_info")
         if re.search(r"\b(?:employees?|revenue|turnover)\b", lower):
             add("global_extract_company_size_rev")
+        signal_intent_query = query_requests_signal_filter(query)
+        if signal_intent_query:
+            add("global_extract_signals")
         if re.search(r"\b(?:ceo|cto|cfo|chief|president|vice president|\bvp\b|director|manager|senior|junior|engineer|operations contacts?)\b", lower):
             add("global_match_job_title", "query")
         if re.search(r"\b(?:industry|industries|sector|sectors|speciali[sz]ing|food\s*(?:and|&)\s*beverages?)\b", lower) and not re.search(
             r"\b(?:contact|contacts|people|person)\b", lower
+        ):
+            add("global_classify_industry")
+        elif not signal_intent_query and query_mentions_signal_catalog(query) and re.search(
+            r"\b(?:companies|businesses|firms|vendors|providers|suppliers)\b", lower
         ):
             add("global_classify_industry")
         return plan
@@ -306,6 +363,8 @@ class Orchestrator:
             cache_args["_cache_version"] = "industry_classifier_sector_catalog_v4"
         elif tool_name == "global_extract_marketing_touchpoint":
             cache_args["_cache_version"] = "contactability_v3"
+        elif tool_name == "global_extract_signals":
+            cache_args["_cache_version"] = "intent_signals_cleaned_catalog_v1"
         elif tool_name == "global_extract_location":
             cache_args["_cache_version"] = "location_hierarchy_v3"
         elif tool_name == "global_match_job_title":

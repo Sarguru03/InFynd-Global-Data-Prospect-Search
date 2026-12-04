@@ -23,6 +23,7 @@ from src import (
     MongoHandler,
     RedisHandler,
     classify_industry_query,
+    classify_intent_signals,
     extract_location_filters,
     generate_conversation_response,
     orchestrator,
@@ -76,6 +77,9 @@ class LocationRequest(BaseModel):
     user_input: str
 
 class SuggestionRequest(BaseModel):
+    user_input: str
+
+class SignalsRequest(BaseModel):
     user_input: str
 
 @asynccontextmanager
@@ -259,6 +263,28 @@ async def global_location_filter(request: LocationRequest):
         return result
     except Exception as e:
         logger.error(f"Error in location filter endpoint: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/global/signals_filter")
+async def global_signals_filter(request: SignalsRequest):
+    """Extract intent category and topic filters from the signal dropdown catalog."""
+    if not request.user_input.strip():
+        raise HTTPException(status_code=400, detail="user_input is required")
+
+    try:
+        cache_key = redis_handler.generate_tool_key(
+            "intent_signals_cleaned_catalog_v1", {"user_input": request.user_input}
+        )
+        cached_response = await redis_handler.get_cache(cache_key)
+        if cached_response is not None:
+            return cached_response
+
+        result = await classify_intent_signals(request.user_input)
+        if any(value.get("include") or value.get("exclude") for value in result.values()):
+            await redis_handler.set_cache(cache_key, result, ttl=1209600)
+        return result
+    except Exception as e:
+        logger.error(f"Error in signals filter endpoint: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/global/transcribe")

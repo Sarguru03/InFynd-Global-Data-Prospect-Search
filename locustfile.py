@@ -23,6 +23,7 @@ ACTIVE_FILTER_COLUMNS = {
     "contact_full_name", "contact_job_title", "contact_job_function", "contact_job_level",
     "contactability", "company_sector", "company_industry", "industry_keyword",
     "company_sub_industry", "company_sic_label",
+    "intent_category", "intent_topic",
 }
 
 _sample_lock = threading.Lock()
@@ -100,6 +101,8 @@ class InFyndApiUser(HttpUser):
         forbidden_nonempty_columns: set[str] | None = None,
         check_job_title_fallback: bool = False,
         check_job_title_classification: bool = False,
+        expected_inclusions: dict[str, set[str]] | None = None,
+        expected_empty_columns: set[str] | None = None,
     ):
         endpoint = "/global/global_chat"
         request_body = {
@@ -127,6 +130,18 @@ class InFyndApiUser(HttpUser):
                 item = filters.get(column, {})
                 if not item.get("inclusion"):
                     response.failure(f"Expected a non-empty inclusion for {column}; got {item}")
+                    return
+
+            for column, expected_values in (expected_inclusions or {}).items():
+                actual = set(filters.get(column, {}).get("inclusion", []))
+                if not expected_values.issubset(actual):
+                    response.failure(f"Expected {sorted(expected_values)} in {column}; got {sorted(actual)}")
+                    return
+
+            for column in expected_empty_columns or set():
+                item = filters.get(column, {})
+                if item.get("inclusion") or item.get("exclusion"):
+                    response.failure(f"Expected {column} to be empty; got {item}")
                     return
 
             for column in forbidden_nonempty_columns or set():
@@ -242,6 +257,15 @@ class InFyndApiUser(HttpUser):
             expected_contactability=set(),
         )
 
+    def artificial_intelligence_industry_not_signal(self):
+        self._check_global_chat(
+            "artificial-intelligence-company-industry-not-signal",
+            "Find Artificial Intelligence companies.",
+            required_columns={"company_industry"},
+            expected_inclusions={"company_industry": {"Artificial Intelligence"}},
+            expected_empty_columns={"intent_category", "intent_topic"},
+        )
+
     def contactability_company_email_only(self):
         self._check_global_chat(
             "global-chat-contactability-company-email-only",
@@ -261,6 +285,97 @@ class InFyndApiUser(HttpUser):
             "global-chat-contactability-two-values",
             "Require Company Phoneable and Contact Emailable.",
             expected_contactability={"Company Phoneable", "Contact Emailable"},
+        )
+
+    def signal_category_only(self):
+        self._check_global_chat(
+            "signals-category-only",
+            "Select intent category Artificial Intelligence.",
+            required_columns={"intent_category"},
+            expected_inclusions={"intent_category": {"Artificial Intelligence"}},
+            expected_empty_columns={"intent_topic"},
+        )
+
+    def signal_topic_match(self):
+        self._check_global_chat(
+            "signals-topic-match",
+            "Find companies with intent topic Large Language Models.",
+            required_columns={"intent_category", "intent_topic"},
+            expected_inclusions={
+                "intent_category": {"Artificial Intelligence"},
+                "intent_topic": {"Large Language Models"},
+            },
+        )
+
+    def signal_value_match(self):
+        self._check_global_chat(
+            "signals-value-matches-topic",
+            "Find companies researching retrieval augmented generation.",
+            required_columns={"intent_category", "intent_topic"},
+            expected_inclusions={
+                "intent_category": {"Artificial Intelligence"},
+                "intent_topic": {"Large Language Models"},
+            },
+        )
+
+    def _check_signals_filter(
+        self,
+        scenario: str,
+        user_input: str,
+        expected_inclusions: dict[str, set[str]],
+        expected_empty: set[str] | None = None,
+    ):
+        endpoint = "/global/signals_filter"
+        request_body = {"user_input": user_input}
+        with self.client.post(endpoint, json=request_body, catch_response=True, name=endpoint) as response:
+            body = _response_json(response)
+            _record_sample(scenario, endpoint, request_body, response.status_code, body)
+            expected_columns = {"intent_category", "intent_topic"}
+            if response.status_code != 200 or not isinstance(body, dict) or not expected_columns.issubset(body):
+                response.failure(f"Unexpected signals response: {body}")
+                return
+            for column in expected_columns:
+                value = body[column]
+                if not isinstance(value, dict) or not isinstance(value.get("include"), list) or not isinstance(value.get("exclude"), list):
+                    response.failure(f"Malformed {column} filter: {value}")
+                    return
+            for column, values in expected_inclusions.items():
+                actual = set(body[column]["include"])
+                if not values.issubset(actual):
+                    response.failure(f"Expected {sorted(values)} in {column}; got {sorted(actual)}")
+                    return
+            for column in expected_empty or set():
+                if body[column]["include"] or body[column]["exclude"]:
+                    response.failure(f"Expected {column} to be empty; got {body[column]}")
+                    return
+            response.success()
+
+    def signals_endpoint_category(self):
+        self._check_signals_filter(
+            "signals-endpoint-category-only",
+            "Artificial Intelligence",
+            {"intent_category": {"Artificial Intelligence"}},
+            expected_empty={"intent_topic"},
+        )
+
+    def signals_endpoint_topic(self):
+        self._check_signals_filter(
+            "signals-endpoint-topic",
+            "Show companies with intent topic Large Language Models",
+            {
+                "intent_category": {"Artificial Intelligence"},
+                "intent_topic": {"Large Language Models"},
+            },
+        )
+
+    def signals_endpoint_value(self):
+        self._check_signals_filter(
+            "signals-endpoint-value-maps-topic",
+            "Show companies researching retrieval augmented generation",
+            {
+                "intent_category": {"Artificial Intelligence"},
+                "intent_topic": {"Large Language Models"},
+            },
         )
 
     def _check_industry_filter(self, scenario: str, user_input: str, expected_nonempty: set[str]):
@@ -386,9 +501,16 @@ class InFyndApiUser(HttpUser):
             self.fallback_job_title,
             self.food_and_beverage_activity,
             self.unmatched_business_activity,
+            self.artificial_intelligence_industry_not_signal,
             self.contactability_company_email_only,
             self.contactability_contact_phone_only,
             self.contactability_two_explicit_values,
+            self.signal_category_only,
+            self.signal_topic_match,
+            self.signal_value_match,
+            self.signals_endpoint_category,
+            self.signals_endpoint_topic,
+            self.signals_endpoint_value,
             self.industry_filter_food,
             self.industry_filter_keyword_fallback,
             self.industry_filter_technology,

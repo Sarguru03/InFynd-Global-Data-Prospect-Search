@@ -1,0 +1,642 @@
+[
+  {
+    "category": "Artificial Intelligence",
+    "topic": "Generative AI"
+  },
+  {
+    "category": "Artificial Intelligence",
+    "topic": "Large Language Models"
+  },
+  {
+    "category": "Artificial Intelligence",
+    "topic": "AI Agents"
+  },
+  {
+    "category": "Artificial Intelligence",
+    "topic": "Machine Learning"
+  },
+  {
+    "category": "Artificial Intelligence",
+    "topic": "Deep Learning"
+  },
+  {
+    "category": "Artificial Intelligence",
+    "topic": "Natural Language Processing"
+  },
+  {
+    "category": "Artificial Intelligence",
+    "topic": "Computer Vision"
+  },
+  {
+    "category": "Artificial Intelligence",
+    "topic": "AI Infrastructure"
+  },
+  {
+    "category": "Artificial Intelligence",
+    "topic": "MLOps"
+  },
+  {
+    "category": "Artificial Intelligence",
+    "topic": "AI Governance & Safety"
+  },
+  {
+    "category": "Artificial Intelligence",
+    "topic": "AI Applications"
+  },
+  {
+    "category": "Artificial Intelligence",
+    "topic": "AI Vendors & Models"
+  },
+  {
+    "category": "Cloud Computing",
+    "topic": "Cloud Strategy"
+  },
+  {
+    "category": "Cloud Computing",
+    "topic": "Cloud Infrastructure"
+  },
+  {
+    "category": "Cloud Computing",
+    "topic": "Cloud Operations"
+  },
+  {
+    "category": "Cloud Computing",
+    "topic": "Cloud Security"
+  },
+  {
+    "category": "Cloud Computing",
+    "topic": "Cloud Vendors"
+  },
+  {
+    "category": "Data Management",
+    "topic": "Data Engineering"
+  },
+  {
+    "category": "Data Management",
+    "topic": "Data Integration"
+  },
+  {
+    "category": "Data Management",
+    "topic": "Data Storage & Architecture"
+  },
+  {
+    "category": "Data Management",
+    "topic": "Data Governance & Quality"
+  },
+  {
+    "category": "Data Management",
+    "topic": "Databases"
+  },
+  {
+    "category": "Data Management",
+    "topic": "Data Vendors"
+  },
+  {
+    "category": "Analytics & Business Intelligence",
+    "topic": "Business Intelligence"
+  },
+  {
+    "category": "Analytics & Business Intelligence",
+    "topic": "Advanced Analytics"
+  },
+  {
+    "category": "Analytics & Business Intelligence",
+    "topic": "Functional Analytics"
+  },
+  {
+    "category": "Analytics & Business Intelligence",
+    "topic": "Analytics Vendors"
+  },
+  {
+    "category": "Cybersecurity",
+    "topic": "Security Strategy"
+  },
+  {
+    "category": "Cybersecurity",
+    "topic": "Network Security"
+  },
+  {
+    "category": "Cybersecurity",
+    "topic": "Endpoint Security"
+  },
+  {
+    "category": "Cybersecurity",
+    "topic": "Identity & Access"
+  },
+  {
+    "category": "Cybersecurity",
+    "topic": "Security Operations"
+  },
+  {
+    "category": "Cybersecurity",
+    "topic": "Vulnerability & AppSec"
+  },
+  {
+    "category": "Cybersecurity",
+    "topic": "Threats & Attacks"
+  },
+  {
+    "category": "Cybersecurity",
+    "topic": "Data Security"
+  },
+  {
+    "category": "Cybersecurity",
+    "topic": "OT & IoT Security"
+  },
+  {
+    "category": "Cybersecurity",
+    "topic": "Security Frameworks"
+  },
+  {
+    "category": "Cybersecurity",
+    "topic": "Security Vendors"
+  },
+  {
+    "category": "Software Development & DevOps",
+    "topic": "Software Engineering"
+  },
+  {
+    "category": "Software Development & DevOps",
+    "topic": "DevOps & Delivery"
+  },
+  {
+    "category": "Software Development & DevOps",
+    "topic": "Containers & Orchestration"
+  },
+  {
+    "category": "Software Development & DevOps",
+    "topic": "APIs"
+  },
+  {
+    "category": "Software Development & DevOps",
+    "topic": "Testing & Quality"
+  },
+  {
+    "category": "Software Development & DevOps",
+    "topic": "Low Code & Automation"
+  },
+  {
+    "category": "Software Development & DevOps",
+    "topic": "Programming Languages & Frameworks"
+  },
+  {
+    "category": "Software Development & DevOps",
+    "topic": "Dev Vendors"
+  },
+  {
+    "category": "IT Infrastructure & Operations",
+    "topic": "Data Center"
+  },
+  {
+    "category": "IT Infrastructure & Operations",
+    "topic": "Storage"
+  },
+  {
+    "category": "IT Infrastructure & Operations",
+    "topic": "IT Service Management"
+  },
+  {
+    "category": "IT Infrastructure & Operations",
+    "topic": "Observability & Monitoring"
+  },
+  {
+    "category": "IT Infrastructure & Operations",
+    "topic": "End User Computing"
+  },
+  {
+    "category": "IT Infrastructure & Operations",
+    "topic": "IT Strategy"
+  },
+  {
+    "category": "IT Infrastructure & Operations",
+    "topic": "IT Vendors"
+  },
+  {
+    "category": "Networking & Telecommunications",
+    "topic": "Enterprise Networking"
+  },
+  {
+    "category": "Networking & Telecommunications",
+    "topic": "Telecom"
+  },
+  {
+    "category": "Networking & Telecommunications",
+    "topic": "Unified Communications"
+  },
+  {
+    "category": "Networking & Telecommunications",
+    "topic": "Networking Vendors"
+  },
+  {
+    "category": "Enterprise Applications",
+    "topic": "ERP"
+  },
+  {
+    "category": "Enterprise Applications",
+    "topic": "Enterprise Platforms"
+  },
+  {
+    "category": "Enterprise Applications",
+    "topic": "ERP Vendors"
+  },
+  {
+    "category": "CRM & Sales",
+    "topic": "CRM"
+  },
+  {
+    "category": "CRM & Sales",
+    "topic": "Sales Technology"
+  },
+  {
+    "category": "CRM & Sales",
+    "topic": "Sales Strategy"
+  },
+  {
+    "category": "CRM & Sales",
+    "topic": "Sales Vendors"
+  },
+  {
+    "category": "Marketing & Advertising",
+    "topic": "Marketing Technology"
+  },
+  {
+    "category": "Marketing & Advertising",
+    "topic": "Digital Marketing"
+  },
+  {
+    "category": "Marketing & Advertising",
+    "topic": "Advertising"
+  },
+  {
+    "category": "Marketing & Advertising",
+    "topic": "Marketing Strategy"
+  },
+  {
+    "category": "Marketing & Advertising",
+    "topic": "Marketing Vendors"
+  },
+  {
+    "category": "Customer Experience & Service",
+    "topic": "Customer Service"
+  },
+  {
+    "category": "Customer Experience & Service",
+    "topic": "Contact Center"
+  },
+  {
+    "category": "Customer Experience & Service",
+    "topic": "Customer Experience"
+  },
+  {
+    "category": "Customer Experience & Service",
+    "topic": "CX Vendors"
+  },
+  {
+    "category": "Collaboration & Productivity",
+    "topic": "Collaboration"
+  },
+  {
+    "category": "Collaboration & Productivity",
+    "topic": "Productivity & Work Management"
+  },
+  {
+    "category": "Collaboration & Productivity",
+    "topic": "Collaboration Vendors"
+  },
+  {
+    "category": "Human Resources",
+    "topic": "Core HR"
+  },
+  {
+    "category": "Human Resources",
+    "topic": "Talent Acquisition"
+  },
+  {
+    "category": "Human Resources",
+    "topic": "Talent Management"
+  },
+  {
+    "category": "Human Resources",
+    "topic": "Employee Experience"
+  },
+  {
+    "category": "Human Resources",
+    "topic": "Workforce Management"
+  },
+  {
+    "category": "Human Resources",
+    "topic": "HR Vendors"
+  },
+  {
+    "category": "Finance & Accounting",
+    "topic": "Accounting"
+  },
+  {
+    "category": "Finance & Accounting",
+    "topic": "Payables & Receivables"
+  },
+  {
+    "category": "Finance & Accounting",
+    "topic": "FP&A and Treasury"
+  },
+  {
+    "category": "Finance & Accounting",
+    "topic": "Spend & Expense"
+  },
+  {
+    "category": "Finance & Accounting",
+    "topic": "Finance Risk"
+  },
+  {
+    "category": "Finance & Accounting",
+    "topic": "Payments"
+  },
+  {
+    "category": "Finance & Accounting",
+    "topic": "Finance Vendors"
+  },
+  {
+    "category": "Banking & Financial Services",
+    "topic": "Banking Technology"
+  },
+  {
+    "category": "Banking & Financial Services",
+    "topic": "Financial Crime & Compliance"
+  },
+  {
+    "category": "Banking & Financial Services",
+    "topic": "Capital Markets & Wealth"
+  },
+  {
+    "category": "Banking & Financial Services",
+    "topic": "Fintech & Digital Assets"
+  },
+  {
+    "category": "Banking & Financial Services",
+    "topic": "Banking Vendors"
+  },
+  {
+    "category": "Insurance",
+    "topic": "Insurance Technology"
+  },
+  {
+    "category": "Insurance",
+    "topic": "Insurance Lines"
+  },
+  {
+    "category": "Insurance",
+    "topic": "Insurance Vendors"
+  },
+  {
+    "category": "Legal, Risk & Compliance",
+    "topic": "Legal Technology"
+  },
+  {
+    "category": "Legal, Risk & Compliance",
+    "topic": "Governance Risk & Compliance"
+  },
+  {
+    "category": "Legal, Risk & Compliance",
+    "topic": "Data Privacy"
+  },
+  {
+    "category": "Legal, Risk & Compliance",
+    "topic": "Legal Vendors"
+  },
+  {
+    "category": "Procurement",
+    "topic": "Procurement"
+  },
+  {
+    "category": "Procurement",
+    "topic": "Procurement Vendors"
+  },
+  {
+    "category": "Supply Chain & Logistics",
+    "topic": "Supply Chain Planning"
+  },
+  {
+    "category": "Supply Chain & Logistics",
+    "topic": "Logistics"
+  },
+  {
+    "category": "Supply Chain & Logistics",
+    "topic": "Warehouse & Fulfillment"
+  },
+  {
+    "category": "Supply Chain & Logistics",
+    "topic": "Supply Chain Vendors"
+  },
+  {
+    "category": "Manufacturing & Industrial",
+    "topic": "Smart Manufacturing"
+  },
+  {
+    "category": "Manufacturing & Industrial",
+    "topic": "Industrial Automation"
+  },
+  {
+    "category": "Manufacturing & Industrial",
+    "topic": "Product Engineering"
+  },
+  {
+    "category": "Manufacturing & Industrial",
+    "topic": "Industrial Sectors"
+  },
+  {
+    "category": "Manufacturing & Industrial",
+    "topic": "Manufacturing Vendors"
+  },
+  {
+    "category": "Healthcare",
+    "topic": "Healthcare IT"
+  },
+  {
+    "category": "Healthcare",
+    "topic": "Digital Health"
+  },
+  {
+    "category": "Healthcare",
+    "topic": "Healthcare Operations"
+  },
+  {
+    "category": "Healthcare",
+    "topic": "Medical Devices & Imaging"
+  },
+  {
+    "category": "Healthcare",
+    "topic": "Healthcare Vendors"
+  },
+  {
+    "category": "Life Sciences & Pharma",
+    "topic": "Drug Development"
+  },
+  {
+    "category": "Life Sciences & Pharma",
+    "topic": "Lab & Manufacturing"
+  },
+  {
+    "category": "Life Sciences & Pharma",
+    "topic": "Commercial Pharma"
+  },
+  {
+    "category": "Life Sciences & Pharma",
+    "topic": "Life Sciences Vendors"
+  },
+  {
+    "category": "Retail & E-commerce",
+    "topic": "E-commerce"
+  },
+  {
+    "category": "Retail & E-commerce",
+    "topic": "Retail Operations"
+  },
+  {
+    "category": "Retail & E-commerce",
+    "topic": "Customer Engagement Retail"
+  },
+  {
+    "category": "Retail & E-commerce",
+    "topic": "Retail Vendors"
+  },
+  {
+    "category": "Energy & Utilities",
+    "topic": "Energy Transition"
+  },
+  {
+    "category": "Energy & Utilities",
+    "topic": "Energy Management"
+  },
+  {
+    "category": "Energy & Utilities",
+    "topic": "Utilities"
+  },
+  {
+    "category": "Energy & Utilities",
+    "topic": "Oil & Gas"
+  },
+  {
+    "category": "Energy & Utilities",
+    "topic": "Energy Vendors"
+  },
+  {
+    "category": "Real Estate & Construction",
+    "topic": "Real Estate"
+  },
+  {
+    "category": "Real Estate & Construction",
+    "topic": "Construction"
+  },
+  {
+    "category": "Real Estate & Construction",
+    "topic": "Real Estate & Construction Vendors"
+  },
+  {
+    "category": "Education",
+    "topic": "EdTech"
+  },
+  {
+    "category": "Education",
+    "topic": "Education Segments"
+  },
+  {
+    "category": "Education",
+    "topic": "Education Vendors"
+  },
+  {
+    "category": "Government & Public Sector",
+    "topic": "Government Technology"
+  },
+  {
+    "category": "Government & Public Sector",
+    "topic": "Defense & Intelligence"
+  },
+  {
+    "category": "Government & Public Sector",
+    "topic": "Federal & Public Procurement"
+  },
+  {
+    "category": "Government & Public Sector",
+    "topic": "Government Vendors"
+  },
+  {
+    "category": "Media & Entertainment",
+    "topic": "Media Technology"
+  },
+  {
+    "category": "Media & Entertainment",
+    "topic": "Media Vendors"
+  },
+  {
+    "category": "Travel & Hospitality",
+    "topic": "Travel & Hospitality"
+  },
+  {
+    "category": "Travel & Hospitality",
+    "topic": "Travel Vendors"
+  },
+  {
+    "category": "Automotive & Mobility",
+    "topic": "Automotive"
+  },
+  {
+    "category": "Automotive & Mobility",
+    "topic": "Automotive Vendors"
+  },
+  {
+    "category": "Agriculture",
+    "topic": "AgTech"
+  },
+  {
+    "category": "Agriculture",
+    "topic": "Agriculture Vendors"
+  },
+  {
+    "category": "Sustainability & ESG",
+    "topic": "ESG & Sustainability"
+  },
+  {
+    "category": "Sustainability & ESG",
+    "topic": "ESG Vendors"
+  },
+  {
+    "category": "Emerging Technology",
+    "topic": "Blockchain & Web3"
+  },
+  {
+    "category": "Emerging Technology",
+    "topic": "Extended Reality"
+  },
+  {
+    "category": "Emerging Technology",
+    "topic": "Quantum Computing"
+  },
+  {
+    "category": "Emerging Technology",
+    "topic": "IoT & Edge"
+  },
+  {
+    "category": "Emerging Technology",
+    "topic": "Other Emerging Tech"
+  },
+  {
+    "category": "Emerging Technology",
+    "topic": "Emerging Tech Vendors"
+  },
+  {
+    "category": "Business Strategy & Operations",
+    "topic": "Business Management"
+  },
+  {
+    "category": "Business Strategy & Operations",
+    "topic": "Workplace & Facilities Services"
+  },
+  {
+    "category": "Business Strategy & Operations",
+    "topic": "Professional Services"
+  },
+  {
+    "category": "Business Strategy & Operations",
+    "topic": "Business Vendors"
+  }
+]

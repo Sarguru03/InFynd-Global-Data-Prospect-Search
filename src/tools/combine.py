@@ -22,7 +22,8 @@ ALL_FILTER_COLUMNS = [
     "domain_name", "company_primary_phone", "company_primary_email",
     "contact_full_name", "contact_job_title", "contact_job_function", "contact_job_level",
     "contactability",
-    "company_sector", "company_industry", "industry_keyword", "company_sub_industry", "company_sic_label"
+    "company_sector", "company_industry", "industry_keyword", "company_sub_industry", "company_sic_label",
+    "intent_category", "intent_topic",
 ]
 
 JOB_FILTER_COLUMNS = ("contact_job_title", "contact_job_function", "contact_job_level")

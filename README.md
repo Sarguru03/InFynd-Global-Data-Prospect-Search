@@ -288,12 +288,24 @@ Main conversational endpoint. Accepts a natural-language query, runs the orchest
       "inclusion": [],
       "exclusion": [],
       "reasoning": []
+    },
+    {
+      "column_name": "intent_category",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
+      "column_name": "intent_topic",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
     }
   ]
 }
 ```
 
-`filter_response` includes all 26 active filter columns. Unrequested filters contain their default empty values; `contactability` uses the special structure shown above.
+`filter_response` includes all 28 active filter columns. Unrequested filters contain their default empty values; `contactability` uses the special structure shown above. Intent signals are returned in `intent_category` and `intent_topic`: a direct category request populates only `intent_category`, while a matched topic/value populates both fields.
 
 ---
 
@@ -368,7 +380,28 @@ When both job level and function can be classified, `contact_job_title` is left 
 
 ---
 
-### 5. `POST /global/transcribe`
+### 5. `POST /global/signals_filter`
+
+Extracts intent categories and topics from `AI_Signals/config/dropdown_signals_cleaned.json`. A direct category request returns the category only. A requested topic or matched catalog value returns both its topic and parent category. In `global_chat`, signal extraction requires explicit intent/signal/topic wording; a plain query such as “Artificial Intelligence companies” stays on the company industry classifier.
+
+**Request Body:**
+
+```json
+{"user_input": "Show companies researching retrieval augmented generation"}
+```
+
+**Response:**
+
+```json
+{
+  "intent_category": {"include": ["Artificial Intelligence"], "exclude": []},
+  "intent_topic": {"include": ["Large Language Models"], "exclude": []}
+}
+```
+
+---
+
+### 6. `POST /global/transcribe`
 
 Transcribes an uploaded audio file to text using Google Web Speech API.
 
@@ -391,7 +424,7 @@ Content-Type: multipart/form-data
 
 ## Locust API Load Checks
 
-`locustfile.py` exercises all five endpoints with 23 scenarios per virtual user: 12 `global_chat` cases, three each for industry, location, and job-title classification, and two transcription inputs. These cover canonical matches and keyword fallback, country/state/city location hierarchies, classified and fallback job-title results, and short and longer audio uploads. The commands below use port `5006`; set `--host` to the port where your API is actually listening if it differs.
+`locustfile.py` exercises all six endpoints with 30 scenarios per virtual user: 16 `global_chat` cases, three each for industry, location, job-title, and signals, and two transcription inputs. The signal cases check direct category selection, direct topic selection, and value-to-topic matching, and verify that “Artificial Intelligence companies” stays on the industry path. These also cover canonical industry matches and keyword fallback, country/state/city location hierarchies, classified and fallback job-title results, and short and longer audio uploads. The commands below use port `5006`; set `--host` to the port where your API is actually listening if it differs.
 
 The checks verify that every active filter column is present in `global_chat`, expected filters are populated, job titles are omitted when both level and function classify, and contactability contains **only** the values explicitly requested. Queries that do not ask for contactability must return an empty `contactability.inclusion` list.
 
@@ -420,7 +453,7 @@ venv/bin/locust -f locustfile.py \
   --csv reports/locust
 ```
 
-Each virtual user runs all 23 scenarios once and then stays idle. Wait for `[locust] Completed all 23 API scenarios` in the terminal, then press `Ctrl+C` to stop the run and write the reports. Increase `--users` to run multiple complete scenario suites concurrently.
+Each virtual user runs all 30 scenarios once and then stays idle. Wait for `[locust] Completed all 30 API scenarios` in the terminal, then press `Ctrl+C` to stop the run and write the reports. Increase `--users` to run multiple complete scenario suites concurrently.
 
 For the interactive web tracker, start Locust **without** `--headless`:
 
@@ -431,7 +464,7 @@ venv/bin/locust -f locustfile.py \
   --csv reports/locust
 ```
 
-Open [http://localhost:8089](http://localhost:8089), enter `1` user and `1` user per second, then start the test. Wait for `[locust] Completed all 23 API scenarios` in the terminal and stop the test from the web UI to write the reports.
+Open [http://localhost:8089](http://localhost:8089), enter `1` user and `1` user per second, then start the test. Wait for `[locust] Completed all 30 API scenarios` in the terminal and stop the test from the web UI to write the reports.
 
 After stopping, open `reports/locust-report.html` in a browser to view request counts, failures, response times, and percentiles. CSV statistics are written to `reports/locust_*.csv`. The first live request and response from each scenario are saved to `reports/locust-api-responses.json`; set `LOCUST_JSON_REPORT` to choose another path. Each case checks its HTTP response shape and the scenario-specific expected output. The scenarios use the configured LLM and speech services, so start with a small user count.
 

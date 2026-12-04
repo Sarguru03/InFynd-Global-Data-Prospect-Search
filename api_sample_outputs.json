@@ -188,6 +188,18 @@
             "inclusion": [],
             "exclusion": [],
             "reasoning": []
+          },
+          {
+            "column_name": "intent_category",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "intent_topic",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
           }
         ]
       }

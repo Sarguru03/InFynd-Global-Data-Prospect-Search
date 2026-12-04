@@ -16,7 +16,9 @@ class MongoHandler:
         "companyliveflag",
         "tradingstatus",
         "commercialdelphiband",
-        "financialstabilityscore"
+        "financialstabilityscore",
+        "intent_category",
+        "intent_topic",
     }
     KEY_MIGRATION = {
         "sub_industry": "company_sub_industry",
@@ -42,7 +44,6 @@ class MongoHandler:
         "noOfContacts",
         "hiring_is_senior",
         "intent_score_range",
-        "intent_category",
     }
     SIC_CODE_PREFIX_PATTERN = re.compile(r"^\s*\d{2,5}\s*[-–:]\s*")
     LOCATION_REPLACEMENT_TERMS = (
@@ -242,6 +243,15 @@ class MongoHandler:
     def _should_replace_filter(self, col: str, item: Dict[str, Any], user_input: str) -> bool:
         """Return True when the incoming item should replace existing state."""
         normalized_col = str(col).lower()
+        if normalized_col in {"intent_category", "intent_topic"}:
+            explicit_signal_request = re.search(
+                r"\b(?:signals?|intent|topics?|trends?|buying interest|purchase intent|market interest|"
+                r"interested in|interest in|researching|research intent|tracking demand|demand for|"
+                r"adoption signals?)\b",
+                str(user_input or ""),
+                re.IGNORECASE,
+            )
+            return bool(explicit_signal_request or self._has_active_filter_values(item))
         if normalized_col in self.REPLACE_ON_UPDATE_COLUMNS:
             return True
 
