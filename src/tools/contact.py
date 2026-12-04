@@ -1,5 +1,6 @@
 import logging
 import json
+import re
 import aiofiles
 from pathlib import Path
 from src.utils.llm import LLMClient
@@ -34,10 +35,31 @@ async def global_extract_contact_info_tool(user_input: str):
         print("[TOOL:global_extract_contact_info] OUTPUT:")
         log_json(response)
         
+        if not any(
+            isinstance(item, dict) and item.get("column_name") == "contact_full_name" and item.get("inclusion")
+            for item in (response if isinstance(response, list) else [])
+        ):
+            match = re.search(
+                r"\b(?:contact\s+)?named\s+([A-Z][\w'-]+(?:\s+[A-Z][\w'-]+)+)",
+                user_input,
+                re.IGNORECASE,
+            )
+            if match:
+                name = " ".join(part.capitalize() for part in match.group(1).split())
+                response = response if isinstance(response, list) else []
+                response.append({"column_name": "contact_full_name", "inclusion": [name], "exclusion": [], "reasoning": []})
         return response
     except Exception as e:
         print("========================================")
         print("[ERROR] ❌ FAILURE")
         print(str(e))
         logger.error(f"Contact extraction failed: {e}")
+        match = re.search(
+            r"\b(?:contact\s+)?named\s+([A-Z][\w'-]+(?:\s+[A-Z][\w'-]+)+)",
+            user_input,
+            re.IGNORECASE,
+        )
+        if match:
+            name = " ".join(part.capitalize() for part in match.group(1).split())
+            return [{"column_name": "contact_full_name", "inclusion": [name], "exclusion": [], "reasoning": []}]
         return []

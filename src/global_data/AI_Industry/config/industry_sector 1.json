@@ -1,0 +1,2358 @@
+[
+  {
+    "industry": "Abrasives and Nonmetallic Minerals Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Accessible Architecture and Design",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Accessible Hardware Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Accommodation and Food Services",
+    "sector": "Accommodation and Food Services"
+  },
+  {
+    "industry": "Accounting",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Administration of Justice",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Administrative and Support Services",
+    "sector": "Administrative and Support Services"
+  },
+  {
+    "industry": "Advertising Services",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Agricultural Chemical Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Agriculture, Construction, Mining Machinery Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Air, Water, and Waste Program Management",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Air; Water; and Waste Program Management",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Airlines and Aviation",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Alternative Dispute Resolution",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Alternative Fuel Vehicle Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Alternative Medicine",
+    "sector": "Hospitals and Health Care"
+  },
+  {
+    "industry": "Ambulance Services",
+    "sector": "Hospitals and Health Care"
+  },
+  {
+    "industry": "Amusement Parks and Arcades",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Animal Feed Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Animation",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Animation and Post-production",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Apparel & Fashion",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Apparel and Fashion",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Apparel Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Appliances, Electrical, and Electronics Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Architectural and Structural Metal Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Architecture and Planning",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Armed Forces",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Artificial Intelligence",
+    "sector": "Administrative and Support Services"
+  },
+  {
+    "industry": "Artificial Intelligence",
+    "sector": "Construction"
+  },
+  {
+    "industry": "Artificial Intelligence",
+    "sector": "Consumer Services"
+  },
+  {
+    "industry": "Artificial Intelligence",
+    "sector": "Education"
+  },
+  {
+    "industry": "Artificial Intelligence",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Artificial Intelligence",
+    "sector": "Financial Services"
+  },
+  {
+    "industry": "Artificial Intelligence",
+    "sector": "Hospitals and Health Care"
+  },
+  {
+    "industry": "Artificial Intelligence",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Artificial Intelligence",
+    "sector": "Non-profit Organizations"
+  },
+  {
+    "industry": "Artificial Intelligence",
+    "sector": "Oil, Gas, and Mining"
+  },
+  {
+    "industry": "Artificial Intelligence",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Artificial Intelligence",
+    "sector": "Real Estate and Equipment Rental Services"
+  },
+  {
+    "industry": "Artificial Intelligence",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Artificial Intelligence",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Artificial Intelligence",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Artificial Intelligence",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Artificial Rubber and Synthetic Fiber Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Artists and Writers",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Arts & Crafts",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Arts and Crafts",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Audio and Video Equipment Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Automation Machinery Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Automotive",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Aviation & Aerospace",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Aviation and Aerospace",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Aviation and Aerospace Component Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Baked Goods Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Banking",
+    "sector": "Financial Services"
+  },
+  {
+    "industry": "Bars, Taverns, and Nightclubs",
+    "sector": "Accommodation and Food Services"
+  },
+  {
+    "industry": "Bars; Taverns; and Nightclubs",
+    "sector": "Accommodation and Food Services"
+  },
+  {
+    "industry": "Bed-and-Breakfasts, Hostels, Homestays",
+    "sector": "Accommodation and Food Services"
+  },
+  {
+    "industry": "Bed-and-Breakfasts; Hostels; Homestays",
+    "sector": "Accommodation and Food Services"
+  },
+  {
+    "industry": "Beverage Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Biomass Electric Power Generation",
+    "sector": "Utilities"
+  },
+  {
+    "industry": "Biotechnology",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Biotechnology Research",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Blockchain Services",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Blogs",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Boilers, Tanks, and Shipping Container Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Boilers; Tanks; and Shipping Container Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Book and Periodical Publishing",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Book Publishing",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Breweries",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Broadcast Media Production and Distribution",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Building Construction",
+    "sector": "Construction"
+  },
+  {
+    "industry": "Building Equipment Contractors",
+    "sector": "Construction"
+  },
+  {
+    "industry": "Building Finishing Contractors",
+    "sector": "Construction"
+  },
+  {
+    "industry": "Building Materials",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Building Structure and Exterior Contractors",
+    "sector": "Construction"
+  },
+  {
+    "industry": "Business Consulting and Services",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Business Content",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Business Intelligence Platforms",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Business Supplies & Equipment",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Business Supplies and Equipment",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Cable and Satellite Programming",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Capital Markets",
+    "sector": "Financial Services"
+  },
+  {
+    "industry": "Caterers",
+    "sector": "Accommodation and Food Services"
+  },
+  {
+    "industry": "Chemical Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Chemical Raw Materials Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Chemicals",
+    "sector": "Hospitals and Health Care"
+  },
+  {
+    "industry": "Child Day Care Services",
+    "sector": "Consumer Services"
+  },
+  {
+    "industry": "Chiropractors",
+    "sector": "Hospitals and Health Care"
+  },
+  {
+    "industry": "Circuses and Magic Shows",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Civic and Social Organization",
+    "sector": "Non-profit Organizations"
+  },
+  {
+    "industry": "Civic and Social Organizations",
+    "sector": "Non-profit Organizations"
+  },
+  {
+    "industry": "Civil Engineering",
+    "sector": "Construction"
+  },
+  {
+    "industry": "Claims Adjusting, Actuarial Services",
+    "sector": "Financial Services"
+  },
+  {
+    "industry": "Claims Adjusting; Actuarial Services",
+    "sector": "Financial Services"
+  },
+  {
+    "industry": "Clay and Refractory Products Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Climate Data and Analytics",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Climate Technology Product Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Coal Mining",
+    "sector": "Oil, Gas, and Mining"
+  },
+  {
+    "industry": "Collection Agencies",
+    "sector": "Administrative and Support Services"
+  },
+  {
+    "industry": "Commercial and Industrial Equipment Rental",
+    "sector": "Real Estate and Equipment Rental Services"
+  },
+  {
+    "industry": "Commercial and Industrial Machinery Maintenance",
+    "sector": "Consumer Services"
+  },
+  {
+    "industry": "Commercial and Service Industry Machinery Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Commercial Real Estate",
+    "sector": "Real Estate and Equipment Rental Services"
+  },
+  {
+    "industry": "Communications Equipment Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Community Development and Urban Planning",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Community Services",
+    "sector": "Non-profit Organizations"
+  },
+  {
+    "industry": "Computer and Network Security",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Computer Games",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Computer Hardware",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Computer Hardware Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Computer Networking",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Computer Networking Products",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Computer Software",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Computers and Electronics Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Conservation Programs",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Construction",
+    "sector": "Construction"
+  },
+  {
+    "industry": "Construction Hardware Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Consumer Electronics",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Consumer Goods",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Consumer Goods Rental",
+    "sector": "Real Estate and Equipment Rental Services"
+  },
+  {
+    "industry": "Consumer Services",
+    "sector": "Consumer Services"
+  },
+  {
+    "industry": "Correctional Institutions",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Cosmetics",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Cosmetology and Barber Schools",
+    "sector": "Education"
+  },
+  {
+    "industry": "Courts of Law",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Credit Intermediation",
+    "sector": "Financial Services"
+  },
+  {
+    "industry": "Cutlery and Handtool Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Dairy",
+    "sector": "Farming, Ranching, Forestry"
+  },
+  {
+    "industry": "Dairy Product Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Dance Companies",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Data Infrastructure and Analytics",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Data Security Software Products",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Death Care Services",
+    "sector": "Consumer Services"
+  },
+  {
+    "industry": "Defense & Space",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Defense and Space",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Defense and Space Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Dentists",
+    "sector": "Hospitals and Health Care"
+  },
+  {
+    "industry": "Design",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Design Services",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Desktop Computing Software Products",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Digital Accessibility Services",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Distilleries",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "E-learning",
+    "sector": "Education"
+  },
+  {
+    "industry": "E-Learning Providers",
+    "sector": "Education"
+  },
+  {
+    "industry": "Economic Programs",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Education",
+    "sector": "Education"
+  },
+  {
+    "industry": "Education Administration Programs",
+    "sector": "Education"
+  },
+  {
+    "industry": "Education Management",
+    "sector": "Education"
+  },
+  {
+    "industry": "Electric Lighting Equipment Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Electric Power Generation",
+    "sector": "Utilities"
+  },
+  {
+    "industry": "Electric Power Transmission, Control, and Distribution",
+    "sector": "Utilities"
+  },
+  {
+    "industry": "Electric Power Transmission; Control; and Distribution",
+    "sector": "Utilities"
+  },
+  {
+    "industry": "Electrical & Electronic Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Electrical and Electronic Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Electrical Equipment Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Electronic and Precision Equipment Maintenance",
+    "sector": "Consumer Services"
+  },
+  {
+    "industry": "Embedded Software Products",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Emergency and Relief Services",
+    "sector": "Non-profit Organizations"
+  },
+  {
+    "industry": "Energy Technology",
+    "sector": "Utilities"
+  },
+  {
+    "industry": "Engineering Services",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Engines and Power Transmission Equipment Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Entertainment",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Entertainment Providers",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Environmental Quality Programs",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Environmental Services",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Equipment Rental Services",
+    "sector": "Real Estate and Equipment Rental Services"
+  },
+  {
+    "industry": "Events Services",
+    "sector": "Administrative and Support Services"
+  },
+  {
+    "industry": "Executive Offices",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Executive Search Services",
+    "sector": "Administrative and Support Services"
+  },
+  {
+    "industry": "Fabricated Metal Products",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Facilities Services",
+    "sector": "Administrative and Support Services"
+  },
+  {
+    "industry": "Family Planning Centers",
+    "sector": "Hospitals and Health Care"
+  },
+  {
+    "industry": "Farming",
+    "sector": "Farming, Ranching, Forestry"
+  },
+  {
+    "industry": "Farming, Ranching, Forestry",
+    "sector": "Farming, Ranching, Forestry"
+  },
+  {
+    "industry": "Farming; Ranching; Forestry",
+    "sector": "Farming, Ranching, Forestry"
+  },
+  {
+    "industry": "Fashion Accessories Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Financial Services",
+    "sector": "Financial Services"
+  },
+  {
+    "industry": "Fine Art",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Fine Arts Schools",
+    "sector": "Education"
+  },
+  {
+    "industry": "Fire Protection",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Fisheries",
+    "sector": "Farming, Ranching, Forestry"
+  },
+  {
+    "industry": "Flight Training",
+    "sector": "Education"
+  },
+  {
+    "industry": "Food & Beverages",
+    "sector": "Accommodation and Food Services"
+  },
+  {
+    "industry": "Food and Beverage Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Food and Beverage Retail",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Food and Beverage Services",
+    "sector": "Accommodation and Food Services"
+  },
+  {
+    "industry": "Food and Beverages",
+    "sector": "Accommodation and Food Services"
+  },
+  {
+    "industry": "Food Production",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Footwear and Leather Goods Repair",
+    "sector": "Consumer Services"
+  },
+  {
+    "industry": "Footwear Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Forestry and Logging",
+    "sector": "Farming, Ranching, Forestry"
+  },
+  {
+    "industry": "Fossil Fuel Electric Power Generation",
+    "sector": "Utilities"
+  },
+  {
+    "industry": "Freight and Package Transportation",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Fruit and Vegetable Preserves Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Fuel Cell Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Fundraising",
+    "sector": "Non-profit Organizations"
+  },
+  {
+    "industry": "Funds and Trusts",
+    "sector": "Financial Services"
+  },
+  {
+    "industry": "Funeral Services",
+    "sector": "Consumer Services"
+  },
+  {
+    "industry": "Furniture",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Furniture and Home Furnishings Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Gambling Facilities and Casinos",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Geothermal Electric Power Generation",
+    "sector": "Utilities"
+  },
+  {
+    "industry": "Glass Product Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Glass, Ceramics and Concrete Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Glass; Ceramics and Concrete Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Golf Courses and Country Clubs",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Government Administration",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Government Relations",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Government Relations Services",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Graphic Design",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Ground Passenger Transportation",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Health and Human Services",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Health, Wellness & Fitness",
+    "sector": "Consumer Services"
+  },
+  {
+    "industry": "Health, Wellness and Fitness",
+    "sector": "Consumer Services"
+  },
+  {
+    "industry": "Higher Education",
+    "sector": "Education"
+  },
+  {
+    "industry": "Highway, Street, and Bridge Construction",
+    "sector": "Construction"
+  },
+  {
+    "industry": "Highway; Street; and Bridge Construction",
+    "sector": "Construction"
+  },
+  {
+    "industry": "Historical Sites",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Holding Companies",
+    "sector": "Holding Companies"
+  },
+  {
+    "industry": "Home Health Care Services",
+    "sector": "Hospitals and Health Care"
+  },
+  {
+    "industry": "Horticulture",
+    "sector": "Farming, Ranching, Forestry"
+  },
+  {
+    "industry": "Hospital & Health Care",
+    "sector": "Hospitals and Health Care"
+  },
+  {
+    "industry": "Hospital and Health Care",
+    "sector": "Hospitals and Health Care"
+  },
+  {
+    "industry": "Hospitality",
+    "sector": "Accommodation and Food Services"
+  },
+  {
+    "industry": "Hospitals",
+    "sector": "Hospitals and Health Care"
+  },
+  {
+    "industry": "Hospitals and Health Care",
+    "sector": "Hospitals and Health Care"
+  },
+  {
+    "industry": "Hotels and Motels",
+    "sector": "Accommodation and Food Services"
+  },
+  {
+    "industry": "Household and Institutional Furniture Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Household Appliance Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Household Services",
+    "sector": "Consumer Services"
+  },
+  {
+    "industry": "Housing and Community Development",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Housing Programs",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Human Resources",
+    "sector": "Administrative and Support Services"
+  },
+  {
+    "industry": "Human Resources Services",
+    "sector": "Administrative and Support Services"
+  },
+  {
+    "industry": "HVAC and Refrigeration Equipment Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Hydroelectric Power Generation",
+    "sector": "Utilities"
+  },
+  {
+    "industry": "Import & Export",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Import and Export",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Individual and Family Services",
+    "sector": "Non-profit Organizations"
+  },
+  {
+    "industry": "Industrial Automation",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Industrial Machinery Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Industry Associations",
+    "sector": "Non-profit Organizations"
+  },
+  {
+    "industry": "Information Services",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Information Technology & Services",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Information Technology and Services",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Insurance",
+    "sector": "Financial Services"
+  },
+  {
+    "industry": "Insurance Agencies and Brokerages",
+    "sector": "Financial Services"
+  },
+  {
+    "industry": "Insurance and Employee Benefit Funds",
+    "sector": "Financial Services"
+  },
+  {
+    "industry": "Insurance Carriers",
+    "sector": "Financial Services"
+  },
+  {
+    "industry": "Interior Design",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "International Affairs",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "International Trade & Development",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "International Trade and Development",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Internet",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Internet Marketplace Platforms",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Internet News",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Internet Publishing",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Interurban and Rural Bus Services",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Investment Advice",
+    "sector": "Financial Services"
+  },
+  {
+    "industry": "Investment Banking",
+    "sector": "Financial Services"
+  },
+  {
+    "industry": "Investment Management",
+    "sector": "Financial Services"
+  },
+  {
+    "industry": "IT Services and IT Consulting",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "IT System Custom Software Development",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "IT System Data Services",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "IT System Design Services",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "IT System Installation and Disposal",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "IT System Operations and Maintenance",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "IT System Testing and Evaluation",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "IT System Training and Support",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Janitorial Services",
+    "sector": "Administrative and Support Services"
+  },
+  {
+    "industry": "Landscaping Services",
+    "sector": "Administrative and Support Services"
+  },
+  {
+    "industry": "Language Schools",
+    "sector": "Education"
+  },
+  {
+    "industry": "Laundry and Drycleaning Services",
+    "sector": "Consumer Services"
+  },
+  {
+    "industry": "Law Enforcement",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Law Practice",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Leasing Non-residential Real Estate",
+    "sector": "Real Estate and Equipment Rental Services"
+  },
+  {
+    "industry": "Leasing Residential Real Estate",
+    "sector": "Real Estate and Equipment Rental Services"
+  },
+  {
+    "industry": "Leather Product Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Legal Services",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Legislative Offices",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Leisure, Travel & Tourism",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Leisure, Travel and Tourism",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Leisure; Travel and Tourism",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Libraries",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Lime and Gypsum Products Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Loan Brokers",
+    "sector": "Financial Services"
+  },
+  {
+    "industry": "Logistics & Supply Chain",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Logistics and Supply Chain",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Luxury Goods & Jewelry",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Luxury Goods and Jewelry",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Machinery",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Machinery Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Magnetic and Optical Media Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Maritime",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Maritime Transportation",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Market Research",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Marketing & Advertising",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Marketing and Advertising",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Marketing Services",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Mattress and Blinds Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Measuring and Control Instrument Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Meat Products Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Mechanical Or Industrial Engineering",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Media and Telecommunications",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Media Production",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Medical and Diagnostic Laboratories",
+    "sector": "Hospitals and Health Care"
+  },
+  {
+    "industry": "Medical Device",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Medical Equipment Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Medical Practice",
+    "sector": "Hospitals and Health Care"
+  },
+  {
+    "industry": "Medical Practices",
+    "sector": "Hospitals and Health Care"
+  },
+  {
+    "industry": "Mental Health Care",
+    "sector": "Hospitals and Health Care"
+  },
+  {
+    "industry": "Metal Ore Mining",
+    "sector": "Oil, Gas, and Mining"
+  },
+  {
+    "industry": "Metal Treatments",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Metal Valve, Ball, and Roller Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Metal Valve; Ball; and Roller Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Metalworking Machinery Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Military and International Affairs",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Mining",
+    "sector": "Oil, Gas, and Mining"
+  },
+  {
+    "industry": "Mobile Computing Software Products",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Mobile Food Services",
+    "sector": "Accommodation and Food Services"
+  },
+  {
+    "industry": "Mobile Gaming Apps",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Motion Pictures & Film",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Motion Pictures and Film",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Motor Vehicle Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Motor Vehicle Parts Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Movies and Sound Recording",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Movies, Videos, and Sound",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Museums",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Museums & Institutions",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Museums and Institutions",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Museums, Historical Sites, and Zoos",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Music",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Musicians",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Nanotechnology Research",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Natural Gas Distribution",
+    "sector": "Utilities"
+  },
+  {
+    "industry": "Natural Gas Extraction",
+    "sector": "Oil, Gas, and Mining"
+  },
+  {
+    "industry": "Newspaper Publishing",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Non-profit Organization Management",
+    "sector": "Non-profit Organizations"
+  },
+  {
+    "industry": "Non-profit Organizations",
+    "sector": "Non-profit Organizations"
+  },
+  {
+    "industry": "Nonmetallic Mineral Mining",
+    "sector": "Oil, Gas, and Mining"
+  },
+  {
+    "industry": "Nonresidential Building Construction",
+    "sector": "Construction"
+  },
+  {
+    "industry": "Nuclear Electric Power Generation",
+    "sector": "Utilities"
+  },
+  {
+    "industry": "Nursing Homes and Residential Care Facilities",
+    "sector": "Hospitals and Health Care"
+  },
+  {
+    "industry": "Office Administration",
+    "sector": "Administrative and Support Services"
+  },
+  {
+    "industry": "Office Furniture and Fixtures Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Oil and Coal Product Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Oil and Gas",
+    "sector": "Oil, Gas, and Mining"
+  },
+  {
+    "industry": "Oil Extraction",
+    "sector": "Oil, Gas, and Mining"
+  },
+  {
+    "industry": "Oil, Gas, and Mining",
+    "sector": "Oil, Gas, and Mining"
+  },
+  {
+    "industry": "Oil; Gas; and Mining",
+    "sector": "Oil, Gas, and Mining"
+  },
+  {
+    "industry": "Online and Mail Order Retail",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Online Audio and Video Media",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Online Media",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Operations Consulting",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Optometrists",
+    "sector": "Hospitals and Health Care"
+  },
+  {
+    "industry": "Other",
+    "sector": "Financial Services"
+  },
+  {
+    "industry": "Other",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Other",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Outpatient Care Centers",
+    "sector": "Hospitals and Health Care"
+  },
+  {
+    "industry": "Outsourcing and Offshoring Consulting",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Outsourcing/Offshoring",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Package/Freight Delivery",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Package/Freight Delivery",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Packaging & Containers",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Packaging and Containers",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Packaging and Containers Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Paint, Coating, and Adhesive Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Paint; Coating; and Adhesive Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Paper & Forest Products",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Paper and Forest Product Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Paper and Forest Products",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Parts Distribution",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Pension Funds",
+    "sector": "Financial Services"
+  },
+  {
+    "industry": "Performing Arts",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Performing Arts and Spectator Sports",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Periodical Publishing",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Personal and Laundry Services",
+    "sector": "Consumer Services"
+  },
+  {
+    "industry": "Personal Care Product Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Personal Care Services",
+    "sector": "Consumer Services"
+  },
+  {
+    "industry": "Pet Services",
+    "sector": "Consumer Services"
+  },
+  {
+    "industry": "Pharmaceutical Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Philanthropic Fundraising Services",
+    "sector": "Non-profit Organizations"
+  },
+  {
+    "industry": "Philanthropy",
+    "sector": "Non-profit Organizations"
+  },
+  {
+    "industry": "Photography",
+    "sector": "Consumer Services"
+  },
+  {
+    "industry": "Physical, Occupational and Speech Therapists",
+    "sector": "Hospitals and Health Care"
+  },
+  {
+    "industry": "Physical; Occupational and Speech Therapists",
+    "sector": "Hospitals and Health Care"
+  },
+  {
+    "industry": "Physicians",
+    "sector": "Hospitals and Health Care"
+  },
+  {
+    "industry": "Pipeline Transportation",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Plastics",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Plastics and Rubber Product Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Plastics Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Political Organizations",
+    "sector": "Non-profit Organizations"
+  },
+  {
+    "industry": "Postal Services",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Primary and Secondary Education",
+    "sector": "Education"
+  },
+  {
+    "industry": "Primary Metal Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Printing Services",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Professional Organizations",
+    "sector": "Non-profit Organizations"
+  },
+  {
+    "industry": "Professional Services",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Professional Training and Coaching",
+    "sector": "Education"
+  },
+  {
+    "industry": "Program Development",
+    "sector": "Non-profit Organizations"
+  },
+  {
+    "industry": "Public Assistance Programs",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Public Health",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Public Policy",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Public Policy Offices",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Public Relations & Communications",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Public Relations and Communications",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Public Relations and Communications Services",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Public Safety",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Public Works",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Publishing",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Racetracks",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Radio and Television Broadcasting",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Rail Transportation",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Railroad Equipment Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Ranching",
+    "sector": "Farming, Ranching, Forestry"
+  },
+  {
+    "industry": "Ranching and Fisheries",
+    "sector": "Farming, Ranching, Forestry"
+  },
+  {
+    "industry": "Real Estate",
+    "sector": "Real Estate and Equipment Rental Services"
+  },
+  {
+    "industry": "Real Estate Agents and Brokers",
+    "sector": "Real Estate and Equipment Rental Services"
+  },
+  {
+    "industry": "Real Estate and Equipment Rental Services",
+    "sector": "Real Estate and Equipment Rental Services"
+  },
+  {
+    "industry": "Recreational Facilities",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Recreational Facilities & Services",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Recreational Facilities and Services",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Regenerative Design",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Religious Institutions",
+    "sector": "Non-profit Organizations"
+  },
+  {
+    "industry": "Renewable Energy Equipment Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Renewable Energy Power Generation",
+    "sector": "Utilities"
+  },
+  {
+    "industry": "Renewable Energy Semiconductor Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Renewables & Environment",
+    "sector": "Utilities"
+  },
+  {
+    "industry": "Renewables and Environment",
+    "sector": "Utilities"
+  },
+  {
+    "industry": "Repair and Maintenance",
+    "sector": "Consumer Services"
+  },
+  {
+    "industry": "Research",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Research Services",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Residential Building Construction",
+    "sector": "Construction"
+  },
+  {
+    "industry": "Restaurants",
+    "sector": "Accommodation and Food Services"
+  },
+  {
+    "industry": "Retail",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Retail Apparel and Fashion",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Retail Appliances, Electrical, and Electronic Equipment",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Retail Appliances; Electrical; and Electronic Equipment",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Retail Art Dealers",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Retail Art Supplies",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Retail Books and Printed News",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Retail Building Materials and Garden Equipment",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Retail Florists",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Retail Furniture and Home Furnishings",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Retail Gasoline",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Retail Groceries",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Retail Health and Personal Care Products",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Retail Luxury Goods and Jewelry",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Retail Motor Vehicles",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Retail Musical Instruments",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Retail Office Equipment",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Retail Office Supplies and Gifts",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Retail Pharmacies",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Retail Recyclable Materials & Used Merchandise",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Retail Recyclable Materials and Used Merchandise",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Reupholstery and Furniture Repair",
+    "sector": "Consumer Services"
+  },
+  {
+    "industry": "Robot Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Robotics Engineering",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Rubber Products Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Satellite Telecommunications",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Savings Institutions",
+    "sector": "Financial Services"
+  },
+  {
+    "industry": "School and Employee Bus Services",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Seafood Product Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Secretarial Schools",
+    "sector": "Education"
+  },
+  {
+    "industry": "Securities and Commodity Exchanges",
+    "sector": "Financial Services"
+  },
+  {
+    "industry": "Security & Investigations",
+    "sector": "Administrative and Support Services"
+  },
+  {
+    "industry": "Security and Investigations",
+    "sector": "Administrative and Support Services"
+  },
+  {
+    "industry": "Security Guards and Patrol Services",
+    "sector": "Administrative and Support Services"
+  },
+  {
+    "industry": "Security Systems Services",
+    "sector": "Administrative and Support Services"
+  },
+  {
+    "industry": "Semiconductor Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Semiconductors",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Services for Renewable Energy",
+    "sector": "Utilities"
+  },
+  {
+    "industry": "Services for the Elderly and Disabled",
+    "sector": "Non-profit Organizations"
+  },
+  {
+    "industry": "Sheet Music Publishing",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Shipbuilding",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Shuttles and Special Needs Transportation Services",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Sightseeing Transportation",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Skiing Facilities",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Smart Meter Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Soap and Cleaning Product Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Social Networking Platforms",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Social Networking/Social Media",
+    "sector": "Accommodation and Food Services"
+  },
+  {
+    "industry": "Social Networking/Social Media",
+    "sector": "Administrative and Support Services"
+  },
+  {
+    "industry": "Social Networking/Social Media",
+    "sector": "Consumer Services"
+  },
+  {
+    "industry": "Social Networking/Social Media",
+    "sector": "Education"
+  },
+  {
+    "industry": "Social Networking/Social Media",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Social Networking/Social Media",
+    "sector": "Farming, Ranching, Forestry"
+  },
+  {
+    "industry": "Social Networking/Social Media",
+    "sector": "Financial Services"
+  },
+  {
+    "industry": "Social Networking/Social Media",
+    "sector": "Hospitals and Health Care"
+  },
+  {
+    "industry": "Social Networking/Social Media",
+    "sector": "Non-profit Organizations"
+  },
+  {
+    "industry": "Social Networking/Social Media",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Social Networking/Social Media",
+    "sector": "Retail"
+  },
+  {
+    "industry": "Social Networking/Social Media",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Social Networking/Social Media",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Software Development",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Solar Electric Power Generation",
+    "sector": "Utilities"
+  },
+  {
+    "industry": "Sound Recording",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Space Research and Technology",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Specialty Trade Contractors",
+    "sector": "Construction"
+  },
+  {
+    "industry": "Spectator Sports",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Sporting Goods",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Sporting Goods Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Sports and Recreation Instruction",
+    "sector": "Education"
+  },
+  {
+    "industry": "Sports Teams and Clubs",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Spring and Wire Product Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Staffing & Recruiting",
+    "sector": "Administrative and Support Services"
+  },
+  {
+    "industry": "Staffing and Recruiting",
+    "sector": "Administrative and Support Services"
+  },
+  {
+    "industry": "Steam and Air-Conditioning Supply",
+    "sector": "Utilities"
+  },
+  {
+    "industry": "Strategic Management Services",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Subdivision of Land",
+    "sector": "Real Estate and Equipment Rental Services"
+  },
+  {
+    "industry": "Sugar and Confectionery Product Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Supermarkets",
+    "sector": "Accommodation and Food Services"
+  },
+  {
+    "industry": "Surveying and Mapping Services",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Taxi and Limousine Services",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Technical and Vocational Training",
+    "sector": "Education"
+  },
+  {
+    "industry": "Technology, Information and Internet",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Technology, Information and Media",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Telecommunications",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Telecommunications Carriers",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Telephone Call Centers",
+    "sector": "Administrative and Support Services"
+  },
+  {
+    "industry": "Temporary Help Services",
+    "sector": "Administrative and Support Services"
+  },
+  {
+    "industry": "Textile Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Theater Companies",
+    "sector": "Entertainment Providers"
+  },
+  {
+    "industry": "Think Tanks",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Tobacco",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Tobacco Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Translation & Localization",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Translation and Localization",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Transportation Equipment Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Transportation Programs",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Transportation, Logistics, Supply Chain and Storage",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Transportation/Trucking/Railroad",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Travel Arrangements",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Truck Transportation",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Trusts and Estates",
+    "sector": "Financial Services"
+  },
+  {
+    "industry": "Turned Products and Fastener Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Urban Transit Services",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Utilities",
+    "sector": "Utilities"
+  },
+  {
+    "industry": "Utilities Administration",
+    "sector": "Government Administration"
+  },
+  {
+    "industry": "Utility System Construction",
+    "sector": "Construction"
+  },
+  {
+    "industry": "Vehicle Repair and Maintenance",
+    "sector": "Consumer Services"
+  },
+  {
+    "industry": "Venture Capital and Private Equity Principals",
+    "sector": "Financial Services"
+  },
+  {
+    "industry": "Veterinary",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Veterinary Services",
+    "sector": "Professional Services"
+  },
+  {
+    "industry": "Vocational Rehabilitation Services",
+    "sector": "Non-profit Organizations"
+  },
+  {
+    "industry": "Warehousing",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Warehousing and Storage",
+    "sector": "Transportation, Logistics, Supply Chain and Storage"
+  },
+  {
+    "industry": "Waste Collection",
+    "sector": "Utilities"
+  },
+  {
+    "industry": "Waste Treatment and Disposal",
+    "sector": "Utilities"
+  },
+  {
+    "industry": "Water Supply and Irrigation Systems",
+    "sector": "Utilities"
+  },
+  {
+    "industry": "Water, Waste, Steam, and Air Conditioning Services",
+    "sector": "Utilities"
+  },
+  {
+    "industry": "Water; Waste; Steam; and Air Conditioning Services",
+    "sector": "Utilities"
+  },
+  {
+    "industry": "Wellness and Fitness Services",
+    "sector": "Consumer Services"
+  },
+  {
+    "industry": "Wholesale",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Wholesale Alcoholic Beverages",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Wholesale Apparel and Sewing Supplies",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Wholesale Appliances, Electrical, and Electronics",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Wholesale Building Materials",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Wholesale Chemical and Allied Products",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Wholesale Computer Equipment",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Wholesale Drugs and Sundries",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Wholesale Food and Beverage",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Wholesale Footwear",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Wholesale Furniture and Home Furnishings",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Wholesale Hardware, Plumbing, Heating Equipment",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Wholesale Hardware; Plumbing; Heating Equipment",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Wholesale Import and Export",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Wholesale Luxury Goods and Jewelry",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Wholesale Machinery",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Wholesale Metals and Minerals",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Wholesale Motor Vehicles and Parts",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Wholesale Paper Products",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Wholesale Petroleum and Petroleum Products",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Wholesale Photography Equipment and Supplies",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Wholesale Raw Farm Products",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Wholesale Recyclable Materials",
+    "sector": "Wholesale"
+  },
+  {
+    "industry": "Wind Electric Power Generation",
+    "sector": "Utilities"
+  },
+  {
+    "industry": "Wine & Spirits",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Wine and Spirits",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Wineries",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Wireless Services",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Women's Handbag Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Wood Product Manufacturing",
+    "sector": "Manufacturing"
+  },
+  {
+    "industry": "Writing & Editing",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Writing and Editing",
+    "sector": "Technology, Information and Media"
+  },
+  {
+    "industry": "Zoos and Botanical Gardens",
+    "sector": "Entertainment Providers"
+  }
+]

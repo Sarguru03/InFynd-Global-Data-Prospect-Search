@@ -1,0 +1,394 @@
+{
+  "note": "Deterministic in-process route checks. LLM, transcription, Redis, and MongoDB calls were stubbed; response bodies are representative samples, not live model outputs.",
+  "scenarios": [
+    {
+      "scenario": "global chat: industry, city hierarchy, contactability, and all defaults",
+      "endpoint": "/global/global_chat",
+      "request": {
+        "user_input": "food & beverages companies in London",
+        "conv_id": "sample-food-london-001"
+      },
+      "status_code": 200,
+      "response": {
+        "conv_id": "sample-food-london-001",
+        "conversation_response": [
+          {
+            "content1": "<p>I’ve applied the food and beverage industry, London, and contactability filters.</p>",
+            "followUpQuestion": "<p>Would you like to narrow the search by company size or revenue?</p>"
+          }
+        ],
+        "filter_response": [
+          {
+            "column_name": "office_country",
+            "inclusion": [
+              "United Kingdom"
+            ],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "office_state",
+            "inclusion": [
+              "England"
+            ],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "office_city",
+            "inclusion": [
+              "London"
+            ],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "office_postcode",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "office_location_type",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "hq_country",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "hq_state",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "hq_city",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "contact_country",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "contact_state",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "contact_city",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "company_employee_range",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "company_revenue_range",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "domain_name",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "company_primary_phone",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "company_primary_email",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "contact_full_name",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "contact_job_title",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "contact_job_function",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "contact_job_level",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "contactability",
+            "inclusion": [
+              "Company Phoneable",
+              "Contact Emailable"
+            ],
+            "operator": "AND",
+            "reasoning": []
+          },
+          {
+            "column_name": "company_sector",
+            "inclusion": [
+              "Accommodation and Food Services"
+            ],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "company_industry",
+            "inclusion": [
+              "Food & Beverages",
+              "Food and Beverage Services",
+              "Food and Beverages"
+            ],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "industry_keyword",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "company_sub_industry",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "company_sic_label",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "industry catalog: multiple canonical labels and parent sector",
+      "endpoint": "/global/industry_filter",
+      "request": {
+        "user_input": "companies in food & beverages"
+      },
+      "status_code": 200,
+      "response": {
+        "company_sector": {
+          "include": [
+            "Accommodation and Food Services"
+          ],
+          "exclude": []
+        },
+        "company_industry": {
+          "include": [
+            "Food & Beverages",
+            "Food and Beverage Services",
+            "Food and Beverages"
+          ],
+          "exclude": []
+        },
+        "industry_keyword": {
+          "include": [],
+          "exclude": []
+        }
+      }
+    },
+    {
+      "scenario": "industry fallback: unmatched business activity keyword",
+      "endpoint": "/global/industry_filter",
+      "request": {
+        "user_input": "specialized widget fabrication"
+      },
+      "status_code": 200,
+      "response": {
+        "company_sector": {
+          "include": [],
+          "exclude": []
+        },
+        "company_industry": {
+          "include": [],
+          "exclude": []
+        },
+        "industry_keyword": {
+          "include": [
+            "specialized widget fabrication"
+          ],
+          "exclude": []
+        }
+      }
+    },
+    {
+      "scenario": "location hierarchy: country only",
+      "endpoint": "/global/location_filter",
+      "request": {
+        "user_input": "companies in United Kingdom"
+      },
+      "status_code": 200,
+      "response": [
+        {
+          "column_name": "office_country",
+          "inclusion": [
+            "United Kingdom"
+          ],
+          "exclusion": [],
+          "reasoning": []
+        }
+      ]
+    },
+    {
+      "scenario": "location hierarchy: country and state",
+      "endpoint": "/global/location_filter",
+      "request": {
+        "user_input": "companies in England"
+      },
+      "status_code": 200,
+      "response": [
+        {
+          "column_name": "office_country",
+          "inclusion": [
+            "United Kingdom"
+          ],
+          "exclusion": [],
+          "reasoning": []
+        },
+        {
+          "column_name": "office_state",
+          "inclusion": [
+            "England"
+          ],
+          "exclusion": [],
+          "reasoning": []
+        }
+      ]
+    },
+    {
+      "scenario": "location hierarchy: country, state, and city",
+      "endpoint": "/global/location_filter",
+      "request": {
+        "user_input": "companies in London"
+      },
+      "status_code": 200,
+      "response": [
+        {
+          "column_name": "office_country",
+          "inclusion": [
+            "United Kingdom"
+          ],
+          "exclusion": [],
+          "reasoning": []
+        },
+        {
+          "column_name": "office_state",
+          "inclusion": [
+            "England"
+          ],
+          "exclusion": [],
+          "reasoning": []
+        },
+        {
+          "column_name": "office_city",
+          "inclusion": [
+            "London"
+          ],
+          "exclusion": [],
+          "reasoning": []
+        }
+      ]
+    },
+    {
+      "scenario": "job title: seniority and function classified, title omitted",
+      "endpoint": "/global/jobtitle_suggestion",
+      "request": {
+        "user_input": "senior data engineer"
+      },
+      "status_code": 200,
+      "response": {
+        "contact_job_title": {
+          "include": [],
+          "exclude": [],
+          "reasoning": []
+        },
+        "contact_job_level": {
+          "include": [
+            "Senior"
+          ],
+          "exclude": [],
+          "reasoning": []
+        },
+        "contact_job_function": {
+          "include": [
+            "Data Engineering"
+          ],
+          "exclude": [],
+          "reasoning": []
+        }
+      }
+    },
+    {
+      "scenario": "job title fallback: title retained when level and function are unavailable",
+      "endpoint": "/global/jobtitle_suggestion",
+      "request": {
+        "user_input": "chief rainmaker"
+      },
+      "status_code": 200,
+      "response": {
+        "contact_job_title": {
+          "include": [
+            "Chief Rainmaker"
+          ],
+          "exclude": [],
+          "reasoning": []
+        },
+        "contact_job_level": {
+          "include": [],
+          "exclude": [],
+          "reasoning": []
+        },
+        "contact_job_function": {
+          "include": [],
+          "exclude": [],
+          "reasoning": []
+        }
+      }
+    },
+    {
+      "scenario": "transcription: uploaded audio converted to text",
+      "endpoint": "/global/transcribe",
+      "request": {
+        "audio": "sample.wav"
+      },
+      "status_code": 200,
+      "response": {
+        "success": true,
+        "text": "Find food and beverage companies in London."
+      }
+    }
+  ]
+}

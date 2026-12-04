@@ -3,40 +3,32 @@ Identify the following fields:
 
 1. **company_employee_range**: Number of employees.
    **Ranges**:
-   - "Uncategorised"
-   - "5000+"
-   - "1000 To 5000"
-   - "500 To 999"
-   - "200 To 499"
-   - "100 To 199"
-   - "50 To 99"
-   - "20 To 49"
-   - "11 To 19"
-   - "6 To 10"
-   - "1 To 5"
+   - "10000+"
+   - "5001-10000"
+   - "1001-5000"
+   - "501-1000"
+   - "200-500"
+   - "51-200"
+   - "11-50"
+   - "2-10"
+   - "0-1"
 
 2. **company_revenue_range**: Banded range representing the company's annual revenue
-  - "Uncategorised"
+   **Ranges**:
   - "1B+"
-  - "500M To 1B"
-  - "100M To 500M"
-  - "50M To 100M"
-  - "25M To 50M"
-  - "10M To 25M"
-  - "5M To 10M"
-  - "2.5M To 5M"
-  - "1M To 2.5M"
-  - "500K To 1M"
-  - "250K To 500K"
-  - "100K To 250K"
-  - "Up To 100k"
+  - "501M-1B"
+  - "101M-500M"
+  - "11M-100M"
+  - "1M-10M"
+  - "<1M"
+
 
 Generate only the columns name and values based on the input, do not generate any other fields.
 If given input cannot be mapped to any result, or has too less information to move on. then do not respond with anything, Not even an empty list.
 
 **Response Format**:
 input : I want companies that have between 100 to 500 employees
-output : [{"column_name": "company_employee_range", "inclusion": ["100 to 249", "250 to 499"], "exclusion": [], "reasoning": []}]
+output : [{"column_name": "company_employee_range", "inclusion": ["51-200", "200-500"], "exclusion": [], "reasoning": []}]
 
 {# INSTRUCTIONS FOR REASONING (Maintains transparency for conversational agent) #}
 INSTRUCTIONS FOR REASONING:
@@ -46,14 +38,14 @@ INSTRUCTIONS FOR REASONING:
 
 Example 1:
 Input : I want companies that have between 100 to 500 employees
-Output : [{"column_name": "company_employee_range", "inclusion": ["100 to 199", "200 to 499"], "exclusion": [], "reasoning": []}]
+Output : [{"column_name": "company_employee_range", "inclusion": ["51-200", "200-500"], "exclusion": [], "reasoning": []}]
 
 Example 2:
 Input : I want companies that have employees more than 500
-Output : [{"column_name": "company_employee_range", "inclusion": ["500 to 999", "1000 to 5000", "5000+"], "exclusion": [], "reasoning": []}]
+Output : [{"column_name": "company_employee_range", "inclusion": ["501-1000", "1001-5000", "5001-10000", "10000+"], "exclusion": [], "reasoning": []}]
 
 Example 3:
 Input : I want companies that have employees less than 500
-Output : [{"column_name": "company_employee_range", "inclusion": ["1 to 5", "6 to 10", "11 to 19", "20 to 49", "50 to 99", "100 to 199", "200 to 499"], "exclusion": [], "reasoning": []}]
+Output : [{"column_name": "company_employee_range", "inclusion": ["0-1", "2-10", "11-50", "51-200", "200-500"], "exclusion": [], "reasoning": []}]
 
 RETURN JSON ONLY.

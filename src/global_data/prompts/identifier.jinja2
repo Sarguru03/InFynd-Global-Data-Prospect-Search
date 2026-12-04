@@ -479,9 +479,9 @@ If the client provides a certain year from which you need to deduce the age, the
     The min value is 0 and the max value is 100.
    **Response format**: [{"column_name": "GrowthScoreBand", "value": {"min": <minvalue>, "max": <maxvalue>}}]
 
-22. **column**:`MarketableFlag`
-   **Description**: This describes weather the company is emailable, phoneable or mailable.
-   **Response format**: [{"column_name": "MarketableFlag", "value": ["PhoneableFlag","MailableFlag","ContactEmailableFlag"], "operator": "OR"/"AND"}]
+22. **column**:`contactability`
+   **Description**: Company/contact email and phone eligibility. Supported values are Company Emailable, Company Phoneable, Contact Emailable, and Contact Phoneable.
+   **Response format**: [{"column_name": "contactability", "inclusion": ["Company Emailable", "Company Phoneable", "Contact Emailable", "Contact Phoneable"], "operator": "OR"/"AND"}]
    If the user mentions and operator then the operator should be "AND" and if the user mentions or operator then the operator should be "OR".If the user doesnot mention anything then keep the operator value AND by default.
 
 23. **column**:`HQRegion`
@@ -568,12 +568,7 @@ If the client provides a certain year from which you need to deduce the age, the
    **Response format**: [{"column_name": "SitePostcode", "inclusion": ["<SitePostcode1>",...],"exclusion" : ["<SitePostcode2>",...]}]
    Note:If the user mentions site postcode then return the postcode with the corresponding town and region of the mentioned postcode.
 
-32. **column**:`NoOfContact`
-   **Description**: The number of employees.
-   **Response format**: [{"column_name": "NoOfContact", "value": <NoOfContact>}]
-   Note:If the user mentions number of contacts then return the number of contact in this filter.
-
-33. **column**:`TradingStatus`
+32. **column**:`TradingStatus`
    **Description**: The current trading status of the company.
    **Response format**: [{"column_name": "TradingStatus", "value": <TradingStatus>}]
    Note:If the user mentions trading status then return the trading status in this filter.

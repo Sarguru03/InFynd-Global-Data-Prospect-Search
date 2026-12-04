@@ -35,8 +35,8 @@ User Query
 ┌──────────────────────────────────────────────────┐
 │               Tool Execution Layer               │
 │  ┌────────────┐ ┌──────────┐ ┌────────────────┐  │
-│  │ Subsector  │ │ Job Title│ │ Location / Size│  │
-│  │ Classifier │ │ Matcher  │ │ / Funding etc. │  │
+│  │ Industry   │ │ Job Title│ │ Location / Size│  │
+│  │ Classifier │ │ Matcher  │ │ Other filters │  │
 │  └────────────┘ └──────────┘ └────────────────┘  │
 └──────────────────────────────────────────────────┘
        │
@@ -60,37 +60,34 @@ mcp_server_global/
     ├── agent/
     │   └── orchestrator.py         # LLM-based JSON planner & tool executor
     ├── global_data/
-    │   ├── AI_Jobtitle/
-    │   │   ├── faiss_jobtitle_matcher.py   # FAISS-based job title matching
-    │   │   ├── config/                     # Job title reference data
-    │   │   └── prompts/                    # Job title classification prompts
-    │   ├── AI_Subsector/
-    │   │   ├── SIC_ai_subsector.py         # LLM-based subsector classification
-    │   │   ├── ai_subsector_service.py     # Service wrapper
-    │   │   ├── config/                     # Sector/industry reference data
-    │   │   └── prompts/                    # Subsector classification prompts
-    │   └── prompts/                        # Shared global data prompts
+    │   ├── AI_Industry/
+    │   │   ├── __init__.py                 # Public classifier interface
+    │   │   ├── industry_classifier.py      # Sector/industry classification
+    │   │   ├── config/                     # sector 1.json: sectors with nested industries
+    │   │   └── prompts/                    # Industry classification prompt
+    │   ├── AI_Location/
+    │   │   ├── __init__.py                 # Public classifier interface
+    │   │   ├── location_classifier.py      # Location hierarchy extraction
+    │   │   ├── Config/                     # Country/state/city reference JSON
+    │   │   └── prompts/                    # Location extraction prompt
+    │   └── AI_Jobtitle/                    # Job-title suggestion interface and level/function data
     ├── tools/                      # Individual extraction tools
     │   ├── chat.py                 # Conversation response generator
     │   ├── combine.py              # Result aggregator
     │   ├── company_info.py         # Company name, type, website extraction
     │   ├── company_size_rev.py     # Employee size & revenue extraction
     │   ├── contact.py              # Contact info extraction
-    │   ├── funding.py              # Funding details extraction
+    │   ├── industry.py             # Industry classification wrapper
     │   ├── job_title.py            # Job title matching wrapper
-    │   ├── location.py             # Location (city, country, postcode) extraction
-    │   ├── marketing_touchpoint.py # Marketable channel extraction
-    │   ├── signals.py              # Intent & hiring signals extraction
-    │   └── subsector.py            # Subsector classification wrapper
+    │   ├── location.py             # Location extraction wrapper
+    │   ├── marketing_touchpoint.py # Company/contact contactability extraction
+    │   └── subsector.py            # Compatibility wrapper for older tool plans
     ├── prompts/                    # Jinja2 prompt templates for LLM tools
     │   ├── company_info.jinja2
     │   ├── company_size_rev.jinja2
     │   ├── contact.jinja2
     │   ├── conversation.jinja2
-    │   ├── funding.jinja2
-    │   ├── location.jinja2
     │   ├── marketing_touchpoint.jinja2
-    │   └── signals.jinja2
     ├── utils/
     │   ├── llm.py                  # Async OpenAI client with Langfuse
     │   ├── mongo_handler.py        # MongoDB session CRUD & filter merging
@@ -104,6 +101,7 @@ mcp_server_global/
 ## API Endpoints
 
 The server exposes the following endpoints (default base path: `/global`):
+Request/response examples covering the endpoints and classifier scenarios are also available in [api_sample_outputs.json](api_sample_outputs.json). Those samples use deterministic test doubles for model-backed services.
 
 ### 1. `POST /global/global_chat`
 
@@ -113,7 +111,7 @@ Main conversational endpoint. Accepts a natural-language query, runs the orchest
 
 ```json
 {
-  "user_input": "plumbing companies in London with more than 50 employees",
+  "user_input": "food & beverages companies in London",
   "conv_id": "unique-session-id"
 }
 ```
@@ -130,76 +128,247 @@ Main conversational endpoint. Accepts a natural-language query, runs the orchest
   "conv_id": "unique-session-id",
   "conversation_response": [
     {
-      "content1": "I found plumbing companies in London with 50+ employees...",
-      "followUpQuestion": "Would you like to filter by revenue as well?"
+      "content1": "<p>I’ve applied the food and beverage industry filter for companies in London.</p>",
+      "followUpQuestion": "<p>Would you like to narrow the search by company size or revenue?</p>"
     }
   ],
   "filter_response": [
     {
-      "filter_name": "sub_industry",
-      "include": ["Plumbing"],
-      "exclude": []
+      "column_name": "office_country",
+      "inclusion": ["United Kingdom"],
+      "exclusion": [],
+      "reasoning": []
     },
     {
-      "filter_name": "location",
-      "include": [{"city": "London"}],
-      "exclude": []
+      "column_name": "office_state",
+      "inclusion": ["England"],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
+      "column_name": "office_city",
+      "inclusion": ["London"],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
+      "column_name": "office_postcode",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
+      "column_name": "office_location_type",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
+      "column_name": "hq_country",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
+      "column_name": "hq_state",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
+      "column_name": "hq_city",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
+      "column_name": "contact_country",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
+      "column_name": "contact_state",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
+      "column_name": "contact_city",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
+      "column_name": "company_employee_range",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
+      "column_name": "company_revenue_range",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
+      "column_name": "domain_name",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
+      "column_name": "company_primary_phone",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
+      "column_name": "company_primary_email",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
+      "column_name": "contact_full_name",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
+      "column_name": "contact_job_title",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
+      "column_name": "contact_job_function",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
+      "column_name": "contact_job_level",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
+      "column_name": "contactability",
+      "inclusion": [],
+      "operator": "AND",
+      "reasoning": []
+    },
+    {
+      "column_name": "company_sector",
+      "inclusion": ["Accommodation and Food Services"],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
+      "column_name": "company_industry",
+      "inclusion": ["Food & Beverages", "Food and Beverage Services", "Food and Beverages"],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
+      "column_name": "industry_keyword",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
+      "column_name": "company_sub_industry",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
+      "column_name": "company_sic_label",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
     }
   ]
 }
 ```
 
+`filter_response` includes all 26 active filter columns. Unrequested filters contain their default empty values; `contactability` uses the special structure shown above.
+
 ---
 
-### 2. `POST /global/global_ai_job_title`
+### 2. `POST /global/industry_filter`
 
-Matches a free-text job title query to canonical job titles using FAISS vector similarity search.
+Classifies company activity using `AI_Industry/config/sector 1.json`, which contains each sector and its nested industry labels. This endpoint response contains `include` and `exclude` arrays only; it does not return reasoning. If a query matches multiple equivalent industry labels in the catalog, all are returned.
 
 **Request Body:**
 
 ```json
-{
-  "user_input": "senior software engineer"
-}
+{"user_input": "companies in food & beverages"}
 ```
-
-| Field        | Type   | Required | Description            |
-|--------------|--------|----------|------------------------|
-| `user_input` | string | Yes      | Job title search query |
-
-**Response:** Returns matched canonical job titles with include/exclude classification.
-
----
-
-### 3. `POST /global/subindustry_suggestion`
-
-Classifies free-text business descriptions into structured sectors, industries, and sub-industries.
-
-**Request Body:**
-
-```json
-{
-  "user_input": "electric vehicle manufacturing"
-}
-```
-
-| Field        | Type          | Required | Description                                     |
-|--------------|---------------|----------|-------------------------------------------------|
-| `user_input` | string        | Yes      | Business activity description                   |
 
 **Response:**
 
 ```json
 {
-  "sectors": { "include": ["Manufacturing"], "exclude": [] },
-  "industries": { "include": ["Automotive"], "exclude": [] },
-  "sub_industry": { "include": ["Electric Vehicle Manufacturing"], "exclude": [] }
+  "company_sector": {"include": ["Accommodation and Food Services"], "exclude": []},
+  "company_industry": {
+    "include": ["Food & Beverages", "Food and Beverage Services", "Food and Beverages"],
+    "exclude": []
+  },
+  "industry_keyword": {"include": [], "exclude": []}
 }
 ```
 
 ---
 
-### 4. `POST /global/transcribe`
+### 3. `POST /global/location_filter`
+
+Extracts location filters and validates countries, states, and cities against `AI_Location/Config/country_state_city.json`. Country-only requests return the country; state requests also return the country; city requests return country, state, and city. This applies to office, HQ, and contact scopes.
+
+**Request Body:**
+
+```json
+{"user_input": "companies in Seattle"}
+```
+
+**Response:**
+
+```json
+[
+  {"column_name": "office_country", "inclusion": ["United States"], "exclusion": [], "reasoning": []},
+  {"column_name": "office_state", "inclusion": ["Washington"], "exclusion": [], "reasoning": []},
+  {"column_name": "office_city", "inclusion": ["Seattle"], "exclusion": [], "reasoning": []}
+]
+```
+
+---
+
+### 4. `POST /global/jobtitle_suggestion`
+
+Suggests contact job titles and maps seniority and function to the supplied job-title configuration lists.
+
+**Request Body:**
+
+```json
+{"user_input": "senior data engineers, excluding managers"}
+```
+
+**Response:**
+
+```json
+{
+  "contact_job_title": {"include": [], "exclude": [], "reasoning": []},
+  "contact_job_level": {"include": ["Senior"], "exclude": ["Manager"], "reasoning": []},
+  "contact_job_function": {"include": ["Data Engineering"], "exclude": [], "reasoning": []}
+}
+```
+
+When both job level and function can be classified, `contact_job_title` is left empty. The title is returned as a fallback when the query cannot be classified into both.
+
+---
+
+### 5. `POST /global/transcribe`
 
 Transcribes an uploaded audio file to text using Google Web Speech API.
 
@@ -220,22 +389,77 @@ Content-Type: multipart/form-data
 
 ---
 
+## Locust API Load Checks
+
+`locustfile.py` exercises all five endpoints with 23 scenarios per virtual user: 12 `global_chat` cases, three each for industry, location, and job-title classification, and two transcription inputs. These cover canonical matches and keyword fallback, country/state/city location hierarchies, classified and fallback job-title results, and short and longer audio uploads. The commands below use port `5006`; set `--host` to the port where your API is actually listening if it differs.
+
+The checks verify that every active filter column is present in `global_chat`, expected filters are populated, job titles are omitted when both level and function classify, and contactability contains **only** the values explicitly requested. Queries that do not ask for contactability must return an empty `contactability.inclusion` list.
+
+Install Locust in the project virtual environment:
+
+```bash
+venv/bin/python -m pip install locust
+```
+
+Start the API in one terminal:
+
+```bash
+./runall.sh
+```
+
+Run a small headless check in another terminal:
+
+```bash
+mkdir -p reports
+venv/bin/locust -f locustfile.py \
+  --host http://127.0.0.1:5006 \
+  --users 1 \
+  --spawn-rate 1 \
+  --headless \
+  --html reports/locust-report.html \
+  --csv reports/locust
+```
+
+Each virtual user runs all 23 scenarios once and then stays idle. Wait for `[locust] Completed all 23 API scenarios` in the terminal, then press `Ctrl+C` to stop the run and write the reports. Increase `--users` to run multiple complete scenario suites concurrently.
+
+For the interactive web tracker, start Locust **without** `--headless`:
+
+```bash
+venv/bin/locust -f locustfile.py \
+  --host http://127.0.0.1:5006 \
+  --html reports/locust-report.html \
+  --csv reports/locust
+```
+
+Open [http://localhost:8089](http://localhost:8089), enter `1` user and `1` user per second, then start the test. Wait for `[locust] Completed all 23 API scenarios` in the terminal and stop the test from the web UI to write the reports.
+
+After stopping, open `reports/locust-report.html` in a browser to view request counts, failures, response times, and percentiles. CSV statistics are written to `reports/locust_*.csv`. The first live request and response from each scenario are saved to `reports/locust-api-responses.json`; set `LOCUST_JSON_REPORT` to choose another path. Each case checks its HTTP response shape and the scenario-specific expected output. The scenarios use the configured LLM and speech services, so start with a small user count.
+
+If model-backed routes fail with `429 insufficient_quota` (or return empty classifier results), check that the provider configured by `LLMAPIURL` and `OPENAIAPIKEY` has available credits, then restart the API and rerun Locust. A `200` response with empty classification fields can also indicate that the LLM request failed and the endpoint returned its fallback result.
+
+---
+
 ## Environment Variables
 
-Create a `.env` file in the project root with the following variables:
+Create `.env` in the project root. `runall.sh` requires this file; MongoDB uses the local Docker service started by the script.
 
 | Variable            | Description                                  | Default                      |
 |---------------------|----------------------------------------------|------------------------------|
 | `HOST`              | Server bind address                          | `127.0.0.1`                  |
-| `PORT`              | Server port                                  | `5006`                       |
+| `PORT`              | Server port                                  | `3080`                       |
 | `LLMAPIURL`         | OpenAI-compatible LLM API endpoint           | —                            |
 | `LLMMODEL`          | LLM model name                               | `gpt-4.1-mini`               |
 | `OPENAIAPIKEY`      | API key for the LLM service                  | —                            |
+| `LLM_fallback`      | Whether to call OpenAI if the primary Bedrock request fails (`true`/`false`) | `false` |
 | `LANGFUSEPUBLICKEY` | Langfuse public key (observability)          | —                            |
 | `LANGFUSESECRETKEY` | Langfuse secret key (observability)          | —                            |
 | `LANGFUSEBASEURL`   | Langfuse host URL                            | `https://cloud.langfuse.com` |
-| `MONGODB_URI`       | MongoDB connection string                    | —                            |
-| `REDIS_URL`         | Redis connection string                      | —                            |
+| `AIMONGOURI`        | MongoDB connection string                    | `mongodb://localhost:27017`  |
+| `DATABASENAME`      | MongoDB database name                        | required                     |
+
+When `LLM_fallback=true`, a failed Bedrock request is retried through the OpenAI-compatible endpoint. When `false`, the Bedrock error is returned without a second model call. If Bedrock is not configured, the OpenAI-compatible endpoint remains the primary provider. Restart the API after changing this setting.
+
+Redis is configured in `src/utils/redis_handler.py` to use `localhost:6379`, database `1`.
 
 ---
 
@@ -244,8 +468,7 @@ Create a `.env` file in the project root with the following variables:
 ### Prerequisites
 
 - **Python 3.10+**
-- **MongoDB** instance (for session persistence)
-- **Redis** instance (for caching)
+- **Docker** with its daemon running (the launcher starts Redis and MongoDB containers)
 - Access to an **OpenAI-compatible LLM API**
 
 ### 1. Clone the repository
@@ -255,41 +478,32 @@ git clone <repository-url>
 cd mcp_server_global
 ```
 
-### 2. Create and activate a virtual environment
+### 2. Configure environment variables
 
 ```bash
-# Windows
-python -m venv venv
-venv\Scripts\activate
-
-# macOS / Linux
-python3 -m venv venv
-source venv/bin/activate
+cat > .env <<'EOF'
+LLMAPIURL=https://your-llm-api.example/v1
+LLMMODEL=your-model-name
+OPENAIAPIKEY=your-api-key
+LLM_fallback=true
+AIMONGOURI=mongodb://localhost:27017
+DATABASENAME=infynd_global
+EOF
 ```
 
-### 3. Install dependencies
+Add Langfuse keys to `.env` if you use tracing. The launcher creates `venv`, installs `requirements.txt` when needed, starts or reuses Redis and MongoDB Docker containers, and launches the API.
+
+### 3. Start the server
 
 ```bash
-pip install -r requirements.txt
+./runall.sh
 ```
 
-### 4. Configure environment variables
+The first launch needs access to Docker images and Python packages. The script uses Redis on port `6379` and MongoDB on port `27017`; those ports must be available.
 
-```bash
-cp .env.example .env
-# Edit .env with your actual credentials and connection strings
-```
+The server starts on `http://127.0.0.1:3080` by default (configurable via `HOST` and `PORT` environment variables). To keep it running under PM2, use `pm2 start ./runall.sh --name "infynd-mcp-server"`.
 
-### 5. Run the server
-
-```bash
-python api.py
-pm2 start ./runall.sh --name "infynd-mcp-server"
-```
-
-The server starts on `http://127.0.0.1:3080` by default (configurable via `HOST` and `PORT` environment variables).
-
-You can also run with Uvicorn directly for more control:
+If Redis and MongoDB are already running and dependencies are installed, you can run Uvicorn directly:
 
 ```bash
 uvicorn api:app --host 0.0.0.0 --port 3080 --reload
@@ -312,24 +526,23 @@ The central intelligence layer. It uses an LLM to analyze user queries and gener
 
 ### Extraction Tools (`src/tools/`)
 
-Nine specialized tools that each handle a specific filter domain:
+Seven specialized tools that each handle a specific filter domain:
 
 | Tool                                  | Domain                                                    |
 |---------------------------------------|-----------------------------------------------------------|
-| `global_classify_subsector`           | Business activity → Sectors / Industries / Sub-industries |
-| `global_match_job_title`              | Free-text → Canonical job titles (FAISS)                  |
+| `global_classify_industry`             | Business activity → Sectors / Industries / industry keywords |
+| `global_match_job_title`              | Free-text → LLM-generated job title suggestions           |
 | `global_extract_company_size_rev`     | Employee count & revenue ranges                           |
-| `global_extract_funding`              | Funding amount, type, date, rounds                        |
-| `global_extract_location`             | City, country, postcode, location type                    |
+| `global_extract_location`             | Country/state/city hierarchy and location scope           |
 | `global_extract_company_info`         | Company name, type, website, phone, email                 |
-| `global_extract_marketing_touchpoint` | Emailable, phoneable, mailable flags                      |
+| `global_extract_marketing_touchpoint` | Company/contact contactability values                    |
 | `global_extract_contact_info`         | Contact name, job title details                           |
-| `global_extract_signals`              | Intent data score, category, hiring trends                |
 
 ### AI Modules (`src/global_data/`)
 
-- **AI_Jobtitle:** Uses FAISS vector search with pre-computed embeddings to match free-text job titles to canonical forms. Supports include/exclude classification via LLM.
-- **AI_Subsector:** Uses an LLM with curated sector/industry/sub-industry reference data and inverted SIC indices to classify business descriptions.
+- **AI_Industry:** Sends only `sector 1.json` to the LLM. That file nests canonical industries under sectors, allowing the classifier to return matching industry labels and an unambiguous parent sector. Industry filter responses omit reasoning fields.
+- **AI_Location:** Uses the supplied country/state/city JSON data to validate location results and return the requested hierarchy (country; country and state; or country, state, and city).
+- **AI_Jobtitle:** Provides LLM-generated job-title suggestions; level and function values use the supplied JSON lists.
 
 ### Caching & Persistence
 

@@ -10,18 +10,15 @@ from dotenv import load_dotenv
 from src.utils.llm import LLMClient
 
 # Import tools
-from src.tools.subsector import global_classify_subsector_tool
-from src.tools.sic_code import global_classify_sic_code_tool
+from src.tools.industry import global_classify_industry_tool
 from src.tools.job_title import global_match_job_title_tool
 from src.tools.company_size_rev import global_extract_company_size_rev_tool
-from src.tools.funding import global_extract_funding_tool
 from src.tools.location import global_extract_location_tool
 from src.tools.company_info import global_extract_company_info_tool
 from src.tools.marketing_touchpoint import global_extract_marketing_touchpoint_tool
 from src.tools.contact import global_extract_contact_info_tool
 from src.tools.combine import global_combine_results_tool
 from src.tools.chat import generate_conversation_response
-from src.tools.signals import global_extract_signals_tool
 
 from src.utils.redis_handler import RedisHandler
 
@@ -41,23 +38,21 @@ def log_json(data):
 client = LLMClient(observation_name="orchestrator_plan")
 
 MODEL_NAME = os.getenv("LLMMODEL", "gpt-4.1-mini")
-REQUEST_CACHE_VERSION = "sic_explicit_only_v4"
-SIC_TOOL_CACHE_VERSION = "sic_keyword_fallback_v3"
+REQUEST_CACHE_VERSION = "industry_location_hierarchy_contactability_v6"
 
 # Initialize Services
 redis_handler = RedisHandler()
 
 TOOL_MAP = {
-    "global_classify_subsector": global_classify_subsector_tool,
+    "global_classify_industry": global_classify_industry_tool,
+    # Keep old plans and clients working while the planner transitions to the industry name.
+    "global_classify_subsector": global_classify_industry_tool,
     "global_match_job_title": global_match_job_title_tool,
     "global_extract_company_size_rev": global_extract_company_size_rev_tool,
-    "global_extract_funding": global_extract_funding_tool,
     "global_extract_location": global_extract_location_tool,
     "global_extract_company_info": global_extract_company_info_tool,
     "global_extract_marketing_touchpoint": global_extract_marketing_touchpoint_tool,
-    "global_extract_contact_info": global_extract_contact_info_tool,
-    "global_extract_signals": global_extract_signals_tool,
-    "global_classify_sic_code": global_classify_sic_code_tool
+    "global_extract_contact_info": global_extract_contact_info_tool
 }
 
 TOOL_ARG_KEYS = ("user_input", "query")
@@ -66,22 +61,19 @@ SYSTEM_PROMPT = """You are an Orchestrator for the InFynd Global Business Databa
 Your goal is to analyze the user's query and generate a JSON execution plan for the appropriate tools. You must only generate the JSON response only, nothing else.
 
 AVAILABLE TOOLS:
-1. global_classify_subsector(user_input: str): Classify the BUSINESS ACTIVITY like company_sub_industry, company_industry , company_sector (e.g. 'plumbing', 'software') into Global sectors.
+1. global_classify_industry(user_input: str): Classify company business activity into canonical company_sector and company_industry values, or industry_keyword when unmatched.
 2. global_match_job_title(query: str, k: int=5): Find canonical job titles matching the query. Use this tool for any job title query.
 3. global_extract_company_size_rev(user_input: str): Extract filters like company size and revenue/turnover of the company
-4. global_extract_funding(user_input: str): Extract funding filters [funding_amount, funding_type, funding_date, funding_rounds]
-5. global_extract_location(user_input: str): Extract location information which are Country, City, Postcode, location_type(single site, branch, HQ), hq_country, contact_country, contact_state, contact_city. IMPORTANT: If the user asks for a contact location or releated to contacts like "contact in", make sure to preserve the word "contact" in the user_input (e.g. "contact UK Birmingham") so the tool knows it is for a contact.
-6. global_extract_company_info(user_input: str): Extract company information which are company name, website, primary phone and primary email.
-7. global_extract_marketing_touchpoint(user_input: str): Extract marketing touchpoint filters (marketable [emailable, phoneable, mailable], no of contacts per company).
-8. global_extract_contact_info(user_input: str): Extract contact info filters (Full name, first name, last name, job title ).
-9. global_extract_signals(user_input: str): Extract signals filters (intent_data_score, intent_data_category, Hiring senior role ).
-10. global_classify_sic_code(user_input: str): Classify an explicitly requested SIC / UKSIC / SIC code filter into the final company SIC label filter (company_sic_label). IMPORTANT: Use this tool ONLY when the user explicitly asks for SIC-based filtering or mentions SIC, SIC code, UKSIC, UKSIC07, standard industrial classification, or a specific SIC code. Do not call it for general business activity prompts like "janitorial services", "plumbing companies", or "software companies".
+4. global_extract_location(user_input: str): Extract location filters using AI_Location data. A country request returns country; a state request returns country and state; a city request returns country, state, and city. Supports office, HQ, and contact locations. Preserve contact wording when the user asks about contact locations.
+5. global_extract_company_info(user_input: str): Extract company information which are company name, website, primary phone and primary email.
+6. global_extract_marketing_touchpoint(user_input: str): Extract contactability filters (Company Emailable, Company Phoneable, Contact Emailable, Contact Phoneable).
+7. global_extract_contact_info(user_input: str): Extract contact info filters (Full name, first name, last name, job title ).
 
 RULES:
 1. Analyze the query and identify which tools are needed.
 2. Output ONLY a valid JSON object with a "plan" key containing a list of tool definitions.
 3. Do NOT output any conversational text, markdown formatting, or explanations. ONLY the JSON.
-4. **CRITICAL**: If the user mentions a role, title, or profession (e.g. "AI Engineer", "CEO", "Plumbers"), YOU MUST CALL `global_match_job_title`. Even if it's phrased as "contacts who are AI Engineers".
+4. **CRITICAL**: If the user asks for people by role or job title (e.g. "AI Engineer", "CEO", "VP Sales"), YOU MUST CALL `global_match_job_title`, including when phrased as "contacts who are AI Engineers". Do not call it for company business activities or trades such as plumbing companies unless the user is asking for contacts who hold those roles.
 5. If the user provides any conversational type prompt, avoid responding to it conversationaly. only see if it is related to company and people filters and call the neccessary tools.
 6. When passing the arguments to the tools. Based on the history , provide a simplified argument for the tool to process correctly. Make sure to provide a more contextual input for these tools to work and do not miss any input from the user
 7. When user mentions any negative requirement like to avoid or to exclude any filters, make sure to convey that in the tool input as well. For example if user says "exclude London" then pass "exclude London" as input to the tool.
@@ -89,7 +81,6 @@ RULES:
 9. When extracting a user query, if by chance the user makes a typing mistake, correct it and pass the corrected value to the tool.
 10. When calling `global_extract_location`, if the user input contains 'contact', 'contacts', 'people', or 'person', you MUST include those words in the user_input argument. For example, if user says "contacts based in New York", pass "contacts based in New York" not just "New York".
 11. For follow-up location refinements, preserve the user's narrowing intent instead of re-adding the previous broad location. If the previous query was "companies in UK" and the user says "I want only those in Wales", call `global_extract_location` with "only Wales" or "only those in Wales", NOT "Wales UK". Do the same for England, Scotland, Wales, and Northern Ireland.
-12. Do NOT call `global_classify_sic_code` for ordinary sector, industry, or sub-industry requests. Only call it when the user explicitly requests SIC-based filtering.
 JSON FORMAT:
 {
   "plan": [
@@ -108,7 +99,7 @@ Output:
 {
   "plan": [
     {
-      "tool": "global_classify_subsector",
+      "tool": "global_classify_industry",
       "arguments": { "user_input": "plumbing companies" }
     },
     {
@@ -128,7 +119,7 @@ Output:
 {
   "plan": [
     {
-      "tool": "global_classify_subsector",
+      "tool": "global_classify_industry",
       "arguments": { "user_input": "exclude automotive sector"}
     },
     {
@@ -180,71 +171,21 @@ Output:
 }
 
 Example 6:
-User: "any companies currently hiring for senior roles?"
-Output:
-{
-  "plan": [
-    {
-      "tool": "global_extract_signals",
-      "arguments": { "user_input": "any companies currently hiring for senior roles?" }
-    }
-  ]
-}
-
-Example 7:
 User: "janitorial services"
 Output:
 {
   "plan": [
     {
-      "tool": "global_classify_subsector",
+      "tool": "global_classify_industry",
       "arguments": { "user_input": "janitorial services" }
     }
   ]
 }
 
-Example 8:
-User: "janitorial services with SIC codes"
-Output:
-{
-  "plan": [
-    {
-      "tool": "global_classify_subsector",
-      "arguments": { "user_input": "janitorial services" }
-    },
-    {
-      "tool": "global_classify_sic_code",
-      "arguments": { "user_input": "janitorial services with SIC codes" }
-    }
-  ]
-}
 """
 
 
-SIC_REQUEST_PATTERN = re.compile(
-    r"\b(?:sic|uksic|uksic07|standard\s+industrial\s+classification)\b|\b\d{2,5}\s*(?:sic|code|codes)\b",
-    re.IGNORECASE,
-)
-
-
 class Orchestrator:
-    def _explicitly_requests_sic(self, user_input: str) -> bool:
-        return bool(SIC_REQUEST_PATTERN.search(user_input or ""))
-
-    def _filter_sic_tool_for_general_queries(
-        self,
-        tool_plan: List[Dict[str, Any]],
-        user_input: str
-    ) -> List[Dict[str, Any]]:
-        if self._explicitly_requests_sic(user_input):
-            return tool_plan
-
-        return [
-            item
-            for item in tool_plan
-            if item.get("tool") != "global_classify_sic_code"
-        ]
-
     def _get_last_turn_history_str(self, chat_history: List[Dict[str, Any]]) -> str:
         """Serialize only the latest turn for conversation-context minimization."""
         if not chat_history:
@@ -273,11 +214,15 @@ class Orchestrator:
 
         messages.append({"role": "user", "content": user_input})
 
-        llm_response = await client.complete(
-            model=MODEL_NAME,
-            messages=messages,
-            temperature=0.0
-        )
+        try:
+            llm_response = await client.complete(
+                model=MODEL_NAME,
+                messages=messages,
+                temperature=0.0
+            )
+        except Exception:
+            logger.exception("Planner request failed; inferring filter tools from explicit query cues")
+            return self._infer_plan(user_input)
         
         content = ""
         if isinstance(llm_response, dict):
@@ -289,11 +234,65 @@ class Orchestrator:
             clean_content = content.replace("```json", "").replace("```", "").strip()
             if clean_content:
                 plan_data = json.loads(clean_content)
-                return plan_data.get("plan", [])
+                plan = plan_data.get("plan", [])
+                if isinstance(plan, list) and plan:
+                    inferred = self._infer_plan(user_input)
+                    inferred_by_tool = {item["tool"]: item for item in inferred}
+                    planned_tools = {item.get("tool") for item in plan if isinstance(item, dict)}
+                    # Keep full user wording for tools that depend on explicit
+                    # scope or canonical values (HQ/contact and contactability).
+                    for item in plan:
+                        if not isinstance(item, dict) or item.get("tool") not in {
+                            "global_extract_location", "global_extract_marketing_touchpoint",
+                            "global_match_job_title",
+                        }:
+                            continue
+                        inferred_item = inferred_by_tool.get(item["tool"])
+                        if inferred_item:
+                            item["arguments"] = inferred_item["arguments"]
+                    for item in inferred:
+                        if item["tool"] not in planned_tools:
+                            plan.append(item)
+                    return plan
         except json.JSONDecodeError:
             logger.error(f"Failed to parse LLM JSON plan: {content}")
         
-        return []
+        return self._infer_plan(user_input)
+
+    @staticmethod
+    def _infer_plan(user_input: str) -> List[Dict[str, Any]]:
+        """Route explicit filter cues when the planner omits or cannot parse a plan."""
+        query = user_input.strip()
+        lower = query.casefold()
+        plan: List[Dict[str, Any]] = []
+
+        def add(tool: str, arg: str = "user_input") -> None:
+            plan.append({"tool": tool, "arguments": {arg: query}})
+
+        location_cue = bool(re.search(r"\b(in|based in|located in|headquartered|headquarters|postcode|postal code|zip code)\b", lower))
+        if location_cue:
+            from src.global_data.AI_Location.location_classifier import LOCATION_RECORDS
+            names = {str(row.get(field, "")) for row in LOCATION_RECORDS for field in ("country", "state", "city")}
+            if re.search(r"\b(?:postcode|postal\s+code|zip\s+code)\b", lower) or any(
+                name and re.search(rf"\b{re.escape(name.casefold())}\b", lower) for name in names
+            ):
+                add("global_extract_location")
+
+        if re.search(r"\b(?:emailable|phoneable)\b", lower):
+            add("global_extract_marketing_touchpoint")
+        if re.search(r"\b(?:named|contact details of|find\s+[A-Z][a-z]+\s+[A-Z][a-z]+)\b", query):
+            add("global_extract_contact_info")
+        if re.search(r"\b(?:@|domain|website|web site|primary phone|company email|company type|private limited)\b", lower):
+            add("global_extract_company_info")
+        if re.search(r"\b(?:employees?|revenue|turnover)\b", lower):
+            add("global_extract_company_size_rev")
+        if re.search(r"\b(?:ceo|cto|cfo|chief|president|vice president|\bvp\b|director|manager|senior|junior|engineer|operations contacts?)\b", lower):
+            add("global_match_job_title", "query")
+        if re.search(r"\b(?:industry|industries|sector|sectors|speciali[sz]ing|food\s*(?:and|&)\s*beverages?)\b", lower) and not re.search(
+            r"\b(?:contact|contacts|people|person)\b", lower
+        ):
+            add("global_classify_industry")
+        return plan
 
     async def _execute_single_tool(self, tool_name: str, tool_args: Dict[str, Any]) -> Any:
         """Execute a single tool with caching."""
@@ -303,8 +302,14 @@ class Orchestrator:
             return None
 
         cache_args = dict(tool_args)
-        if tool_name == "global_classify_sic_code":
-            cache_args["_cache_version"] = SIC_TOOL_CACHE_VERSION
+        if tool_name in {"global_classify_industry", "global_classify_subsector"}:
+            cache_args["_cache_version"] = "industry_classifier_sector_catalog_v4"
+        elif tool_name == "global_extract_marketing_touchpoint":
+            cache_args["_cache_version"] = "contactability_v3"
+        elif tool_name == "global_extract_location":
+            cache_args["_cache_version"] = "location_hierarchy_v3"
+        elif tool_name == "global_match_job_title":
+            cache_args["_cache_version"] = "jobtitle_suggester_v2"
 
         tool_key = redis_handler.generate_tool_key(tool_name, cache_args)
         cached_res = await redis_handler.get_cache(tool_key)
@@ -322,7 +327,9 @@ class Orchestrator:
             val = next(iter(tool_args.values())) if tool_args else ""
             res = await tool_func(str(val))
         
-        await redis_handler.set_cache(tool_key, res)
+        # Empty and error fallbacks can indicate a provider outage; don't cache them.
+        if res and not (isinstance(res, dict) and res.get("error")):
+            await redis_handler.set_cache(tool_key, res)
         return res
 
     async def _execute_plan(self, tool_plan: List[Dict[str, Any]]) -> List[Any]:
@@ -414,7 +421,6 @@ class Orchestrator:
 
         # 1. Get JSON Plan from LLM
         tool_plan = await self._get_llm_plan(user_input, chat_history)
-        tool_plan = self._filter_sic_tool_for_general_queries(tool_plan, user_input)
         
         print("[ORCHESTRATOR] DECISION:")
         log_json({
@@ -424,6 +430,30 @@ class Orchestrator:
 
         # 2. Execute Tool Plan
         collected_results = await self._execute_plan(tool_plan)
+
+        # Contactability is intentionally strict: use only canonical values
+        # the user named explicitly, regardless of planner or tool output.
+        explicit_contactability = [
+            value for value in (
+                "Company Emailable", "Company Phoneable", "Contact Emailable", "Contact Phoneable"
+            ) if value.casefold() in user_input.casefold()
+        ]
+        for index, result in enumerate(collected_results):
+            if isinstance(result, list):
+                collected_results[index] = [
+                    item for item in result
+                    if not (isinstance(item, dict) and item.get("column_name") == "contactability")
+                ]
+            elif isinstance(result, dict) and result.get("column_name") == "contactability":
+                collected_results[index] = None
+        if explicit_contactability:
+            operator = "OR" if " or " in user_input.casefold() else "AND"
+            collected_results.append([{
+                "column_name": "contactability",
+                "inclusion": explicit_contactability,
+                "operator": operator,
+                "reasoning": [],
+            }])
         
         # 3. Generate Final Response
         final_response = await self._create_response(

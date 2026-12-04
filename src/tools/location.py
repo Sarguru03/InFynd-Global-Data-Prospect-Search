@@ -1,12 +1,9 @@
 import logging
 import json
-import aiofiles
-from pathlib import Path
-from src.utils.llm import LLMClient
+
+from src.global_data.AI_Location import extract_location_filters
 
 logger = logging.getLogger(__name__)
-
-PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "prompts"
 
 def log_json(data):
     """Pretty-print JSON for console logging."""
@@ -18,19 +15,9 @@ async def global_extract_location_tool(user_input: str):
     print("[TOOL:global_extract_location] 🛠 INPUT:")
     print(user_input)
 
-    print("[TOOL:global_extract_location] PROCESS:")
-    print("Executing business logic...")
-
     logger.info(f"Location tool called with input: {user_input}")
     try:
-        async with aiofiles.open(PROMPTS_DIR / "location.jinja2", "r", encoding="utf-8") as f:
-            template = await f.read()
-        
-        client = LLMClient(observation_name="extract_location")
-        response = await client.complete_json(
-            prompt=f"Input: {user_input}",
-            system_prompt=template
-        )
+        response = await extract_location_filters(user_input)
         
         print("[TOOL:global_extract_location] OUTPUT:")
         log_json(response)

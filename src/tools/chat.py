@@ -118,7 +118,13 @@ async def generate_conversation_response(
         log_json(parsed or response_text)
         
         if parsed is not None:
-            return parsed
+            if isinstance(parsed, list):
+                parsed = next((item for item in parsed if isinstance(item, dict)), {})
+            if isinstance(parsed, dict):
+                return {
+                    "content1": str(parsed.get("content1", "")),
+                    "followUpQuestion": str(parsed.get("followUpQuestion", "")),
+                }
 
         # Fallback when response is not valid JSON
         fallback = [{

@@ -1,7 +1,0 @@
-{
-  "model_name": "sentence-transformers/all-MiniLM-L6-v2",
-  "alias_map_path": "/home/infynd/Pictures/InFynd AI/AI Chatbot/InFynd/AI_Jobtitle/config/job_title_alias_map.json",
-  "vector_count": 24445,
-  "vector_dimension": 384,
-  "split_files": true
-}

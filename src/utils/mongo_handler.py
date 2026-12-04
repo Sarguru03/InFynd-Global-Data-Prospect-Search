@@ -30,8 +30,20 @@ class MongoHandler:
         "primary_email": "company_primary_email",
         "UKSIC07Code": "company_sic_label"
     }
-    LOCATION_SCOPE_COLUMNS = {"office_country", "hq_country", "contact_country"}
-    SUPPRESSED_FILTER_COLUMNS = {"HighLevelSicCode", "UKSIC07Code_2"}
+    LOCATION_SCOPE_COLUMNS = {
+        "office_country", "office_state", "office_city", "office_postcode",
+        "hq_country", "hq_state", "hq_city",
+        "contact_country", "contact_state", "contact_city",
+    }
+    SUPPRESSED_FILTER_COLUMNS = {
+        "HighLevelSicCode",
+        "UKSIC07Code_2",
+        "marketable",
+        "noOfContacts",
+        "hiring_is_senior",
+        "intent_score_range",
+        "intent_category",
+    }
     SIC_CODE_PREFIX_PATTERN = re.compile(r"^\s*\d{2,5}\s*[-–:]\s*")
     LOCATION_REPLACEMENT_TERMS = (
         "only",

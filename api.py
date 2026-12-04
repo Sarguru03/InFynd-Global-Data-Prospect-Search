@@ -19,12 +19,16 @@ current_dir = os.path.dirname(os.path.abspath(__file__))
 if current_dir not in sys.path:
     sys.path.append(current_dir)
 
-from src.agent.orchestrator import orchestrator
-from src.global_data.AI_Jobtitle.faiss_jobtitle_matcher import matcher, build_job_title_response
-from src.global_data.AI_Subsector.new_ai_subsector import LLMClient as SubsectorClient, Config as SubsectorConfig
-from src.utils.audio import transcribe_local
-from src.tools.chat import generate_conversation_response
-from src.utils.redis_handler import RedisHandler
+from src import (
+    MongoHandler,
+    RedisHandler,
+    classify_industry_query,
+    extract_location_filters,
+    generate_conversation_response,
+    orchestrator,
+    suggest_job_titles,
+    transcribe_local,
+)
 
 # Configure logging
 log_dir = os.path.join(current_dir, "src", "logs")
@@ -52,26 +56,9 @@ logger.addHandler(stream_handler)
 
 load_dotenv()
 
-from src.utils.mongo_handler import MongoHandler
-
 # Initialize Services
 mongo_handler = MongoHandler()
 redis_handler = RedisHandler()
-subsector_client = SubsectorClient(SubsectorConfig())
-
-# Load default subsector configs
-def load_json_config(filename: str) -> list:
-    """Load JSON configuration from file."""
-    try:
-        config_path = os.path.join(current_dir, 'src', 'global_data', 'AI_Subsector', 'config', filename)
-        with open(config_path, 'r', encoding='utf-8') as f:
-            return json.load(f)
-    except Exception as e:
-        logger.error(f"Error loading {filename}: {str(e)}")
-        return []
-
-DEFAULT_SECTORS = load_json_config('sectors.json')
-DEFAULT_INDUSTRIES = load_json_config('industries.json')
 
 class ChatRequest(BaseModel):
     user_input: str
@@ -82,13 +69,14 @@ class ChatResponse(BaseModel):
     conversation_response: list
     filter_response: list
 
-class JobTitleRequest(BaseModel):
+class IndustryRequest(BaseModel):
     user_input: str
 
-class SubsectorRequest(BaseModel):
+class LocationRequest(BaseModel):
     user_input: str
-    company_sector: Optional[List[str]] = None
-    company_industry: Optional[List[str]] = None
+
+class SuggestionRequest(BaseModel):
+    user_input: str
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -205,64 +193,72 @@ async def chat_endpoint(request: ChatRequest):
         logger.error(f"Error processing query: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.post("/global/global_ai_job_title")
-async def global_ai_job_title(request: JobTitleRequest):
+@app.post("/global/industry_filter")
+async def global_industry_filter(request: IndustryRequest):
     """
-    Classify job titles into include/exclude lists.
-    """
-    if not request.user_input.strip():
-        raise HTTPException(status_code=400, detail="user_input is required")
-
-    try:
-        result = await build_job_title_response(matcher, request.user_input)
-        return result
-    except Exception as e:
-        logger.error(f"Error processing job title request: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail=str(e))
-
-@app.post("/global/subindustry_suggestion")
-async def global_subindustry_suggestion(request: SubsectorRequest):
-    """
-    Classify the input text into sectors, industries, and subindustries.
+    Classify company activity into sectors, industries, and industry keywords.
     """
     if not request.user_input.strip():
         raise HTTPException(status_code=400, detail="user_input is required")
 
     try:
-        # Use RedisHandler for caching
-        sectors = request.company_sector or DEFAULT_SECTORS
-        industries = request.company_industry or DEFAULT_INDUSTRIES
-        
-        # Deterministic cache key
-        cache_key = redis_handler.generate_tool_key("subsector", {
-            "user_input": request.user_input,
-            "company_sector": sectors,
-            "company_industry": industries
-        })
-        
+        cache_key = redis_handler.generate_tool_key(
+            "industry_classifier_sector_catalog_v4", {"user_input": request.user_input}
+        )
+
         cached_response = await redis_handler.get_cache(cache_key)
         if cached_response:
             return cached_response
 
-        # Classification
-        result = await subsector_client.classify_prompt(
-            request.user_input,
-            sectors,
-            industries
-        )
-        
-        if not result:
-            return {"company_sector": {"include": [], "exclude": []}, "company_industry": {"include": [], "exclude": []}, "company_sub_industry": {"include": [], "exclude": []}}
-
-        final_result = result[0] if isinstance(result, list) and len(result) > 0 else result
-        
-        # Set cache (14 days as in original service)
-        await redis_handler.set_cache(cache_key, final_result, ttl=1209600)
-        
-        return final_result
+        result = await classify_industry_query(request.user_input)
+        if any(result.get(field, {}).get("include") or result.get(field, {}).get("exclude") for field in result):
+            await redis_handler.set_cache(cache_key, result, ttl=1209600)
+        return result
 
     except Exception as e:
-        logger.error(f"Error in subindustry suggestion endpoint: {e}", exc_info=True)
+        logger.error(f"Error in industry filter endpoint: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/global/jobtitle_suggestion")
+async def global_jobtitle_suggestion(request: SuggestionRequest):
+    """Suggest job-title filters and matching configured level/function filters."""
+    if not request.user_input.strip():
+        raise HTTPException(status_code=400, detail="user_input is required")
+    try:
+        cache_key = redis_handler.generate_tool_key(
+            "jobtitle_suggestion_v2", {"user_input": request.user_input}
+        )
+        cached_response = await redis_handler.get_cache(cache_key)
+        if cached_response is not None:
+            return cached_response
+        result = await suggest_job_titles(request.user_input)
+        if any(result.get(field, {}).get("include") or result.get(field, {}).get("exclude") for field in result):
+            await redis_handler.set_cache(cache_key, result, ttl=1209600)
+        return result
+    except Exception as e:
+        logger.error(f"Error in job-title suggestion endpoint: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/global/location_filter")
+async def global_location_filter(request: LocationRequest):
+    """Extract normalized country, state, and city filters from a location query."""
+    if not request.user_input.strip():
+        raise HTTPException(status_code=400, detail="user_input is required")
+
+    try:
+        cache_key = redis_handler.generate_tool_key(
+            "location_filter_api_hierarchy_v3", {"user_input": request.user_input}
+        )
+        cached_response = await redis_handler.get_cache(cache_key)
+        if cached_response is not None:
+            return cached_response
+
+        result = await extract_location_filters(request.user_input)
+        if result:
+            await redis_handler.set_cache(cache_key, result, ttl=1209600)
+        return result
+    except Exception as e:
+        logger.error(f"Error in location filter endpoint: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/global/transcribe")
