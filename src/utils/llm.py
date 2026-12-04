@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import re
 from typing import Any, Dict, List, Optional
 
 import httpx
@@ -15,6 +16,16 @@ def _first_non_empty(*values: Optional[str]) -> Optional[str]:
         if value and str(value).strip():
             return str(value).strip()
     return None
+
+
+_REASONING_RE = re.compile(r"<reasoning>.*?</reasoning>", re.DOTALL)
+
+
+def _strip_reasoning(text: Optional[str]) -> str:
+    """gpt-oss models on Bedrock may prepend <reasoning>...</reasoning> to the content."""
+    if not text:
+        return ""
+    return _REASONING_RE.sub("", text).strip()
 
 
 def log_json(data: Any) -> None:
@@ -68,11 +79,28 @@ class LLMClient:
         else:
             logger.warning("Langfuse keys not configured. Tracing might not work.")
 
+        # Fallback: OpenAI
         self.client = AsyncOpenAI(
             api_key=self.api_key,
             base_url=self.base_url,
             http_client=http_client
         )
+
+        # Primary: AWS Bedrock (OpenAI-compatible endpoint)
+        self.bedrock_model = _first_non_empty(os.getenv("BEDROCKMODEL"), "openai.gpt-oss-20b-1:0")
+        self.bedrock_url = _first_non_empty(os.getenv("BEDROCKURL"))
+        bedrock_api_key = _first_non_empty(os.getenv("BEDROCKAPIKEY"))
+
+        self.bedrock_client: Optional[AsyncOpenAI] = None
+        if bedrock_api_key:
+            self.bedrock_client = AsyncOpenAI(
+                api_key=bedrock_api_key,
+                base_url=self.bedrock_url,
+                http_client=httpx.AsyncClient(timeout=self.timeout)
+            )
+            logger.info(f"Bedrock primary LLM enabled: {self.bedrock_model} @ {self.bedrock_url}")
+        else:
+            logger.warning("BEDROCKAPIKEY not configured. Using OpenAI only.")
 
     def _prepare_messages(
         self,
@@ -104,17 +132,36 @@ class LLMClient:
         usage_model = model or self.model
         obs_name = observation_name or self.observation_name
         
+        if self.bedrock_client is not None:
+            try:
+                return await self._request(
+                    self.bedrock_client, self.bedrock_model, messages, tools, temperature, obs_name
+                )
+            except Exception as e:
+                logger.warning(f"Bedrock request failed, falling back to OpenAI ({usage_model}): {e}")
+
+        return await self._request(self.client, usage_model, messages, tools, temperature, obs_name)
+
+    async def _request(
+        self,
+        client: AsyncOpenAI,
+        usage_model: str,
+        messages: List[Dict[str, Any]],
+        tools: Optional[List[Dict[str, Any]]],
+        temperature: float,
+        obs_name: str
+    ) -> Any:
         kwargs: Dict[str, Any] = {
             "model": usage_model,
             "messages": messages,
             "temperature": temperature,
             "name": obs_name,
         }
-        
+
         if tools:
             kwargs["tools"] = tools
             kwargs["tool_choice"] = "auto"
-            
+
         try:
             print("----------------------------------------")
             print("[LLM] PROMPT:")
@@ -123,14 +170,14 @@ class LLMClient:
             print("----------------------------------------")
             print("[API] REQUEST:")
             log_json({
-                "url": str(self.client.base_url),
+                "url": str(client.base_url),
                 "model": usage_model,
                 "payload": kwargs
             })
 
-            logger.info(f"Sending request via AsyncOpenAI to {self.client.base_url}")
-            response = await self.client.chat.completions.create(**kwargs)
-            
+            logger.info(f"Sending request via AsyncOpenAI to {client.base_url}")
+            response = await client.chat.completions.create(**kwargs)
+
             print("----------------------------------------")
             print("[API] RESPONSE:")
             # Convert response to dict for logging if possible, otherwise use str
@@ -142,13 +189,14 @@ class LLMClient:
             if not response.choices:
                 logger.error("Empty choices in response")
                 raise ValueError("Unexpected empty response from LLM")
-            
+
             choice = response.choices[0]
             msg = choice.message
-            
+            content = _strip_reasoning(msg.content)
+
             print("----------------------------------------")
             print("[LLM] RESPONSE:")
-            print(msg.content or "<Tool Call>")
+            print(content or "<Tool Call>")
 
             # Check for tool calls
             if hasattr(msg, "tool_calls") and msg.tool_calls:
@@ -162,17 +210,21 @@ class LLMClient:
                                 "arguments": t.function.arguments
                             }
                         })
-                
+
                 return {
-                    "content": msg.content or "",
+                    "content": content,
                     "tool_calls": formatted_tools
                 }
-            
+
+            if not content and client is self.bedrock_client:
+                # Empty Bedrock output -> trigger OpenAI fallback
+                raise ValueError(f"Empty content in LLM response from {usage_model}")
+
             # Return content directly
-            return msg.content or ""
-            
+            return content
+
         except Exception as e:
-            logger.error(f"LLM request failed: {e}")
+            logger.error(f"LLM request failed ({usage_model}): {e}")
             raise
 
     async def complete_json(
