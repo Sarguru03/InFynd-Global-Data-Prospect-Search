@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 from pathlib import Path
 from typing import Any
 
@@ -23,47 +22,7 @@ with CONFIG_PATH.open(encoding="utf-8") as handle:
 
 CATEGORIES = {row["category"] for row in SIGNAL_CATALOG}
 TOPIC_CATEGORIES = {row["topic"]: row["category"] for row in SIGNAL_CATALOG}
-_SIGNAL_TERMS = {
-    str(term)
-    for row in SIGNAL_CATALOG
-    for term in (row["category"], row["topic"], *row.get("values", []))
-    if len(str(term).strip()) >= 4
-}
-_GENERIC_SINGLE_TERM_CUES = {
-    "analytics", "cloud", "data", "finance", "management", "marketing", "operations",
-    "other", "platform", "public", "sales", "security", "services", "software", "strategy",
-}
-_SIGNAL_TERMS = {
-    term for term in _SIGNAL_TERMS
-    if len(re.findall(r"[A-Za-z0-9]+", term)) > 1 or term.casefold() not in _GENERIC_SINGLE_TERM_CUES
-}
-_SIGNAL_TERM_PATTERN = re.compile(
-    r"(?<![a-z0-9])(?:" + "|".join(
-        re.escape(term) for term in sorted(_SIGNAL_TERMS, key=len, reverse=True)
-    ) + r")(?![a-z0-9])",
-    re.IGNORECASE,
-)
-_SIGNAL_ABBREVIATION_PATTERN = re.compile(
-    r"\b(?:ai|ml|llm|slm|rag|mlops|nlp|nlu|xai|tts|ocr|mcp|crm|saas|paas)\b",
-    re.IGNORECASE,
-)
-_SIGNAL_INTENT_PATTERN = re.compile(
-    r"\b(?:signals?|intent|topics?|trends?|buying interest|purchase intent|market interest|"
-    r"interested in|interest in|researching|research intent|tracking demand|demand for|"
-    r"adoption signals?)\b",
-    re.IGNORECASE,
-)
 _client: LLMClient | None = None
-
-
-def query_mentions_signal_catalog(query: str) -> bool:
-    """Return whether a query mentions a configured category, topic, or value."""
-    return bool(_SIGNAL_TERM_PATTERN.search(query or "") or _SIGNAL_ABBREVIATION_PATTERN.search(query or ""))
-
-
-def query_requests_signal_filter(query: str) -> bool:
-    """Require explicit intent/signal context to disambiguate from industry searches."""
-    return bool(_SIGNAL_INTENT_PATTERN.search(query or ""))
 
 
 def _get_client() -> LLMClient:

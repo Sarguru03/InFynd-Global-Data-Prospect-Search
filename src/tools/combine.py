@@ -1,16 +1,14 @@
 import copy
 import json
 import logging
-import re
 from typing import Any, Dict, List
 
 logger = logging.getLogger(__name__)
 
-SUPPRESSED_FILTER_COLUMNS = {"HighLevelSicCode", "UKSIC07Code_2"}
-
 # Default filter structures for all potential columns (Ensures consistent output for conversational agent)
 COLUMN_DEFAULTS = {
     "contactability": {"inclusion": [], "operator": "AND", "reasoning": []},
+    "Products_&_services": {"value": None},
     "inclusion_exclusion_default": {"inclusion": [], "exclusion": [], "reasoning": []}
 }
 
@@ -19,27 +17,21 @@ ALL_FILTER_COLUMNS = [
     "hq_country", "hq_state", "hq_city",
     "contact_country", "contact_state", "contact_city",
     "company_employee_range", "company_revenue_range",
-    "domain_name", "company_primary_phone", "company_primary_email",
+    "company_name", "website_url", "company_type", "company_primary_phone", "company_primary_email",
+    "Products_&_services",
     "contact_full_name", "contact_job_title", "contact_job_function", "contact_job_level",
     "contactability",
-    "company_sector", "company_industry", "industry_keyword", "company_sub_industry", "company_sic_label",
+    "company_sector", "company_industry", "industry_keyword",
     "intent_category", "intent_topic",
 ]
 
 JOB_FILTER_COLUMNS = ("contact_job_title", "contact_job_function", "contact_job_level")
-SUBSECTOR_KEY_MAPPING = {
+INDUSTRY_FILTER_MAPPING = {
     "company_sector": "company_sector",
-    "sectors": "company_sector",
     "company_industry": "company_industry",
-    "industries": "company_industry",
     "industry_keyword": "industry_keyword",
-    "company_sub_industry": "company_sub_industry",
-    "company_sub_sector": "company_sub_industry",
-    "sub_industry": "company_sub_industry",
-    "UKSIC07Code": "company_sic_label"
 }
 MERGE_LIST_KEYS = ("inclusion", "exclusion", "reasoning")
-SIC_CODE_PREFIX_PATTERN = re.compile(r"^\s*\d{2,5}\s*[-–:]\s*")
 
 
 def _process_matches(res: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -60,74 +52,36 @@ def _process_matches(res: Dict[str, Any]) -> List[Dict[str, Any]]:
                     "reasoning": raw[col_key].get("reasoning", [])
                 })
     
-    # Fallback: if no raw response, use legacy matches/excluded format
-    if not items:
-        matches = res.get("matches", [])
-        excluded = res.get("excluded", [])
-        titles = []
-        for m in matches:
-            if m.get("title"): 
-                titles.append(m.get("title"))
-            if m.get("aliases"): 
-                titles.extend(m.get("aliases"))
-        if titles or excluded:
-            items.append({
-                "column_name": "contact_job_title",
-                "inclusion": list(set(titles)),
-                "exclusion": list(set(excluded)),
-                "reasoning": []  # Job title matcher reasoning is currently handled via raw output if available
-            })
-    
     return items
 
 
-def _extract_subsector_filters(sub_item: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """Extract filters from subsector items."""
+def _extract_industry_filters(industry_result: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Extract normalized industry filters from the industry classifier result."""
     items = []
-    
-    for old_key, target_col in SUBSECTOR_KEY_MAPPING.items():
-        if old_key in SUPPRESSED_FILTER_COLUMNS:
+    for source_key, target_col in INDUSTRY_FILTER_MAPPING.items():
+        col_data = industry_result.get(source_key)
+        if not isinstance(col_data, dict):
             continue
-        if old_key in sub_item:
-            col_data = sub_item[old_key]
-            if isinstance(col_data, dict):
-                inc = col_data.get("include", [])
-                exc = col_data.get("exclude", [])
-                reasoning = col_data.get("reasoning", [])
-                if target_col == "company_sic_label":
-                    inc = _strip_sic_codes_from_values(inc)
-                    exc = _strip_sic_codes_from_values(exc)
-                if inc or exc or reasoning:
-                    items.append({
-                        "column_name": target_col,
-                        "inclusion": inc,
-                        "exclusion": exc,
-                        "reasoning": reasoning
-                    })
+        inclusion = col_data.get("include", [])
+        exclusion = col_data.get("exclude", [])
+        if inclusion or exclusion:
+            items.append({
+                "column_name": target_col,
+                "inclusion": inclusion,
+                "exclusion": exclusion,
+                "reasoning": [],
+            })
     return items
 
 
-def _strip_sic_codes_from_values(values: Any) -> Any:
-    """Keep SIC descriptions only, removing leading numeric code prefixes."""
-    if not isinstance(values, list):
-        return values
-
-    cleaned_values = []
-    for value in values:
-        if isinstance(value, str):
-            cleaned_values.append(SIC_CODE_PREFIX_PATTERN.sub("", value).strip())
-        else:
-            cleaned_values.append(value)
-    return cleaned_values
-
-
-def _process_subsector_result(res: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """Handle Subsector wrapper output."""
-    sub_res_list = res.get("result", [])
+def _process_industry_result(result: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Handle the industry tool's result wrapper."""
+    industry_results = result.get("result", [])
     items = []
-    if isinstance(sub_res_list, list):
-        for sub_item in sub_res_list:
-            items.extend(_extract_subsector_filters(sub_item))
+    if isinstance(industry_results, list):
+        for industry_result in industry_results:
+            if isinstance(industry_result, dict):
+                items.extend(_extract_industry_filters(industry_result))
     return items
 
 
@@ -146,7 +100,7 @@ def _process_single_result(res: Any) -> List[Dict[str, Any]]:
         elif "matches" in res:
             return _process_matches(res)
         elif "result" in res:
-            return _process_subsector_result(res)
+            return _process_industry_result(res)
             
     return []
 
@@ -225,9 +179,9 @@ def global_combine_results_tool(tool_results: List[Any]) -> Dict[str, Any]:
         if col in combined_map:
             final_items.append(combined_map[col])
             
-    # Add any columns that might not be in ALL_FILTER_COLUMNS but were returned by tools
+    # Add any additional active columns returned by tools.
     for col, item in combined_map.items():
-        if col not in ALL_FILTER_COLUMNS and col not in SUPPRESSED_FILTER_COLUMNS:
+        if col not in ALL_FILTER_COLUMNS:
             final_items.append(item)
 
     result = {"combined_filters": final_items}

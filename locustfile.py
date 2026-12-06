@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import itertools
 import json
 import os
 import threading
@@ -19,16 +20,17 @@ ACTIVE_FILTER_COLUMNS = {
     "hq_country", "hq_state", "hq_city",
     "contact_country", "contact_state", "contact_city",
     "company_employee_range", "company_revenue_range",
-    "domain_name", "company_primary_phone", "company_primary_email",
+    "company_name", "website_url", "company_type", "company_primary_phone", "company_primary_email",
     "contact_full_name", "contact_job_title", "contact_job_function", "contact_job_level",
     "contactability", "company_sector", "company_industry", "industry_keyword",
-    "company_sub_industry", "company_sic_label",
-    "intent_category", "intent_topic",
+    "intent_category", "intent_topic", "Products_&_services",
 }
+_UNSET = object()
 
 _sample_lock = threading.Lock()
 _sample_names: set[str] = set()
 _sample_outputs: list[dict[str, Any]] = []
+_user_sequence = itertools.count()
 
 
 def _record_sample(
@@ -91,6 +93,7 @@ class InFyndApiUser(HttpUser):
 
     def on_start(self):
         self.user_key = uuid.uuid4().hex[:12]
+        self.user_index = next(_user_sequence)
 
     def _check_global_chat(
         self,
@@ -103,13 +106,17 @@ class InFyndApiUser(HttpUser):
         check_job_title_classification: bool = False,
         expected_inclusions: dict[str, set[str]] | None = None,
         expected_empty_columns: set[str] | None = None,
+        expected_products_services: Any = _UNSET,
+        assert_no_active_filters: bool = False,
+        conv_id: str | None = None,
+        request_name: str | None = None,
     ):
         endpoint = "/global/global_chat"
         request_body = {
             "user_input": user_input,
-            "conv_id": f"locust-{self.user_key}-{scenario}",
+            "conv_id": conv_id or f"locust-{self.user_key}-{scenario}",
         }
-        with self.client.post(endpoint, json=request_body, catch_response=True, name=endpoint) as response:
+        with self.client.post(endpoint, json=request_body, catch_response=True, name=request_name or endpoint) as response:
             body = _response_json(response)
             _record_sample(scenario, endpoint, request_body, response.status_code, body)
 
@@ -118,6 +125,18 @@ class InFyndApiUser(HttpUser):
                 return
             if not isinstance(body, dict) or not isinstance(body.get("filter_response"), list):
                 response.failure("Response is missing the filter_response list")
+                return
+
+            conversation = body.get("conversation_response")
+            if not isinstance(conversation, list) or not conversation or not isinstance(conversation[0], dict):
+                response.failure(f"Response is missing a conversation_response object: {body}")
+                return
+            conversation_item = conversation[0]
+            if not isinstance(conversation_item.get("content1"), str) or not isinstance(conversation_item.get("followUpQuestion"), str):
+                response.failure(f"Conversation output is missing its string fields: {conversation_item}")
+                return
+            if "platform" in conversation_item:
+                response.failure("conversation_response must not include platform")
                 return
 
             filters = {item.get("column_name"): item for item in body["filter_response"] if isinstance(item, dict)}
@@ -143,6 +162,25 @@ class InFyndApiUser(HttpUser):
                 if item.get("inclusion") or item.get("exclusion"):
                     response.failure(f"Expected {column} to be empty; got {item}")
                     return
+
+            if expected_products_services is not _UNSET:
+                actual_category = filters.get("Products_&_services", {}).get("value")
+                if actual_category != expected_products_services:
+                    response.failure(
+                        "Unexpected Products_&_services value: "
+                        f"expected {expected_products_services!r}, got {actual_category!r}"
+                    )
+                    return
+
+            if assert_no_active_filters:
+                for column, item in filters.items():
+                    if column == "Products_&_services":
+                        if item.get("value") is not None:
+                            response.failure(f"Expected Products_&_services to be null; got {item}")
+                            return
+                    elif item.get("inclusion") or item.get("exclusion"):
+                        response.failure(f"Expected no active filters for an unrelated/greeting input; got {column}: {item}")
+                        return
 
             for column in forbidden_nonempty_columns or set():
                 item = filters.get(column, {})
@@ -183,7 +221,7 @@ class InFyndApiUser(HttpUser):
             "Find Cedar Vale Analytics, a private limited company, at cedarvale.example, with company email "
             "office@cedarvale.example, primary phone +1-202-555-0147, and a contact named Alice Example.",
             required_columns={
-                "domain_name", "company_type", "company_primary_email", "company_primary_phone", "contact_full_name",
+                "company_name", "website_url", "company_type", "company_primary_email", "company_primary_phone", "contact_full_name",
             },
             expected_contactability=set(),
             forbidden_nonempty_columns={"company_sector", "company_industry", "industry_keyword"},
@@ -264,6 +302,72 @@ class InFyndApiUser(HttpUser):
             required_columns={"company_industry"},
             expected_inclusions={"company_industry": {"Artificial Intelligence"}},
             expected_empty_columns={"intent_category", "intent_topic"},
+        )
+
+    def product_business_model(self):
+        self._check_global_chat(
+            "products-services-product-only",
+            "Find product-based companies.",
+            expected_products_services="Product",
+            expected_contactability=set(),
+        )
+
+    def services_business_model(self):
+        self._check_global_chat(
+            "products-services-services-only",
+            "Find service-based companies.",
+            expected_products_services="Services",
+            expected_contactability=set(),
+        )
+
+    def solutions_business_model(self):
+        self._check_global_chat(
+            "products-services-solutions-only",
+            "Find solutions-based companies.",
+            expected_products_services="Solutions",
+            expected_contactability=set(),
+        )
+
+    def professional_services_is_not_business_model(self):
+        self._check_global_chat(
+            "professional-services-category-null",
+            "Find professional services companies.",
+            expected_products_services=None,
+            expected_contactability=set(),
+        )
+
+    def greeting_has_no_filters(self):
+        self._check_global_chat(
+            "global-chat-greeting-no-tools",
+            "Hi",
+            expected_contactability=set(),
+            assert_no_active_filters=True,
+        )
+
+    def unrelated_request_has_no_filters(self):
+        self._check_global_chat(
+            "global-chat-unrelated-no-tools",
+            "Explain photosynthesis.",
+            expected_contactability=set(),
+            assert_no_active_filters=True,
+        )
+
+    def chat_session_persists_and_refines_filters(self):
+        conv_id = f"locust-{self.user_key}-chat-session-persistence"
+        self._check_global_chat(
+            "global-chat-session-persistence-first-turn",
+            "Find food and beverage companies in London, England, United Kingdom.",
+            required_columns={"company_sector", "company_industry", "office_city"},
+            expected_contactability=set(),
+            conv_id=conv_id,
+        )
+        self._check_global_chat(
+            "global-chat-session-persistence-follow-up",
+            "Only include businesses in Manchester, England, United Kingdom.",
+            required_columns={"company_sector", "company_industry", "office_city"},
+            expected_inclusions={"office_city": {"Manchester"}},
+            expected_contactability=set(),
+            conv_id=conv_id,
         )
 
     def contactability_company_email_only(self):
@@ -408,6 +512,65 @@ class InFyndApiUser(HttpUser):
             else:
                 response.success()
 
+    def _compare_location_pair(self, scenario: str, user_input: str, expected_values: dict[str, str], reverse_order: bool):
+        """Send the same location query through the direct route and global chat."""
+        conv_id = f"locust-{self.user_key}-location-compare-{scenario}"
+
+        def direct_request():
+            endpoint = "/global/location_filter"
+            request_body = {"user_input": user_input}
+            request_name = "location_compare: direct"
+            with self.client.post(endpoint, json=request_body, catch_response=True, name=request_name) as response:
+                body = _response_json(response)
+                _record_sample(f"{scenario}-direct", endpoint, request_body, response.status_code, body)
+                filters = {item.get("column_name"): item for item in body if isinstance(item, dict)} if isinstance(body, list) else {}
+                wrong = {
+                    column: filters.get(column, {}).get("inclusion", [])
+                    for column, value in expected_values.items()
+                    if value not in filters.get(column, {}).get("inclusion", [])
+                }
+                if response.status_code != 200 or wrong:
+                    response.failure(f"Direct location response did not match {expected_values}: {body}")
+                else:
+                    response.success()
+
+        def chat_request():
+            self._check_global_chat(
+                f"{scenario}-chat",
+                user_input,
+                required_columns=set(expected_values),
+                expected_inclusions={column: {value} for column, value in expected_values.items()},
+                expected_contactability=set(),
+                conv_id=conv_id,
+                request_name="location_compare: global_chat",
+            )
+
+        # Alternate request order across users/cases to reduce order bias.
+        if reverse_order:
+            chat_request()
+            direct_request()
+        else:
+            direct_request()
+            chat_request()
+
+    def location_comparison_suite(self):
+        cases = (
+            ("country", "Find companies with offices in United Kingdom.", {"office_country": "United Kingdom"}),
+            ("state", "Find companies with offices in England.", {
+                "office_country": "United Kingdom", "office_state": "England",
+            }),
+            ("city", "Find offices in Bristol, England, United Kingdom.", {
+                "office_country": "United Kingdom", "office_state": "England", "office_city": "Bristol",
+            }),
+        )
+        for index, (scenario, user_input, expected_values) in enumerate(cases):
+            self._compare_location_pair(
+                scenario,
+                user_input,
+                expected_values,
+                reverse_order=(self.user_index + index) % 2 == 1,
+            )
+
     def _check_jobtitle_suggestion(self, scenario: str, user_input: str, expected_mode: str):
         endpoint = "/global/jobtitle_suggestion"
         request_body = {"user_input": user_input}
@@ -461,7 +624,11 @@ class InFyndApiUser(HttpUser):
         )
 
     def industry_filter_technology(self):
-        self._check_industry_filter("industry-technology", "software development companies", {"company_sector", "company_industry"})
+        self._check_industry_filter(
+            "industry-technology",
+            "software development companies",
+            {"company_sector", "company_industry", "industry_keyword"},
+        )
 
     def location_filter_country(self):
         self._check_location_filter("location-country-only", "companies in United Kingdom", {"office_country": "United Kingdom"})
@@ -478,20 +645,20 @@ class InFyndApiUser(HttpUser):
         self._check_jobtitle_suggestion("jobtitle-senior-data-engineer", "senior data engineer", "classified")
 
     def jobtitle_suggestion_fallback(self):
-        self._check_jobtitle_suggestion("jobtitle-chief-rainmaker-fallback", "chief rainmaker", "fallback")
+        self._check_jobtitle_suggestion("jobtitle-widget-wrangler-fallback", "widget wrangler", "fallback")
 
     def jobtitle_suggestion_function(self):
         self._check_jobtitle_suggestion("jobtitle-finance-director", "finance director", "classified")
 
     @task
     def full_api_scenario_suite(self):
-        """Run every scenario once per virtual user, then remain idle for reporting."""
+        """Run the selected endpoint/chat scenario suite once per virtual user."""
         if getattr(self, "_scenario_suite_complete", False):
             self.wait()
             return
 
         self._scenario_suite_complete = True
-        scenarios = (
+        chat_scenarios = (
             self.company_and_contact_details,
             self.company_size_and_revenue,
             self.office_location_and_type,
@@ -502,12 +669,21 @@ class InFyndApiUser(HttpUser):
             self.food_and_beverage_activity,
             self.unmatched_business_activity,
             self.artificial_intelligence_industry_not_signal,
+            self.product_business_model,
+            self.services_business_model,
+            self.solutions_business_model,
+            self.professional_services_is_not_business_model,
             self.contactability_company_email_only,
             self.contactability_contact_phone_only,
             self.contactability_two_explicit_values,
             self.signal_category_only,
             self.signal_topic_match,
             self.signal_value_match,
+            self.greeting_has_no_filters,
+            self.unrelated_request_has_no_filters,
+            self.chat_session_persists_and_refines_filters,
+        )
+        stateless_api_scenarios = (
             self.signals_endpoint_category,
             self.signals_endpoint_topic,
             self.signals_endpoint_value,
@@ -523,6 +699,22 @@ class InFyndApiUser(HttpUser):
             lambda: self.transcribe_endpoint("transcribe-short-silence", 0.1),
             lambda: self.transcribe_endpoint("transcribe-longer-silence", 0.3),
         )
+        mode = os.getenv("LOCUST_MODE", "all").strip().casefold()
+        if mode == "chat":
+            scenarios = (chat_scenarios[self.user_index % len(chat_scenarios)],)
+        elif mode == "stateless":
+            scenarios = stateless_api_scenarios
+        elif mode == "jobtitle":
+            scenarios = (
+                self.jobtitle_suggestion_classified,
+                self.jobtitle_suggestion_fallback,
+                self.jobtitle_suggestion_function,
+            )
+        elif mode == "location_compare":
+            scenarios = (self.location_comparison_suite,)
+        else:
+            scenarios = chat_scenarios + stateless_api_scenarios
+
         for run_scenario in scenarios:
             run_scenario()
-        print(f"[locust] Completed all {len(scenarios)} API scenarios for virtual user {self.user_key}.")
+        print(f"[locust] Completed {mode} suite ({len(scenarios)} scenarios) for virtual user {self.user_key}.")

@@ -103,7 +103,19 @@
             "reasoning": []
           },
           {
-            "column_name": "domain_name",
+            "column_name": "company_name",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "website_url",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "company_type",
             "inclusion": [],
             "exclusion": [],
             "reasoning": []
@@ -119,6 +131,10 @@
             "inclusion": [],
             "exclusion": [],
             "reasoning": []
+          },
+          {
+            "column_name": "Products_&_services",
+            "value": null
           },
           {
             "column_name": "contact_full_name",
@@ -173,18 +189,6 @@
           },
           {
             "column_name": "industry_keyword",
-            "inclusion": [],
-            "exclusion": [],
-            "reasoning": []
-          },
-          {
-            "column_name": "company_sub_industry",
-            "inclusion": [],
-            "exclusion": [],
-            "reasoning": []
-          },
-          {
-            "column_name": "company_sic_label",
             "inclusion": [],
             "exclusion": [],
             "reasoning": []

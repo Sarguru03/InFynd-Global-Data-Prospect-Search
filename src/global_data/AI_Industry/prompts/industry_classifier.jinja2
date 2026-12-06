@@ -15,7 +15,7 @@ Rules:
 - If a company business activity or sub-industry term cannot be classified as a listed sector or industry, return only that specific activity phrase as type "keyword". Set source_text to the exact original words naming the activity. Never use the full request, a sentence, or unrelated filter wording as a keyword.
 - Preserve include and exclude intent separately for each term. Apply exclusion only to the term governed by words such as exclude, except, without, or not.
 - Ignore generic phrases such as "companies", "businesses", "firms", "in the industry", and "related to" when they do not name a filter value.
-- Do not return company size, revenue, location, contact, signal, job title, sub-industry, or SIC filters.
+- Do not return company size, revenue, location, contact, signal, or job title filters.
 - If the query names a company business activity but none of the categories fit, return that activity phrase as a keyword. Return [] when the query contains only location, company size, revenue, contact, or other non-industry filters. For example, "Find businesses with a branch office in Bristol, postcode BS1 4ST" returns [].
 - Do not treat a plausible association as a catalog match. For example, "Find companies in specialized widget fabrication" must return the keyword "specialized widget fabrication" if no catalog label clearly names or represents that activity; do not guess the broad "Manufacturing" sector merely because fabrication often involves manufacturing.
 - When the user explicitly names a catalog category, use that category. For example, "Find manufacturing companies" may return the canonical sector "Manufacturing" with source_text "manufacturing".

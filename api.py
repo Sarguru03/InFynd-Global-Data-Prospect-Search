@@ -21,13 +21,7 @@ if current_dir not in sys.path:
 
 from src import (
     MongoHandler,
-    RedisHandler,
-    classify_industry_query,
-    classify_intent_signals,
-    extract_location_filters,
-    generate_conversation_response,
     orchestrator,
-    suggest_job_titles,
     transcribe_local,
 )
 
@@ -59,7 +53,6 @@ load_dotenv()
 
 # Initialize Services
 mongo_handler = MongoHandler()
-redis_handler = RedisHandler()
 
 class ChatRequest(BaseModel):
     user_input: str
@@ -164,7 +157,7 @@ async def chat_endpoint(request: ChatRequest):
             user_input=request.user_input
         )
         history_str = _get_last_turn_history_str(history)
-        conv_response = await generate_conversation_response(
+        conv_response = await orchestrator.create_conversation_response(
             history=history_str,
             current_input=request.user_input,
             filter_results=finalized_filters
@@ -206,18 +199,11 @@ async def global_industry_filter(request: IndustryRequest):
         raise HTTPException(status_code=400, detail="user_input is required")
 
     try:
-        cache_key = redis_handler.generate_tool_key(
-            "industry_classifier_sector_catalog_v4", {"user_input": request.user_input}
-        )
-
-        cached_response = await redis_handler.get_cache(cache_key)
-        if cached_response:
-            return cached_response
-
-        result = await classify_industry_query(request.user_input)
-        if any(result.get(field, {}).get("include") or result.get(field, {}).get("exclude") for field in result):
-            await redis_handler.set_cache(cache_key, result, ttl=1209600)
-        return result
+        result = await orchestrator.execute_tool("global_classify_industry", request.user_input)
+        if isinstance(result, dict) and result.get("error"):
+            raise RuntimeError(result["error"])
+        industry_results = result.get("result", []) if isinstance(result, dict) else []
+        return industry_results[0] if industry_results else {}
 
     except Exception as e:
         logger.error(f"Error in industry filter endpoint: {e}", exc_info=True)
@@ -229,16 +215,10 @@ async def global_jobtitle_suggestion(request: SuggestionRequest):
     if not request.user_input.strip():
         raise HTTPException(status_code=400, detail="user_input is required")
     try:
-        cache_key = redis_handler.generate_tool_key(
-            "jobtitle_suggestion_v2", {"user_input": request.user_input}
-        )
-        cached_response = await redis_handler.get_cache(cache_key)
-        if cached_response is not None:
-            return cached_response
-        result = await suggest_job_titles(request.user_input)
-        if any(result.get(field, {}).get("include") or result.get(field, {}).get("exclude") for field in result):
-            await redis_handler.set_cache(cache_key, result, ttl=1209600)
-        return result
+        result = await orchestrator.execute_tool("global_match_job_title", request.user_input)
+        if isinstance(result, dict) and result.get("error"):
+            raise RuntimeError(result["error"])
+        return result.get("raw", {}) if isinstance(result, dict) else {}
     except Exception as e:
         logger.error(f"Error in job-title suggestion endpoint: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=str(e))
@@ -250,16 +230,9 @@ async def global_location_filter(request: LocationRequest):
         raise HTTPException(status_code=400, detail="user_input is required")
 
     try:
-        cache_key = redis_handler.generate_tool_key(
-            "location_filter_api_hierarchy_v3", {"user_input": request.user_input}
-        )
-        cached_response = await redis_handler.get_cache(cache_key)
-        if cached_response is not None:
-            return cached_response
-
-        result = await extract_location_filters(request.user_input)
-        if result:
-            await redis_handler.set_cache(cache_key, result, ttl=1209600)
+        result = await orchestrator.execute_tool("global_extract_location", request.user_input)
+        if isinstance(result, dict) and result.get("error"):
+            raise RuntimeError(result["error"])
         return result
     except Exception as e:
         logger.error(f"Error in location filter endpoint: {e}", exc_info=True)
@@ -272,17 +245,17 @@ async def global_signals_filter(request: SignalsRequest):
         raise HTTPException(status_code=400, detail="user_input is required")
 
     try:
-        cache_key = redis_handler.generate_tool_key(
-            "intent_signals_cleaned_catalog_v1", {"user_input": request.user_input}
-        )
-        cached_response = await redis_handler.get_cache(cache_key)
-        if cached_response is not None:
-            return cached_response
-
-        result = await classify_intent_signals(request.user_input)
-        if any(value.get("include") or value.get("exclude") for value in result.values()):
-            await redis_handler.set_cache(cache_key, result, ttl=1209600)
-        return result
+        result = await orchestrator.execute_tool("global_extract_signals", request.user_input)
+        if isinstance(result, dict) and result.get("error"):
+            raise RuntimeError(result["error"])
+        return {
+            item["column_name"]: {
+                "include": item.get("inclusion", []),
+                "exclude": item.get("exclusion", []),
+            }
+            for item in result or []
+            if isinstance(item, dict) and item.get("column_name")
+        }
     except Exception as e:
         logger.error(f"Error in signals filter endpoint: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=str(e))

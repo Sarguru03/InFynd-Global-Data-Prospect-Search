@@ -70,7 +70,11 @@ mcp_server_global/
     │   │   ├── location_classifier.py      # Location hierarchy extraction
     │   │   ├── Config/                     # Country/state/city reference JSON
     │   │   └── prompts/                    # Location extraction prompt
-    │   └── AI_Jobtitle/                    # Job-title suggestion interface and level/function data
+    │   ├── AI_Jobtitle/                    # Job-title suggestion interface and level/function data
+    │   ├── AI_Signals/                     # Intent category/topic catalog and classifier
+    │   └── prompts/                        # Conversation and company identifier prompts
+    │       ├── conversation_prompt.jinja2
+    │       └── identifier.jinja2
     ├── tools/                      # Individual extraction tools
     │   ├── chat.py                 # Conversation response generator
     │   ├── combine.py              # Result aggregator
@@ -81,12 +85,11 @@ mcp_server_global/
     │   ├── job_title.py            # Job title matching wrapper
     │   ├── location.py             # Location extraction wrapper
     │   ├── marketing_touchpoint.py # Company/contact contactability extraction
-    │   └── subsector.py            # Compatibility wrapper for older tool plans
+    │   ├── products_services.py    # Explicit Product/Services/Solutions business model
+    │   └── signals.py              # Intent category/topic extraction tool
     ├── prompts/                    # Jinja2 prompt templates for LLM tools
-    │   ├── company_info.jinja2
     │   ├── company_size_rev.jinja2
     │   ├── contact.jinja2
-    │   ├── conversation.jinja2
     │   ├── marketing_touchpoint.jinja2
     ├── utils/
     │   ├── llm.py                  # Async OpenAI client with Langfuse
@@ -212,7 +215,19 @@ Main conversational endpoint. Accepts a natural-language query, runs the orchest
       "reasoning": []
     },
     {
-      "column_name": "domain_name",
+      "column_name": "company_name",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
+      "column_name": "website_url",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
+      "column_name": "company_type",
       "inclusion": [],
       "exclusion": [],
       "reasoning": []
@@ -228,6 +243,10 @@ Main conversational endpoint. Accepts a natural-language query, runs the orchest
       "inclusion": [],
       "exclusion": [],
       "reasoning": []
+    },
+    {
+      "column_name": "Products_&_services",
+      "value": null
     },
     {
       "column_name": "contact_full_name",
@@ -278,18 +297,6 @@ Main conversational endpoint. Accepts a natural-language query, runs the orchest
       "reasoning": []
     },
     {
-      "column_name": "company_sub_industry",
-      "inclusion": [],
-      "exclusion": [],
-      "reasoning": []
-    },
-    {
-      "column_name": "company_sic_label",
-      "inclusion": [],
-      "exclusion": [],
-      "reasoning": []
-    },
-    {
       "column_name": "intent_category",
       "inclusion": [],
       "exclusion": [],
@@ -305,7 +312,7 @@ Main conversational endpoint. Accepts a natural-language query, runs the orchest
 }
 ```
 
-`filter_response` includes all 28 active filter columns. Unrequested filters contain their default empty values; `contactability` uses the special structure shown above. Intent signals are returned in `intent_category` and `intent_topic`: a direct category request populates only `intent_category`, while a matched topic/value populates both fields.
+`filter_response` includes all 29 active filter columns. Company name and website are separate filters: `company_name` contains the company name, and `website_url` contains its website or domain. Other company detail filters are `company_type` (legal structure), `company_primary_phone`, and `company_primary_email`. `Products_&_services` is `Product`, `Services`, or `Solutions` only when the user explicitly asks for one of those business-model types; otherwise its `value` is `null`. In particular, "professional services companies" alone does not select `Services`. Other unrequested filters contain their default empty values; `contactability` uses the special structure shown above. Intent signals are returned in `intent_category` and `intent_topic`: a direct category request populates only `intent_category`, while a matched topic/value populates both fields.
 
 ---
 
@@ -559,7 +566,7 @@ The central intelligence layer. It uses an LLM to analyze user queries and gener
 
 ### Extraction Tools (`src/tools/`)
 
-Seven specialized tools that each handle a specific filter domain:
+Nine specialized tools that each handle a specific filter domain:
 
 | Tool                                  | Domain                                                    |
 |---------------------------------------|-----------------------------------------------------------|
@@ -568,8 +575,10 @@ Seven specialized tools that each handle a specific filter domain:
 | `global_extract_company_size_rev`     | Employee count & revenue ranges                           |
 | `global_extract_location`             | Country/state/city hierarchy and location scope           |
 | `global_extract_company_info`         | Company name, type, website, phone, email                 |
+| `global_extract_products_services`    | Explicit Product / Services / Solutions business model    |
 | `global_extract_marketing_touchpoint` | Company/contact contactability values                    |
 | `global_extract_contact_info`         | Contact name, job title details                           |
+| `global_extract_signals`               | Explicit intent category/topic filters                    |
 
 ### AI Modules (`src/global_data/`)
 

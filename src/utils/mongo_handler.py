@@ -19,33 +19,41 @@ class MongoHandler:
         "financialstabilityscore",
         "intent_category",
         "intent_topic",
+        "products_&_services",
     }
+    # Normalize fields already stored in older conversation documents.
     KEY_MIGRATION = {
-        "sub_industry": "company_sub_industry",
-        "company_sub_sector": "company_sub_industry",
         "industries": "company_industry",
         "sectors": "company_sector",
         "job_title": "contact_job_title",
-        "company_name": "domain_name",
-        "website_domain": "domain_name",
+        "CompanyName": "company_name",
+        "websiteURL": "website_url",
+        "website_domain": "website_url",
         "primary_phone": "company_primary_phone",
         "primary_email": "company_primary_email",
-        "UKSIC07Code": "company_sic_label"
     }
     LOCATION_SCOPE_COLUMNS = {
         "office_country", "office_state", "office_city", "office_postcode",
         "hq_country", "hq_state", "hq_city",
         "contact_country", "contact_state", "contact_city",
     }
-    SUPPRESSED_FILTER_COLUMNS = {
+    # Drop retired fields if they are found in previously stored conversations.
+    RETIRED_PERSISTED_COLUMNS = {
         "HighLevelSicCode",
         "UKSIC07Code_2",
         "marketable",
         "noOfContacts",
         "hiring_is_senior",
         "intent_score_range",
+        "company_sub_industry",
+        "company_sub_sector",
+        "sub_industry",
+        "company_sic_label",
+        "UKSIC07Code",
+        # This legacy field combined company names and domains, so its values
+        # cannot be safely assigned to either of the current separate fields.
+        "domain_name",
     }
-    SIC_CODE_PREFIX_PATTERN = re.compile(r"^\s*\d{2,5}\s*[-–:]\s*")
     LOCATION_REPLACEMENT_TERMS = (
         "only",
         "just",
@@ -144,13 +152,12 @@ class MongoHandler:
         normalized_existing = []
         for item in existing:
             col = item.get("column_name")
-            if col in self.SUPPRESSED_FILTER_COLUMNS:
+            if col in self.RETIRED_PERSISTED_COLUMNS:
                 continue
             if col in self.KEY_MIGRATION:
                 new_col = self.KEY_MIGRATION[col]
                 item["column_name"] = new_col
                 col = new_col
-            self._normalize_filter_item_values(item)
             normalized_existing.append(item)
 
         # 2. Build map and lookup for merging
@@ -159,15 +166,13 @@ class MongoHandler:
         
         for item in new_items:
             col = item.get("column_name")
-            if col in self.SUPPRESSED_FILTER_COLUMNS:
+            if col in self.RETIRED_PERSISTED_COLUMNS:
                 continue
             # Migrate key in incoming item as well
             if col in self.KEY_MIGRATION:
                 new_col = self.KEY_MIGRATION[col]
                 item["column_name"] = new_col
                 col = new_col
-            self._normalize_filter_item_values(item)
-                
             if col:
                 normalized_col = str(col).lower()
                 target_col = col_lookup.get(normalized_col, col)
@@ -274,19 +279,3 @@ class MongoHandler:
                 return True
         reasoning = item.get("reasoning")
         return isinstance(reasoning, list) and bool(reasoning)
-
-    def _normalize_filter_item_values(self, item: Dict[str, Any]) -> None:
-        """Normalize filter values that need storage/display cleanup."""
-        if item.get("column_name") != "company_sic_label":
-            return
-
-        for key in ("inclusion", "exclusion"):
-            values = item.get(key)
-            if not isinstance(values, list):
-                continue
-            item[key] = [
-                self.SIC_CODE_PREFIX_PATTERN.sub("", value).strip()
-                if isinstance(value, str)
-                else value
-                for value in values
-            ]

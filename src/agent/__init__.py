@@ -1,5 +1,5 @@
-"""Public interface for agent orchestration."""
+"""Public orchestrator interface and tool registry re-export."""
 
-from .orchestrator import orchestrator
+from .orchestrator import TOOL_MAP, orchestrator
 
-__all__ = ["orchestrator"]
+__all__ = ["TOOL_MAP", "orchestrator"]

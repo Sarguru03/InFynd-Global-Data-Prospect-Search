@@ -3,11 +3,7 @@
 import logging
 from typing import Any
 
-from src.global_data.AI_Signals.signals_classifier import (
-    classify_intent_signals,
-    query_mentions_signal_catalog,
-    query_requests_signal_filter,
-)
+from src.global_data.AI_Signals.signals_classifier import classify_intent_signals
 
 logger = logging.getLogger(__name__)
 

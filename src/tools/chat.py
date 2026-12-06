@@ -9,7 +9,7 @@ from src.utils.llm import LLMClient
 
 logger = logging.getLogger(__name__)
 
-PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "prompts"
+PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "global_data" / "prompts"
 
 
 def _gcr_build_safe_template(template: str) -> str:
@@ -94,7 +94,7 @@ async def generate_conversation_response(
 
     try:
         if not conversation_prompt_template:
-            async with aiofiles.open(PROMPTS_DIR / "conversation.jinja2", "r", encoding="utf-8") as f:
+            async with aiofiles.open(PROMPTS_DIR / "conversation_prompt.jinja2", "r", encoding="utf-8") as f:
                 conversation_prompt_template = await f.read()
 
         safe_tpl = _gcr_build_safe_template(conversation_prompt_template)
@@ -129,7 +129,7 @@ async def generate_conversation_response(
         # Fallback when response is not valid JSON
         fallback = [{
             "followUpQuestion": "Is there anything else?", 
-            "content1": str(response_text)
+            "content1": str(response_text),
         }]
         return fallback
              
@@ -140,5 +140,5 @@ async def generate_conversation_response(
         logger.error(f"Conversation response generation failed: {e}")
         return [{
             "followUpQuestion": "Error generating response", 
-            "content1": "I encountered an error."
+            "content1": "I encountered an error.",
         }]
