@@ -7,6 +7,7 @@ import logging
 import re
 import unicodedata
 from collections import defaultdict
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -53,11 +54,20 @@ _COUNTRY_LOOKUP.update(
 )
 _STATE_RECORDS: Dict[str, List[Dict[str, str]]] = defaultdict(list)
 _CITY_RECORDS: Dict[str, List[Dict[str, str]]] = defaultdict(list)
+_LOCATION_NAMES: Dict[str, set[str]] = {"state": set(), "city": set()}
 for _record in LOCATION_RECORDS:
     if _record.get("state"):
         _STATE_RECORDS[_normalize(_record["state"])].append(_record)
+        _LOCATION_NAMES["state"].add(_normalize(_record["state"]))
     if _record.get("city"):
         _CITY_RECORDS[_normalize(_record["city"])].append(_record)
+        _LOCATION_NAMES["city"].add(_normalize(_record["city"]))
+_NAME_TRIGRAMS: Dict[str, Dict[str, set[str]]] = {"state": defaultdict(set), "city": defaultdict(set)}
+for _kind, _names in _LOCATION_NAMES.items():
+    for _name in _names:
+        _padded_name = f"  {_name}  "
+        for _offset in range(len(_padded_name) - 2):
+            _NAME_TRIGRAMS[_kind][_padded_name[_offset:_offset + 3]].add(_name)
 _client: Optional[LLMClient] = None
 
 FIELD_BY_SCOPE = {
@@ -98,9 +108,115 @@ def _get_client() -> LLMClient:
     return _client
 
 
-def _render_system_prompt() -> str:
+def _render_system_prompt(candidates: Optional[List[Dict[str, str]]] = None) -> str:
     template = Template(PROMPT_PATH.read_text(encoding="utf-8"))
-    return template.render(countries=json.dumps(COUNTRIES, ensure_ascii=False))
+    return template.render(location_candidates=json.dumps(candidates or [], ensure_ascii=False))
+
+
+def _location_candidates(query: str, limit: int = 40) -> List[Dict[str, str]]:
+    """Find a small set of catalog-backed names mentioned or misspelled in the query."""
+    normalized_query = _normalize(query)
+    words = normalized_query.split()
+    spans = {
+        " ".join(words[start:start + width])
+        for start in range(len(words))
+        for width in range(1, min(5, len(words) - start + 1))
+        if len(" ".join(words[start:start + width])) >= 4
+    }
+    candidates: Dict[tuple[str, str], Dict[str, str]] = {}
+
+    def add(kind: str, name: str) -> None:
+        rows = _STATE_RECORDS.get(name, []) if kind == "state" else _CITY_RECORDS.get(name, [])
+        for row in rows:
+            item = {"type": kind, "value": row[kind], "country": row["country"], "state": row["state"]}
+            candidates[(kind, json.dumps(item, sort_keys=True))] = item
+
+    for canonical in COUNTRIES:
+        name = _normalize(canonical)
+        if re.search(rf"(?<![a-z0-9]){re.escape(name)}(?![a-z0-9])", normalized_query):
+            candidates[("country", name)] = {"type": "country", "value": canonical, "country": canonical, "state": ""}
+    for alias, canonical in COUNTRY_ALIASES.items():
+        name = _normalize(alias)
+        if re.search(rf"(?<![a-z0-9]){re.escape(name)}(?![a-z0-9])", normalized_query) and canonical in COUNTRIES:
+            candidates[("country", _normalize(canonical))] = {"type": "country", "value": canonical, "country": canonical, "state": ""}
+
+    for kind in ("state", "city"):
+        names = _LOCATION_NAMES[kind]
+        for span in spans:
+            if span in names:
+                add(kind, span)
+                continue
+            if len(span) < 5:
+                continue
+            padded = f"  {span}  "
+            matching_names: set[str] = set()
+            for offset in range(len(padded) - 2):
+                matching_names.update(_NAME_TRIGRAMS[kind].get(padded[offset:offset + 3], ()))
+            close = [
+                (SequenceMatcher(None, span, name).ratio(), name)
+                for name in matching_names
+                if abs(len(span) - len(name)) <= 2 and SequenceMatcher(None, span, name).ratio() >= 0.72
+            ]
+            for _, name in sorted(close, reverse=True)[:5]:
+                add(kind, name)
+
+    # Put city matches before broad state-name matches so common state names do
+    # not crowd the actual requested city out of the compact prompt.
+    priority = {"country": 0, "city": 1, "state": 2}
+    ordered = sorted(candidates.values(), key=lambda item: priority.get(item["type"], 3))
+    # Candidates are only hints for the model; exact data validation still runs later.
+    return ordered[:limit]
+
+
+def _keep_catalog_candidates(payload: Any, candidates: List[Dict[str, str]]) -> List[Dict[str, Any]]:
+    """Discard model-produced countries, states, or cities that were not retrieved from the catalog."""
+    allowed: Dict[tuple[str, str], List[Dict[str, str]]] = defaultdict(list)
+    for candidate in candidates:
+        allowed[(candidate["type"], _normalize(candidate["value"]))].append(candidate)
+    retained = []
+    for item in _normalise_items(payload):
+        if not isinstance(item, dict):
+            continue
+        kind = str(item.get("type", "")).strip().lower()
+        if kind in {"postcode", "location_type"}:
+            retained.append(item)
+            continue
+        matches = allowed.get((kind, _normalize(str(item.get("value", "")))), [])
+        if not matches:
+            continue
+        country = str(item.get("country_context", "")).strip()
+        state = str(item.get("state_context", "")).strip()
+        if country:
+            matches = [candidate for candidate in matches if _normalize(country) == _normalize(candidate["country"])]
+        if state:
+            matches = [candidate for candidate in matches if _normalize(state) == _normalize(candidate["state"])]
+        if not matches:
+            continue
+        # Preserve ambiguity if the prompt did not give enough context to choose
+        # among same-named places; _build_filters will then report it.
+        candidate = matches[0] if len(matches) == 1 else None
+        # Canonicalize hierarchy from the selected catalog record, never from model inference.
+        item["value"] = matches[0]["value"]
+        if candidate and kind in {"city", "state"}:
+            item["country_context"] = candidate["country"]
+            item["state_context"] = candidate["state"] if kind == "city" else ""
+        retained.append(item)
+    return retained
+
+
+def _merge_fallback_items(
+    extracted: List[Dict[str, Any]], fallback: List[Dict[str, str]]
+) -> List[Dict[str, Any]]:
+    """Use deterministic matches to fill gaps without adding a second scope for the same place."""
+    extracted_locations = {
+        (str(item.get("type", "")).strip().lower(), _normalize(str(item.get("value", ""))))
+        for item in extracted
+        if isinstance(item, dict)
+    }
+    return extracted + [
+        item for item in fallback
+        if (item.get("type", "").strip().lower(), _normalize(item.get("value", ""))) not in extracted_locations
+    ]
 
 
 def _source_is_in_query(query: str, source_text: str) -> bool:
@@ -247,7 +363,15 @@ def _build_filters(query: str, payload: Any) -> List[Dict[str, Any]]:
             _add_value(filters, FIELD_BY_SCOPE[scope]["state"], fmt, value=parent_state)
             _add_value(filters, column, fmt, value=city)
         elif city_locations:
-            _add_value(filters, column, fmt, reason=f"'{source_text}' occurs in more than one state or country; specify the state or country to disambiguate it")
+            # A shared city name can refer to several catalog locations. Return
+            # every matching parent in the inclusion lists instead of asking
+            # the user to disambiguate or selecting one arbitrarily.
+            for parent_country in sorted({location[0] for location in city_locations}):
+                _add_value(filters, FIELD_BY_SCOPE[scope]["country"], fmt, value=parent_country)
+            for parent_state in sorted({location[1] for location in city_locations}):
+                _add_value(filters, FIELD_BY_SCOPE[scope]["state"], fmt, value=parent_state)
+            for matched_city in sorted({location[2] for location in city_locations}):
+                _add_value(filters, column, fmt, value=matched_city)
         else:
             _add_value(filters, column, fmt, reason=f"'{source_text}' is not present in the supported location reference data")
 
@@ -258,7 +382,7 @@ def _fallback_location_items(query: str) -> List[Dict[str, str]]:
     """Resolve unambiguous reference-data locations if the model returns none."""
     normalized_query = _normalize(query)
     scope = "hq" if re.search(r"\b(headquartered|headquarters|hq)\b", normalized_query) else (
-        "contact" if re.search(r"\b(contact|contacts|people|person|persons)\b", normalized_query) else "office"
+        "contact" if re.search(r"\b(contact|contacts|contat|contats|people|person|persons)\b", normalized_query) else "office"
     )
     fmt = "exclude" if re.search(r"\b(exclude|except|without|remove|not)\b", normalized_query) else "include"
     items: List[Dict[str, str]] = []
@@ -310,6 +434,14 @@ def _fallback_location_items(query: str) -> List[Dict[str, str]]:
                 items.append({"type": "city", "value": city, "source_text": city,
                               "country_context": country, "state_context": state,
                               "scope": scope, "format": fmt})
+            elif locations:
+                # The city name is still usable as a city-only filter. Leave
+                # parents empty when the catalog contains multiple places with
+                # that name instead of reporting an ambiguity as an error.
+                city = sorted(locations)[0][2]
+                items.append({"type": "city", "value": city, "source_text": city,
+                              "country_context": "", "state_context": "",
+                              "scope": scope, "format": fmt})
 
     if postcode_match:
         items.append({"type": "postcode", "value": postcode_match.group(1), "source_text": postcode_match.group(1),
@@ -327,15 +459,16 @@ async def extract_location_filters(query: str) -> List[Dict[str, Any]]:
     if not query:
         return []
 
+    candidates = _location_candidates(query)
     try:
         payload = await _get_client().complete_json(
             prompt=query,
-            system_prompt=_render_system_prompt(),
+            system_prompt=_render_system_prompt(candidates),
             observation_name="extract_location",
         )
-        extracted = _normalise_items(payload)
+        extracted = _keep_catalog_candidates(payload, candidates)
         deterministic = _fallback_location_items(query)
-        return _build_filters(query, extracted + deterministic)
+        return _build_filters(query, _merge_fallback_items(extracted, deterministic))
     except Exception:
         logger.exception("Location extraction failed")
         return _build_filters(query, _fallback_location_items(query))

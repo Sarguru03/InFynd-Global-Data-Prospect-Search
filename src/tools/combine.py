@@ -17,7 +17,7 @@ ALL_FILTER_COLUMNS = [
     "hq_country", "hq_state", "hq_city",
     "contact_country", "contact_state", "contact_city",
     "company_employee_range", "company_revenue_range",
-    "company_name", "website_url", "company_type", "company_primary_phone", "company_primary_email",
+    "company_name", "website_url", "company_type", "company_sic_code", "company_primary_phone", "company_primary_email",
     "Products_&_services",
     "contact_full_name", "contact_job_title", "contact_job_function", "contact_job_level",
     "contactability",

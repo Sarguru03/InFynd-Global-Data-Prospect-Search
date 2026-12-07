@@ -106,6 +106,8 @@ mcp_server_global/
 The server exposes the following endpoints (default base path: `/global`):
 Request/response examples covering the endpoints and classifier scenarios are also available in [api_sample_outputs.json](api_sample_outputs.json). Those samples use deterministic test doubles for model-backed services.
 
+The examples below assume the API is running at `http://127.0.0.1:5006`. Change the URL if your server uses a different host or port.
+
 ### 1. `POST /global/global_chat`
 
 Main conversational endpoint. Accepts a natural-language query, runs the orchestrator to extract structured filters, and returns both a conversational response and the accumulated filter state.
@@ -123,6 +125,16 @@ Main conversational endpoint. Accepts a natural-language query, runs the orchest
 |-------------|--------|----------|------------------------------------------|
 | `user_input` | string | Yes      | Natural-language user query              |
 | `conv_id`    | string | Yes      | Unique conversation/session identifier   |
+
+**cURL:**
+
+```bash
+curl -X POST 'http://127.0.0.1:5006/global/global_chat' \
+  -H 'Content-Type: application/json' \
+  -d '{"user_input":"Find food and beverage companies in London, England, United Kingdom.","conv_id":"readme-demo-session"}'
+```
+
+Use a unique `conv_id` for each new conversation. Reuse it to continue that conversation.
 
 **Response:**
 
@@ -326,6 +338,14 @@ Classifies company activity using `AI_Industry/config/sector 1.json`, which cont
 {"user_input": "companies in food & beverages"}
 ```
 
+**cURL:**
+
+```bash
+curl -X POST 'http://127.0.0.1:5006/global/industry_filter' \
+  -H 'Content-Type: application/json' \
+  -d '{"user_input":"companies in food & beverages"}'
+```
+
 **Response:**
 
 ```json
@@ -351,6 +371,14 @@ Extracts location filters and validates countries, states, and cities against `A
 {"user_input": "companies in Seattle"}
 ```
 
+**cURL:**
+
+```bash
+curl -X POST 'http://127.0.0.1:5006/global/location_filter' \
+  -H 'Content-Type: application/json' \
+  -d '{"user_input":"companies in Seattle"}'
+```
+
 **Response:**
 
 ```json
@@ -371,6 +399,14 @@ Suggests contact job titles and maps seniority and function to the supplied job-
 
 ```json
 {"user_input": "senior data engineers, excluding managers"}
+```
+
+**cURL:**
+
+```bash
+curl -X POST 'http://127.0.0.1:5006/global/jobtitle_suggestion' \
+  -H 'Content-Type: application/json' \
+  -d '{"user_input":"senior data engineers, excluding managers"}'
 ```
 
 **Response:**
@@ -397,6 +433,14 @@ Extracts intent categories and topics from `AI_Signals/config/dropdown_signals_c
 {"user_input": "Show companies researching retrieval augmented generation"}
 ```
 
+**cURL:**
+
+```bash
+curl -X POST 'http://127.0.0.1:5006/global/signals_filter' \
+  -H 'Content-Type: application/json' \
+  -d '{"user_input":"Show companies researching retrieval augmented generation"}'
+```
+
 **Response:**
 
 ```json
@@ -416,6 +460,13 @@ Transcribes an uploaded audio file to text using Google Web Speech API.
 
 ```
 Content-Type: multipart/form-data
+```
+
+**cURL:** Replace `/path/to/audio.wav` with the path to an audio file on your machine. `curl` sets the multipart content type automatically.
+
+```bash
+curl -X POST 'http://127.0.0.1:5006/global/transcribe' \
+  -F 'audio=@/path/to/audio.wav;type=audio/wav'
 ```
 
 **Response:**

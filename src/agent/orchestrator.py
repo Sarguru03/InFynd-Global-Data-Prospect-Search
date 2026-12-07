@@ -9,17 +9,20 @@ from dotenv import load_dotenv
 from jinja2 import Template
 
 from src.utils.llm import LLMClient
-from src.tools.industry import global_classify_industry_tool
-from src.tools.job_title import global_match_job_title_tool
-from src.tools.company_size_rev import global_extract_company_size_rev_tool
-from src.tools.location import global_extract_location_tool
-from src.tools.company_info import global_extract_company_info_tool
-from src.tools.products_services import global_extract_products_services_tool
-from src.tools.marketing_touchpoint import global_extract_marketing_touchpoint_tool
-from src.tools.signals import global_extract_signals_tool
-from src.tools.contact import global_extract_contact_info_tool
-from src.tools.combine import global_combine_results_tool
-from src.tools.chat import generate_conversation_response
+from src.tools import (
+    generate_conversation_response,
+    global_classify_industry_tool,
+    global_combine_results_tool,
+    global_extract_company_info_tool,
+    global_extract_company_size_rev_tool,
+    global_extract_contact_info_tool,
+    global_extract_location_tool,
+    global_extract_marketing_touchpoint_tool,
+    global_extract_products_services_tool,
+    global_extract_signals_tool,
+    global_extract_sic_code_tool,
+    global_match_job_title_tool,
+)
 from src.utils.redis_handler import RedisHandler
 
 load_dotenv()
@@ -38,7 +41,7 @@ def log_json(data):
 client = LLMClient(observation_name="orchestrator_plan")
 
 MODEL_NAME = os.getenv("LLMMODEL", "gpt-4.1-mini")
-REQUEST_CACHE_VERSION = "industry_location_hierarchy_contactability_signals_products_services_v8"
+REQUEST_CACHE_VERSION = "sic_code_orchestrator_v13"
 
 # Initialize Services
 redis_handler = RedisHandler()
@@ -53,6 +56,7 @@ TOOL_MAP = {
     "global_extract_marketing_touchpoint": global_extract_marketing_touchpoint_tool,
     "global_extract_signals": global_extract_signals_tool,
     "global_extract_contact_info": global_extract_contact_info_tool,
+    "global_extract_sic_code": global_extract_sic_code_tool,
 }
 
 TOOL_ARG_KEYS = ("user_input", "query")
@@ -150,15 +154,23 @@ class Orchestrator:
 
         cache_args = dict(tool_args)
         if tool_name == "global_classify_industry":
-            cache_args["_cache_version"] = "industry_classifier_sector_catalog_v4"
+            cache_args["_cache_version"] = "industry_classifier_prompt_v5"
         elif tool_name == "global_extract_marketing_touchpoint":
-            cache_args["_cache_version"] = "contactability_v3"
+            cache_args["_cache_version"] = "contactability_prompt_v4"
         elif tool_name == "global_extract_signals":
-            cache_args["_cache_version"] = "intent_signals_cleaned_catalog_v1"
+            cache_args["_cache_version"] = "intent_signals_prompt_v2"
         elif tool_name == "global_extract_location":
-            cache_args["_cache_version"] = "location_hierarchy_v3"
+            cache_args["_cache_version"] = "location_hierarchy_prompt_v6"
         elif tool_name == "global_match_job_title":
-            cache_args["_cache_version"] = "jobtitle_suggester_v2"
+            cache_args["_cache_version"] = "jobtitle_suggester_prompt_v3"
+        elif tool_name == "global_extract_company_size_rev":
+            cache_args["_cache_version"] = "company_size_revenue_prompt_v1"
+        elif tool_name == "global_extract_company_info":
+            cache_args["_cache_version"] = "company_info_prompt_v1"
+        elif tool_name == "global_extract_contact_info":
+            cache_args["_cache_version"] = "contact_name_prompt_v1"
+        elif tool_name == "global_extract_sic_code":
+            cache_args["_cache_version"] = "sic_code_catalog_v2"
 
         tool_key = redis_handler.generate_tool_key(tool_name, cache_args)
         cached_res = await redis_handler.get_cache(tool_key)

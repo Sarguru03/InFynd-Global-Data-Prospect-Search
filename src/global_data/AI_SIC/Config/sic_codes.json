@@ -1,0 +1,2512 @@
+{
+  "sic_codes": [
+    {
+      "sic_code": 1110,
+      "sic_text": "Growing of cereals (except rice), leguminous crops and oil seeds"
+    },
+    {
+      "sic_code": 1130,
+      "sic_text": "Growing of vegetables and melons, roots and tubers"
+    },
+    {
+      "sic_code": 1190,
+      "sic_text": "Growing of other non-perennial crops"
+    },
+    {
+      "sic_code": 1210,
+      "sic_text": "Growing of grapes"
+    },
+    {
+      "sic_code": 1240,
+      "sic_text": "Growing of pome fruits and stone fruits"
+    },
+    {
+      "sic_code": 1260,
+      "sic_text": "Growing of oleaginous fruits"
+    },
+    {
+      "sic_code": 1280,
+      "sic_text": "Growing of spices, aromatic, drug and pharmaceutical crops"
+    },
+    {
+      "sic_code": 1290,
+      "sic_text": "Growing of other perennial crops"
+    },
+    {
+      "sic_code": 1300,
+      "sic_text": "Plant propagation"
+    },
+    {
+      "sic_code": 1410,
+      "sic_text": "Raising of dairy cattle"
+    },
+    {
+      "sic_code": 1420,
+      "sic_text": "Raising of other cattle and buffaloes"
+    },
+    {
+      "sic_code": 1430,
+      "sic_text": "Raising of horses and other equines"
+    },
+    {
+      "sic_code": 1450,
+      "sic_text": "Raising of sheep and goats"
+    },
+    {
+      "sic_code": 1470,
+      "sic_text": "Raising of poultry"
+    },
+    {
+      "sic_code": 1490,
+      "sic_text": "Raising of other animals"
+    },
+    {
+      "sic_code": 1500,
+      "sic_text": "Mixed farming"
+    },
+    {
+      "sic_code": 1610,
+      "sic_text": "Support activities for crop production"
+    },
+    {
+      "sic_code": 1621,
+      "sic_text": "Farm animal boarding and care"
+    },
+    {
+      "sic_code": 1629,
+      "sic_text": "Support activities for animal production (other than farm animal boarding and care) not elsewhere classified"
+    },
+    {
+      "sic_code": 1700,
+      "sic_text": "Hunting, trapping and related service activities"
+    },
+    {
+      "sic_code": 2100,
+      "sic_text": "Silviculture and other forestry activities"
+    },
+    {
+      "sic_code": 2200,
+      "sic_text": "Logging"
+    },
+    {
+      "sic_code": 2400,
+      "sic_text": "Support services to forestry"
+    },
+    {
+      "sic_code": 3110,
+      "sic_text": "Marine fishing"
+    },
+    {
+      "sic_code": 3210,
+      "sic_text": "Marine aquaculture"
+    },
+    {
+      "sic_code": 3220,
+      "sic_text": "Freshwater aquaculture"
+    },
+    {
+      "sic_code": 5102,
+      "sic_text": "Open cast coal working"
+    },
+    {
+      "sic_code": 6100,
+      "sic_text": "Extraction of crude petroleum"
+    },
+    {
+      "sic_code": 6200,
+      "sic_text": "Extraction of natural gas"
+    },
+    {
+      "sic_code": 7290,
+      "sic_text": "Mining of other non-ferrous metal ores"
+    },
+    {
+      "sic_code": 8110,
+      "sic_text": "Quarrying of ornamental and building stone, limestone, gypsum, chalk and slate"
+    },
+    {
+      "sic_code": 8120,
+      "sic_text": "Operation of gravel and sand pits; mining of clays and kaolin"
+    },
+    {
+      "sic_code": 8990,
+      "sic_text": "Other mining and quarrying not elsewhere classified"
+    },
+    {
+      "sic_code": 9100,
+      "sic_text": "Support activities for petroleum and natural gas mining"
+    },
+    {
+      "sic_code": 10110,
+      "sic_text": "Processing and preserving of meat"
+    },
+    {
+      "sic_code": 10130,
+      "sic_text": "Production of meat and poultry meat products"
+    },
+    {
+      "sic_code": 10200,
+      "sic_text": "Processing and preserving of fish, crustaceans and molluscs"
+    },
+    {
+      "sic_code": 10390,
+      "sic_text": "Other processing and preserving of fruit and vegetables"
+    },
+    {
+      "sic_code": 10410,
+      "sic_text": "Manufacture of oils and fats"
+    },
+    {
+      "sic_code": 10511,
+      "sic_text": "Liquid milk and cream production"
+    },
+    {
+      "sic_code": 10512,
+      "sic_text": "Butter and cheese production"
+    },
+    {
+      "sic_code": 10519,
+      "sic_text": "Manufacture of other milk products"
+    },
+    {
+      "sic_code": 10520,
+      "sic_text": "Manufacture of ice cream"
+    },
+    {
+      "sic_code": 10611,
+      "sic_text": "Grain milling"
+    },
+    {
+      "sic_code": 10710,
+      "sic_text": "Manufacture of bread; manufacture of fresh pastry goods and cakes"
+    },
+    {
+      "sic_code": 10720,
+      "sic_text": "Manufacture of rusks and biscuits; manufacture of preserved pastry goods and cakes"
+    },
+    {
+      "sic_code": 10810,
+      "sic_text": "Manufacture of sugar"
+    },
+    {
+      "sic_code": 10821,
+      "sic_text": "Manufacture of cocoa and chocolate confectionery"
+    },
+    {
+      "sic_code": 10822,
+      "sic_text": "Manufacture of sugar confectionery"
+    },
+    {
+      "sic_code": 10831,
+      "sic_text": "Tea processing"
+    },
+    {
+      "sic_code": 10832,
+      "sic_text": "Production of coffee and coffee substitutes"
+    },
+    {
+      "sic_code": 10840,
+      "sic_text": "Manufacture of condiments and seasonings"
+    },
+    {
+      "sic_code": 10850,
+      "sic_text": "Manufacture of prepared meals and dishes"
+    },
+    {
+      "sic_code": 10860,
+      "sic_text": "Manufacture of homogenised food preparations and dietetic food"
+    },
+    {
+      "sic_code": 10890,
+      "sic_text": "Manufacture of other food products not elsewhere classified"
+    },
+    {
+      "sic_code": 10910,
+      "sic_text": "Manufacture of prepared feeds for farm animals"
+    },
+    {
+      "sic_code": 10920,
+      "sic_text": "Manufacture of prepared pet foods"
+    },
+    {
+      "sic_code": 11010,
+      "sic_text": "Distilling, rectifying and blending of spirits"
+    },
+    {
+      "sic_code": 11020,
+      "sic_text": "Manufacture of wine from grape"
+    },
+    {
+      "sic_code": 11030,
+      "sic_text": "Manufacture of cider and other fruit wines"
+    },
+    {
+      "sic_code": 11050,
+      "sic_text": "Manufacture of beer"
+    },
+    {
+      "sic_code": 11070,
+      "sic_text": "Manufacture of soft drinks; production of mineral waters and other bottled waters"
+    },
+    {
+      "sic_code": 12000,
+      "sic_text": "Manufacture of tobacco products"
+    },
+    {
+      "sic_code": 13100,
+      "sic_text": "Preparation and spinning of textile fibres"
+    },
+    {
+      "sic_code": 13300,
+      "sic_text": "Finishing of textiles"
+    },
+    {
+      "sic_code": 13910,
+      "sic_text": "Manufacture of knitted and crocheted fabrics"
+    },
+    {
+      "sic_code": 13921,
+      "sic_text": "Manufacture of soft furnishings"
+    },
+    {
+      "sic_code": 13922,
+      "sic_text": "Manufacture of canvas goods, sacks, etc."
+    },
+    {
+      "sic_code": 13923,
+      "sic_text": "Manufacture of household textiles"
+    },
+    {
+      "sic_code": 13939,
+      "sic_text": "Manufacture of other carpets and rugs"
+    },
+    {
+      "sic_code": 13940,
+      "sic_text": "Manufacture of cordage, rope, twine and netting"
+    },
+    {
+      "sic_code": 13950,
+      "sic_text": "Manufacture of nonwovens and articles made from nonwovens, except apparel"
+    },
+    {
+      "sic_code": 13960,
+      "sic_text": "Manufacture of other technical and industrial textiles"
+    },
+    {
+      "sic_code": 13990,
+      "sic_text": "Manufacture of other textiles not elsewhere classified"
+    },
+    {
+      "sic_code": 14110,
+      "sic_text": "Manufacture of leather clothes"
+    },
+    {
+      "sic_code": 14120,
+      "sic_text": "Manufacture of workwear"
+    },
+    {
+      "sic_code": 14131,
+      "sic_text": "Manufacture of other men's outerwear"
+    },
+    {
+      "sic_code": 14132,
+      "sic_text": "Manufacture of other women's outerwear"
+    },
+    {
+      "sic_code": 14142,
+      "sic_text": "Manufacture of women's underwear"
+    },
+    {
+      "sic_code": 14190,
+      "sic_text": "Manufacture of other wearing apparel and accessories not elsewhere classified"
+    },
+    {
+      "sic_code": 14200,
+      "sic_text": "Manufacture of articles of fur"
+    },
+    {
+      "sic_code": 14390,
+      "sic_text": "Manufacture of other knitted and crocheted apparel"
+    },
+    {
+      "sic_code": 15120,
+      "sic_text": "Manufacture of luggage, handbags and the like, saddlery and harness"
+    },
+    {
+      "sic_code": 15200,
+      "sic_text": "Manufacture of footwear"
+    },
+    {
+      "sic_code": 16100,
+      "sic_text": "Sawmilling and planing of wood"
+    },
+    {
+      "sic_code": 16210,
+      "sic_text": "Manufacture of veneer sheets and wood-based panels"
+    },
+    {
+      "sic_code": 16220,
+      "sic_text": "Manufacture of assembled parquet floors"
+    },
+    {
+      "sic_code": 16230,
+      "sic_text": "Manufacture of other builders' carpentry and joinery"
+    },
+    {
+      "sic_code": 16240,
+      "sic_text": "Manufacture of wooden containers"
+    },
+    {
+      "sic_code": 16290,
+      "sic_text": "Manufacture of other products of wood; manufacture of articles of cork, straw and plaiting materials"
+    },
+    {
+      "sic_code": 17120,
+      "sic_text": "Manufacture of paper and paperboard"
+    },
+    {
+      "sic_code": 17219,
+      "sic_text": "Manufacture of other paper and paperboard containers"
+    },
+    {
+      "sic_code": 17220,
+      "sic_text": "Manufacture of household and sanitary goods and of toilet requisites"
+    },
+    {
+      "sic_code": 17230,
+      "sic_text": "Manufacture of paper stationery"
+    },
+    {
+      "sic_code": 18121,
+      "sic_text": "Manufacture of printed labels"
+    },
+    {
+      "sic_code": 18129,
+      "sic_text": "Printing not elsewhere classified"
+    },
+    {
+      "sic_code": 18130,
+      "sic_text": "Pre-press and pre-media services"
+    },
+    {
+      "sic_code": 18140,
+      "sic_text": "Binding and related services"
+    },
+    {
+      "sic_code": 18201,
+      "sic_text": "Reproduction of sound recording"
+    },
+    {
+      "sic_code": 18202,
+      "sic_text": "Reproduction of video recording"
+    },
+    {
+      "sic_code": 18203,
+      "sic_text": "Reproduction of computer media"
+    },
+    {
+      "sic_code": 19209,
+      "sic_text": "Other treatment of petroleum products (excluding petrochemicals manufacture)"
+    },
+    {
+      "sic_code": 20110,
+      "sic_text": "Manufacture of industrial gases"
+    },
+    {
+      "sic_code": 20120,
+      "sic_text": "Manufacture of dyes and pigments"
+    },
+    {
+      "sic_code": 20130,
+      "sic_text": "Manufacture of other inorganic basic chemicals"
+    },
+    {
+      "sic_code": 20150,
+      "sic_text": "Manufacture of fertilizers and nitrogen compounds"
+    },
+    {
+      "sic_code": 20301,
+      "sic_text": "Manufacture of paints, varnishes and similar coatings, mastics and sealants"
+    },
+    {
+      "sic_code": 20411,
+      "sic_text": "Manufacture of soap and detergents"
+    },
+    {
+      "sic_code": 20412,
+      "sic_text": "Manufacture of cleaning and polishing preparations"
+    },
+    {
+      "sic_code": 20420,
+      "sic_text": "Manufacture of perfumes and toilet preparations"
+    },
+    {
+      "sic_code": 20510,
+      "sic_text": "Manufacture of explosives"
+    },
+    {
+      "sic_code": 20520,
+      "sic_text": "Manufacture of glues"
+    },
+    {
+      "sic_code": 20530,
+      "sic_text": "Manufacture of essential oils"
+    },
+    {
+      "sic_code": 20590,
+      "sic_text": "Manufacture of other chemical products not elsewhere classified"
+    },
+    {
+      "sic_code": 21100,
+      "sic_text": "Manufacture of basic pharmaceutical products"
+    },
+    {
+      "sic_code": 21200,
+      "sic_text": "Manufacture of pharmaceutical preparations"
+    },
+    {
+      "sic_code": 22110,
+      "sic_text": "Manufacture of rubber tyres and tubes; retreading and rebuilding of rubber tyres"
+    },
+    {
+      "sic_code": 22190,
+      "sic_text": "Manufacture of other rubber products"
+    },
+    {
+      "sic_code": 22210,
+      "sic_text": "Manufacture of plastic plates, sheets, tubes and profiles"
+    },
+    {
+      "sic_code": 22220,
+      "sic_text": "Manufacture of plastic packing goods"
+    },
+    {
+      "sic_code": 22230,
+      "sic_text": "Manufacture of builders ware of plastic"
+    },
+    {
+      "sic_code": 22290,
+      "sic_text": "Manufacture of other plastic products"
+    },
+    {
+      "sic_code": 23120,
+      "sic_text": "Shaping and processing of flat glass"
+    },
+    {
+      "sic_code": 23130,
+      "sic_text": "Manufacture of hollow glass"
+    },
+    {
+      "sic_code": 23140,
+      "sic_text": "Manufacture of glass fibres"
+    },
+    {
+      "sic_code": 23190,
+      "sic_text": "Manufacture and processing of other glass, including technical glassware"
+    },
+    {
+      "sic_code": 23200,
+      "sic_text": "Manufacture of refractory products"
+    },
+    {
+      "sic_code": 23310,
+      "sic_text": "Manufacture of ceramic tiles and flags"
+    },
+    {
+      "sic_code": 23320,
+      "sic_text": "Manufacture of bricks, tiles and construction products, in baked clay"
+    },
+    {
+      "sic_code": 23410,
+      "sic_text": "Manufacture of ceramic household and ornamental articles"
+    },
+    {
+      "sic_code": 23420,
+      "sic_text": "Manufacture of ceramic sanitary fixtures"
+    },
+    {
+      "sic_code": 23430,
+      "sic_text": "Manufacture of ceramic insulators and insulating fittings"
+    },
+    {
+      "sic_code": 23490,
+      "sic_text": "Manufacture of other ceramic products not elsewhere classified"
+    },
+    {
+      "sic_code": 23510,
+      "sic_text": "Manufacture of cement"
+    },
+    {
+      "sic_code": 23520,
+      "sic_text": "Manufacture of lime and plaster"
+    },
+    {
+      "sic_code": 23610,
+      "sic_text": "Manufacture of concrete products for construction purposes"
+    },
+    {
+      "sic_code": 23620,
+      "sic_text": "Manufacture of plaster products for construction purposes"
+    },
+    {
+      "sic_code": 23630,
+      "sic_text": "Manufacture of ready-mixed concrete"
+    },
+    {
+      "sic_code": 23640,
+      "sic_text": "Manufacture of mortars"
+    },
+    {
+      "sic_code": 23690,
+      "sic_text": "Manufacture of other articles of concrete, plaster and cement"
+    },
+    {
+      "sic_code": 23700,
+      "sic_text": "Cutting, shaping and finishing of stone"
+    },
+    {
+      "sic_code": 23910,
+      "sic_text": "Production of abrasive products"
+    },
+    {
+      "sic_code": 23990,
+      "sic_text": "Manufacture of other non-metallic mineral products not elsewhere classified"
+    },
+    {
+      "sic_code": 24100,
+      "sic_text": "Manufacture of basic iron and steel and of ferro-alloys"
+    },
+    {
+      "sic_code": 24200,
+      "sic_text": "Manufacture of tubes, pipes, hollow profiles and related fittings, of steel"
+    },
+    {
+      "sic_code": 24440,
+      "sic_text": "Copper production"
+    },
+    {
+      "sic_code": 24450,
+      "sic_text": "Other non-ferrous metal production"
+    },
+    {
+      "sic_code": 24460,
+      "sic_text": "Processing of nuclear fuel"
+    },
+    {
+      "sic_code": 24510,
+      "sic_text": "Casting of iron"
+    },
+    {
+      "sic_code": 25110,
+      "sic_text": "Manufacture of metal structures and parts of structures"
+    },
+    {
+      "sic_code": 25120,
+      "sic_text": "Manufacture of doors and windows of metal"
+    },
+    {
+      "sic_code": 25210,
+      "sic_text": "Manufacture of central heating radiators and boilers"
+    },
+    {
+      "sic_code": 25290,
+      "sic_text": "Manufacture of other tanks, reservoirs and containers of metal"
+    },
+    {
+      "sic_code": 25500,
+      "sic_text": "Forging, pressing, stamping and roll-forming of metal; powder metallurgy"
+    },
+    {
+      "sic_code": 25610,
+      "sic_text": "Treatment and coating of metals"
+    },
+    {
+      "sic_code": 25620,
+      "sic_text": "Machining"
+    },
+    {
+      "sic_code": 25710,
+      "sic_text": "Manufacture of cutlery"
+    },
+    {
+      "sic_code": 25720,
+      "sic_text": "Manufacture of locks and hinges"
+    },
+    {
+      "sic_code": 25730,
+      "sic_text": "Manufacture of tools"
+    },
+    {
+      "sic_code": 25910,
+      "sic_text": "Manufacture of steel drums and similar containers"
+    },
+    {
+      "sic_code": 25920,
+      "sic_text": "Manufacture of light metal packaging"
+    },
+    {
+      "sic_code": 25930,
+      "sic_text": "Manufacture of wire products, chain and springs"
+    },
+    {
+      "sic_code": 25940,
+      "sic_text": "Manufacture of fasteners and screw machine products"
+    },
+    {
+      "sic_code": 25990,
+      "sic_text": "Manufacture of other fabricated metal products not elsewhere classified"
+    },
+    {
+      "sic_code": 26110,
+      "sic_text": "Manufacture of electronic components"
+    },
+    {
+      "sic_code": 26120,
+      "sic_text": "Manufacture of loaded electronic boards"
+    },
+    {
+      "sic_code": 26200,
+      "sic_text": "Manufacture of computers and peripheral equipment"
+    },
+    {
+      "sic_code": 26301,
+      "sic_text": "Manufacture of telegraph and telephone apparatus and equipment"
+    },
+    {
+      "sic_code": 26309,
+      "sic_text": "Manufacture of communication equipment other than telegraph, and telephone apparatus and equipment"
+    },
+    {
+      "sic_code": 26400,
+      "sic_text": "Manufacture of consumer electronics"
+    },
+    {
+      "sic_code": 26511,
+      "sic_text": "Manufacture of electronic measuring, testing etc. equipment, not for industrial process control"
+    },
+    {
+      "sic_code": 26512,
+      "sic_text": "Manufacture of electronic industrial process control equipment"
+    },
+    {
+      "sic_code": 26520,
+      "sic_text": "Manufacture of watches and clocks"
+    },
+    {
+      "sic_code": 26600,
+      "sic_text": "Manufacture of irradiation, electromedical and electrotherapeutic equipment"
+    },
+    {
+      "sic_code": 26701,
+      "sic_text": "Manufacture of optical precision instruments"
+    },
+    {
+      "sic_code": 26702,
+      "sic_text": "Manufacture of photographic and cinematographic equipment"
+    },
+    {
+      "sic_code": 27110,
+      "sic_text": "Manufacture of electric motors, generators and transformers"
+    },
+    {
+      "sic_code": 27120,
+      "sic_text": "Manufacture of electricity distribution and control apparatus"
+    },
+    {
+      "sic_code": 27200,
+      "sic_text": "Manufacture of batteries and accumulators"
+    },
+    {
+      "sic_code": 27310,
+      "sic_text": "Manufacture of fibre optic cables"
+    },
+    {
+      "sic_code": 27320,
+      "sic_text": "Manufacture of other electronic and electric wires and cables"
+    },
+    {
+      "sic_code": 27330,
+      "sic_text": "Manufacture of wiring devices"
+    },
+    {
+      "sic_code": 27400,
+      "sic_text": "Manufacture of electric lighting equipment"
+    },
+    {
+      "sic_code": 27510,
+      "sic_text": "Manufacture of electric domestic appliances"
+    },
+    {
+      "sic_code": 27520,
+      "sic_text": "Manufacture of non-electric domestic appliances"
+    },
+    {
+      "sic_code": 27900,
+      "sic_text": "Manufacture of other electrical equipment"
+    },
+    {
+      "sic_code": 28110,
+      "sic_text": "Manufacture of engines and turbines, except aircraft, vehicle and cycle engines"
+    },
+    {
+      "sic_code": 28120,
+      "sic_text": "Manufacture of fluid power equipment"
+    },
+    {
+      "sic_code": 28131,
+      "sic_text": "Manufacture of pumps"
+    },
+    {
+      "sic_code": 28132,
+      "sic_text": "Manufacture of compressors"
+    },
+    {
+      "sic_code": 28140,
+      "sic_text": "Manufacture of taps and valves"
+    },
+    {
+      "sic_code": 28150,
+      "sic_text": "Manufacture of bearings, gears, gearing and driving elements"
+    },
+    {
+      "sic_code": 28210,
+      "sic_text": "Manufacture of ovens, furnaces and furnace burners"
+    },
+    {
+      "sic_code": 28220,
+      "sic_text": "Manufacture of lifting and handling equipment"
+    },
+    {
+      "sic_code": 28230,
+      "sic_text": "Manufacture of office machinery and equipment (except computers and peripheral equipment)"
+    },
+    {
+      "sic_code": 28240,
+      "sic_text": "Manufacture of power-driven hand tools"
+    },
+    {
+      "sic_code": 28250,
+      "sic_text": "Manufacture of non-domestic cooling and ventilation equipment"
+    },
+    {
+      "sic_code": 28290,
+      "sic_text": "Manufacture of other general-purpose machinery not elsewhere classified"
+    },
+    {
+      "sic_code": 28301,
+      "sic_text": "Manufacture of agricultural tractors"
+    },
+    {
+      "sic_code": 28302,
+      "sic_text": "Manufacture of agricultural and forestry machinery other than tractors"
+    },
+    {
+      "sic_code": 28410,
+      "sic_text": "Manufacture of metal forming machinery"
+    },
+    {
+      "sic_code": 28490,
+      "sic_text": "Manufacture of other machine tools"
+    },
+    {
+      "sic_code": 28910,
+      "sic_text": "Manufacture of machinery for metallurgy"
+    },
+    {
+      "sic_code": 28923,
+      "sic_text": "Manufacture of equipment for concrete crushing and screening and roadworks"
+    },
+    {
+      "sic_code": 28930,
+      "sic_text": "Manufacture of machinery for food, beverage and tobacco processing"
+    },
+    {
+      "sic_code": 28940,
+      "sic_text": "Manufacture of machinery for textile, apparel and leather production"
+    },
+    {
+      "sic_code": 28950,
+      "sic_text": "Manufacture of machinery for paper and paperboard production"
+    },
+    {
+      "sic_code": 28960,
+      "sic_text": "Manufacture of plastics and rubber machinery"
+    },
+    {
+      "sic_code": 28990,
+      "sic_text": "Manufacture of other special-purpose machinery not elsewhere classified"
+    },
+    {
+      "sic_code": 29100,
+      "sic_text": "Manufacture of motor vehicles"
+    },
+    {
+      "sic_code": 29201,
+      "sic_text": "Manufacture of bodies (coachwork) for motor vehicles (except caravans)"
+    },
+    {
+      "sic_code": 29202,
+      "sic_text": "Manufacture of trailers and semi-trailers"
+    },
+    {
+      "sic_code": 29203,
+      "sic_text": "Manufacture of caravans"
+    },
+    {
+      "sic_code": 29310,
+      "sic_text": "Manufacture of electrical and electronic equipment for motor vehicles and their engines"
+    },
+    {
+      "sic_code": 29320,
+      "sic_text": "Manufacture of other parts and accessories for motor vehicles"
+    },
+    {
+      "sic_code": 30110,
+      "sic_text": "Building of ships and floating structures"
+    },
+    {
+      "sic_code": 30120,
+      "sic_text": "Building of pleasure and sporting boats"
+    },
+    {
+      "sic_code": 30200,
+      "sic_text": "Manufacture of railway locomotives and rolling stock"
+    },
+    {
+      "sic_code": 30300,
+      "sic_text": "Manufacture of air and spacecraft and related machinery"
+    },
+    {
+      "sic_code": 30400,
+      "sic_text": "Manufacture of military fighting vehicles"
+    },
+    {
+      "sic_code": 30910,
+      "sic_text": "Manufacture of motorcycles"
+    },
+    {
+      "sic_code": 30920,
+      "sic_text": "Manufacture of bicycles and invalid carriages"
+    },
+    {
+      "sic_code": 30990,
+      "sic_text": "Manufacture of other transport equipment not elsewhere classified"
+    },
+    {
+      "sic_code": 31010,
+      "sic_text": "Manufacture of office and shop furniture"
+    },
+    {
+      "sic_code": 31020,
+      "sic_text": "Manufacture of kitchen furniture"
+    },
+    {
+      "sic_code": 31030,
+      "sic_text": "Manufacture of mattresses"
+    },
+    {
+      "sic_code": 31090,
+      "sic_text": "Manufacture of other furniture"
+    },
+    {
+      "sic_code": 32110,
+      "sic_text": "Striking of coins"
+    },
+    {
+      "sic_code": 32120,
+      "sic_text": "Manufacture of jewellery and related articles"
+    },
+    {
+      "sic_code": 32130,
+      "sic_text": "Manufacture of imitation jewellery and related articles"
+    },
+    {
+      "sic_code": 32200,
+      "sic_text": "Manufacture of musical instruments"
+    },
+    {
+      "sic_code": 32300,
+      "sic_text": "Manufacture of sports goods"
+    },
+    {
+      "sic_code": 32409,
+      "sic_text": "Manufacture of other games and toys, not elsewhere classified"
+    },
+    {
+      "sic_code": 32500,
+      "sic_text": "Manufacture of medical and dental instruments and supplies"
+    },
+    {
+      "sic_code": 32910,
+      "sic_text": "Manufacture of brooms and brushes"
+    },
+    {
+      "sic_code": 32990,
+      "sic_text": "Other manufacturing not elsewhere classified"
+    },
+    {
+      "sic_code": 33110,
+      "sic_text": "Repair of fabricated metal products"
+    },
+    {
+      "sic_code": 33120,
+      "sic_text": "Repair of machinery"
+    },
+    {
+      "sic_code": 33130,
+      "sic_text": "Repair of electronic and optical equipment"
+    },
+    {
+      "sic_code": 33140,
+      "sic_text": "Repair of electrical equipment"
+    },
+    {
+      "sic_code": 33150,
+      "sic_text": "Repair and maintenance of ships and boats"
+    },
+    {
+      "sic_code": 33160,
+      "sic_text": "Repair and maintenance of aircraft and spacecraft"
+    },
+    {
+      "sic_code": 33170,
+      "sic_text": "Repair and maintenance of other transport equipment not elsewhere classified"
+    },
+    {
+      "sic_code": 33190,
+      "sic_text": "Repair of other equipment"
+    },
+    {
+      "sic_code": 33200,
+      "sic_text": "Installation of industrial machinery and equipment"
+    },
+    {
+      "sic_code": 35110,
+      "sic_text": "Production of electricity"
+    },
+    {
+      "sic_code": 35120,
+      "sic_text": "Transmission of electricity"
+    },
+    {
+      "sic_code": 35130,
+      "sic_text": "Distribution of electricity"
+    },
+    {
+      "sic_code": 35140,
+      "sic_text": "Trade of electricity"
+    },
+    {
+      "sic_code": 35210,
+      "sic_text": "Manufacture of gas"
+    },
+    {
+      "sic_code": 35220,
+      "sic_text": "Distribution of gaseous fuels through mains"
+    },
+    {
+      "sic_code": 35300,
+      "sic_text": "Steam and air conditioning supply"
+    },
+    {
+      "sic_code": 36000,
+      "sic_text": "Water collection, treatment and supply"
+    },
+    {
+      "sic_code": 37000,
+      "sic_text": "Sewerage"
+    },
+    {
+      "sic_code": 38110,
+      "sic_text": "Collection of non-hazardous waste"
+    },
+    {
+      "sic_code": 38120,
+      "sic_text": "Collection of hazardous waste"
+    },
+    {
+      "sic_code": 38210,
+      "sic_text": "Treatment and disposal of non-hazardous waste"
+    },
+    {
+      "sic_code": 38220,
+      "sic_text": "Treatment and disposal of hazardous waste"
+    },
+    {
+      "sic_code": 38310,
+      "sic_text": "Dismantling of wrecks"
+    },
+    {
+      "sic_code": 38320,
+      "sic_text": "Recovery of sorted materials"
+    },
+    {
+      "sic_code": 39000,
+      "sic_text": "Remediation activities and other waste management services"
+    },
+    {
+      "sic_code": 41100,
+      "sic_text": "Development of building projects"
+    },
+    {
+      "sic_code": 41201,
+      "sic_text": "Construction of commercial buildings"
+    },
+    {
+      "sic_code": 41202,
+      "sic_text": "Construction of domestic buildings"
+    },
+    {
+      "sic_code": 42110,
+      "sic_text": "Construction of roads and motorways"
+    },
+    {
+      "sic_code": 42120,
+      "sic_text": "Construction of railways and underground railways"
+    },
+    {
+      "sic_code": 42210,
+      "sic_text": "Construction of utility projects for fluids"
+    },
+    {
+      "sic_code": 42220,
+      "sic_text": "Construction of utility projects for electricity and telecommunications"
+    },
+    {
+      "sic_code": 42910,
+      "sic_text": "Construction of water projects"
+    },
+    {
+      "sic_code": 42990,
+      "sic_text": "Construction of other civil engineering projects not elsewhere classified"
+    },
+    {
+      "sic_code": 43110,
+      "sic_text": "Demolition"
+    },
+    {
+      "sic_code": 43120,
+      "sic_text": "Site preparation"
+    },
+    {
+      "sic_code": 43130,
+      "sic_text": "Test drilling and boring"
+    },
+    {
+      "sic_code": 43210,
+      "sic_text": "Electrical installation"
+    },
+    {
+      "sic_code": 43220,
+      "sic_text": "Plumbing, heat and air-conditioning installation"
+    },
+    {
+      "sic_code": 43290,
+      "sic_text": "Other construction installation"
+    },
+    {
+      "sic_code": 43310,
+      "sic_text": "Plastering"
+    },
+    {
+      "sic_code": 43320,
+      "sic_text": "Joinery installation"
+    },
+    {
+      "sic_code": 43330,
+      "sic_text": "Floor and wall covering"
+    },
+    {
+      "sic_code": 43341,
+      "sic_text": "Painting"
+    },
+    {
+      "sic_code": 43342,
+      "sic_text": "Glazing"
+    },
+    {
+      "sic_code": 43390,
+      "sic_text": "Other building completion and finishing"
+    },
+    {
+      "sic_code": 43910,
+      "sic_text": "Roofing activities"
+    },
+    {
+      "sic_code": 43991,
+      "sic_text": "Scaffold erection"
+    },
+    {
+      "sic_code": 43999,
+      "sic_text": "Other specialised construction activities not elsewhere classified"
+    },
+    {
+      "sic_code": 45111,
+      "sic_text": "Sale of new cars and light motor vehicles"
+    },
+    {
+      "sic_code": 45112,
+      "sic_text": "Sale of used cars and light motor vehicles"
+    },
+    {
+      "sic_code": 45190,
+      "sic_text": "Sale of other motor vehicles"
+    },
+    {
+      "sic_code": 45200,
+      "sic_text": "Maintenance and repair of motor vehicles"
+    },
+    {
+      "sic_code": 45310,
+      "sic_text": "Wholesale trade of motor vehicle parts and accessories"
+    },
+    {
+      "sic_code": 45320,
+      "sic_text": "Retail trade of motor vehicle parts and accessories"
+    },
+    {
+      "sic_code": 45400,
+      "sic_text": "Sale, maintenance and repair of motorcycles and related parts and accessories"
+    },
+    {
+      "sic_code": 46110,
+      "sic_text": "Agents selling agricultural raw materials, livestock, textile raw materials and semi-finished goods"
+    },
+    {
+      "sic_code": 46120,
+      "sic_text": "Agents involved in the sale of fuels, ores, metals and industrial chemicals"
+    },
+    {
+      "sic_code": 46130,
+      "sic_text": "Agents involved in the sale of timber and building materials"
+    },
+    {
+      "sic_code": 46140,
+      "sic_text": "Agents involved in the sale of machinery, industrial equipment, ships and aircraft"
+    },
+    {
+      "sic_code": 46150,
+      "sic_text": "Agents involved in the sale of furniture, household goods, hardware and ironmongery"
+    },
+    {
+      "sic_code": 46160,
+      "sic_text": "Agents involved in the sale of textiles, clothing, fur, footwear and leather goods"
+    },
+    {
+      "sic_code": 46170,
+      "sic_text": "Agents involved in the sale of food, beverages and tobacco"
+    },
+    {
+      "sic_code": 46180,
+      "sic_text": "Agents specialised in the sale of other particular products"
+    },
+    {
+      "sic_code": 46190,
+      "sic_text": "Agents involved in the sale of a variety of goods"
+    },
+    {
+      "sic_code": 46210,
+      "sic_text": "Wholesale of grain, unmanufactured tobacco, seeds and animal feeds"
+    },
+    {
+      "sic_code": 46220,
+      "sic_text": "Wholesale of flowers and plants"
+    },
+    {
+      "sic_code": 46230,
+      "sic_text": "Wholesale of live animals"
+    },
+    {
+      "sic_code": 46240,
+      "sic_text": "Wholesale of hides, skins and leather"
+    },
+    {
+      "sic_code": 46310,
+      "sic_text": "Wholesale of fruit and vegetables"
+    },
+    {
+      "sic_code": 46320,
+      "sic_text": "Wholesale of meat and meat products"
+    },
+    {
+      "sic_code": 46330,
+      "sic_text": "Wholesale of dairy products, eggs and edible oils and fats"
+    },
+    {
+      "sic_code": 46341,
+      "sic_text": "Wholesale of fruit and vegetable juices, mineral water and soft drinks"
+    },
+    {
+      "sic_code": 46342,
+      "sic_text": "Wholesale of wine, beer, spirits and other alcoholic beverages"
+    },
+    {
+      "sic_code": 46350,
+      "sic_text": "Wholesale of tobacco products"
+    },
+    {
+      "sic_code": 46360,
+      "sic_text": "Wholesale of sugar and chocolate and sugar confectionery"
+    },
+    {
+      "sic_code": 46370,
+      "sic_text": "Wholesale of coffee, tea, cocoa and spices"
+    },
+    {
+      "sic_code": 46380,
+      "sic_text": "Wholesale of other food, including fish, crustaceans and molluscs"
+    },
+    {
+      "sic_code": 46390,
+      "sic_text": "Non-specialised wholesale of food, beverages and tobacco"
+    },
+    {
+      "sic_code": 46410,
+      "sic_text": "Wholesale of textiles"
+    },
+    {
+      "sic_code": 46420,
+      "sic_text": "Wholesale of clothing and footwear"
+    },
+    {
+      "sic_code": 46431,
+      "sic_text": "Wholesale of audio tapes, records, CDs and video tapes and the equipment on which these are played"
+    },
+    {
+      "sic_code": 46439,
+      "sic_text": "Wholesale of radio, television goods & electrical household appliances (other than records, tapes, CD's & video tapes and the equipment used for playing them)"
+    },
+    {
+      "sic_code": 46440,
+      "sic_text": "Wholesale of china and glassware and cleaning materials"
+    },
+    {
+      "sic_code": 46450,
+      "sic_text": "Wholesale of perfume and cosmetics"
+    },
+    {
+      "sic_code": 46460,
+      "sic_text": "Wholesale of pharmaceutical goods"
+    },
+    {
+      "sic_code": 46470,
+      "sic_text": "Wholesale of furniture, carpets and lighting equipment"
+    },
+    {
+      "sic_code": 46480,
+      "sic_text": "Wholesale of watches and jewellery"
+    },
+    {
+      "sic_code": 46499,
+      "sic_text": "Wholesale of household goods (other than musical instruments) not elsewhere classified"
+    },
+    {
+      "sic_code": 46510,
+      "sic_text": "Wholesale of computers, computer peripheral equipment and software"
+    },
+    {
+      "sic_code": 46520,
+      "sic_text": "Wholesale of electronic and telecommunications equipment and parts"
+    },
+    {
+      "sic_code": 46610,
+      "sic_text": "Wholesale of agricultural machinery, equipment and supplies"
+    },
+    {
+      "sic_code": 46620,
+      "sic_text": "Wholesale of machine tools"
+    },
+    {
+      "sic_code": 46640,
+      "sic_text": "Wholesale of machinery for the textile industry and of sewing and knitting machines"
+    },
+    {
+      "sic_code": 46650,
+      "sic_text": "Wholesale of office furniture"
+    },
+    {
+      "sic_code": 46660,
+      "sic_text": "Wholesale of other office machinery and equipment"
+    },
+    {
+      "sic_code": 46690,
+      "sic_text": "Wholesale of other machinery and equipment"
+    },
+    {
+      "sic_code": 46711,
+      "sic_text": "Wholesale of petroleum and petroleum products"
+    },
+    {
+      "sic_code": 46719,
+      "sic_text": "Wholesale of other fuels and related products"
+    },
+    {
+      "sic_code": 46720,
+      "sic_text": "Wholesale of metals and metal ores"
+    },
+    {
+      "sic_code": 46730,
+      "sic_text": "Wholesale of wood, construction materials and sanitary equipment"
+    },
+    {
+      "sic_code": 46740,
+      "sic_text": "Wholesale of hardware, plumbing and heating equipment and supplies"
+    },
+    {
+      "sic_code": 46750,
+      "sic_text": "Wholesale of chemical products"
+    },
+    {
+      "sic_code": 46760,
+      "sic_text": "Wholesale of other intermediate products"
+    },
+    {
+      "sic_code": 46770,
+      "sic_text": "Wholesale of waste and scrap"
+    },
+    {
+      "sic_code": 46900,
+      "sic_text": "Non-specialised wholesale trade"
+    },
+    {
+      "sic_code": 47110,
+      "sic_text": "Retail sale in non-specialised stores with food, beverages or tobacco predominating"
+    },
+    {
+      "sic_code": 47190,
+      "sic_text": "Other retail sale in non-specialised stores"
+    },
+    {
+      "sic_code": 47210,
+      "sic_text": "Retail sale of fruit and vegetables in specialised stores"
+    },
+    {
+      "sic_code": 47220,
+      "sic_text": "Retail sale of meat and meat products in specialised stores"
+    },
+    {
+      "sic_code": 47230,
+      "sic_text": "Retail sale of fish, crustaceans and molluscs in specialised stores"
+    },
+    {
+      "sic_code": 47240,
+      "sic_text": "Retail sale of bread, cakes, flour confectionery and sugar confectionery in specialised stores"
+    },
+    {
+      "sic_code": 47250,
+      "sic_text": "Retail sale of beverages in specialised stores"
+    },
+    {
+      "sic_code": 47260,
+      "sic_text": "Retail sale of tobacco products in specialised stores"
+    },
+    {
+      "sic_code": 47290,
+      "sic_text": "Other retail sale of food in specialised stores"
+    },
+    {
+      "sic_code": 47300,
+      "sic_text": "Retail sale of automotive fuel in specialised stores"
+    },
+    {
+      "sic_code": 47410,
+      "sic_text": "Retail sale of computers, peripheral units and software in specialised stores"
+    },
+    {
+      "sic_code": 47421,
+      "sic_text": "Retail sale of mobile telephones"
+    },
+    {
+      "sic_code": 47429,
+      "sic_text": "Retail sale of telecommunications equipment other than mobile telephones"
+    },
+    {
+      "sic_code": 47430,
+      "sic_text": "Retail sale of audio and video equipment in specialised stores"
+    },
+    {
+      "sic_code": 47510,
+      "sic_text": "Retail sale of textiles in specialised stores"
+    },
+    {
+      "sic_code": 47520,
+      "sic_text": "Retail sale of hardware, paints and glass in specialised stores"
+    },
+    {
+      "sic_code": 47530,
+      "sic_text": "Retail sale of carpets, rugs, wall and floor coverings in specialised stores"
+    },
+    {
+      "sic_code": 47540,
+      "sic_text": "Retail sale of electrical household appliances in specialised stores"
+    },
+    {
+      "sic_code": 47591,
+      "sic_text": "Retail sale of musical instruments and scores"
+    },
+    {
+      "sic_code": 47599,
+      "sic_text": "Retail of furniture, lighting, and similar (not musical instruments or scores) in specialised store"
+    },
+    {
+      "sic_code": 47610,
+      "sic_text": "Retail sale of books in specialised stores"
+    },
+    {
+      "sic_code": 47620,
+      "sic_text": "Retail sale of newspapers and stationery in specialised stores"
+    },
+    {
+      "sic_code": 47630,
+      "sic_text": "Retail sale of music and video recordings in specialised stores"
+    },
+    {
+      "sic_code": 47640,
+      "sic_text": "Retail sale of sports goods, fishing gear, camping goods, boats and bicycles"
+    },
+    {
+      "sic_code": 47650,
+      "sic_text": "Retail sale of games and toys in specialised stores"
+    },
+    {
+      "sic_code": 47710,
+      "sic_text": "Retail sale of clothing in specialised stores"
+    },
+    {
+      "sic_code": 47721,
+      "sic_text": "Retail sale of footwear in specialised stores"
+    },
+    {
+      "sic_code": 47722,
+      "sic_text": "Retail sale of leather goods in specialised stores"
+    },
+    {
+      "sic_code": 47730,
+      "sic_text": "Dispensing chemist in specialised stores"
+    },
+    {
+      "sic_code": 47741,
+      "sic_text": "Retail sale of hearing aids"
+    },
+    {
+      "sic_code": 47749,
+      "sic_text": "Retail sale of medical and orthopaedic goods in specialised stores (not incl. hearing aids) not elsewhere classified"
+    },
+    {
+      "sic_code": 47750,
+      "sic_text": "Retail sale of cosmetic and toilet articles in specialised stores"
+    },
+    {
+      "sic_code": 47760,
+      "sic_text": "Retail sale of flowers, plants, seeds, fertilisers, pet animals and pet food in specialised stores"
+    },
+    {
+      "sic_code": 47770,
+      "sic_text": "Retail sale of watches and jewellery in specialised stores"
+    },
+    {
+      "sic_code": 47781,
+      "sic_text": "Retail sale in commercial art galleries"
+    },
+    {
+      "sic_code": 47782,
+      "sic_text": "Retail sale by opticians"
+    },
+    {
+      "sic_code": 47789,
+      "sic_text": "Other retail sale of new goods in specialised stores (not commercial art galleries and opticians)"
+    },
+    {
+      "sic_code": 47791,
+      "sic_text": "Retail sale of antiques including antique books in stores"
+    },
+    {
+      "sic_code": 47799,
+      "sic_text": "Retail sale of other second-hand goods in stores (not incl. antiques)"
+    },
+    {
+      "sic_code": 47810,
+      "sic_text": "Retail sale via stalls and markets of food, beverages and tobacco products"
+    },
+    {
+      "sic_code": 47820,
+      "sic_text": "Retail sale via stalls and markets of textiles, clothing and footwear"
+    },
+    {
+      "sic_code": 47890,
+      "sic_text": "Retail sale via stalls and markets of other goods"
+    },
+    {
+      "sic_code": 47910,
+      "sic_text": "Retail sale via mail order houses or via Internet"
+    },
+    {
+      "sic_code": 47990,
+      "sic_text": "Other retail sale not in stores, stalls or markets"
+    },
+    {
+      "sic_code": 49100,
+      "sic_text": "Passenger rail transport, interurban"
+    },
+    {
+      "sic_code": 49200,
+      "sic_text": "Freight rail transport"
+    },
+    {
+      "sic_code": 49319,
+      "sic_text": "Other urban, suburban or metropolitan passenger land transport (not underground, metro or similar)"
+    },
+    {
+      "sic_code": 49320,
+      "sic_text": "Taxi operation"
+    },
+    {
+      "sic_code": 49390,
+      "sic_text": "Other passenger land transport"
+    },
+    {
+      "sic_code": 49410,
+      "sic_text": "Freight transport by road"
+    },
+    {
+      "sic_code": 49420,
+      "sic_text": "Removal services"
+    },
+    {
+      "sic_code": 50100,
+      "sic_text": "Sea and coastal passenger water transport"
+    },
+    {
+      "sic_code": 50200,
+      "sic_text": "Sea and coastal freight water transport"
+    },
+    {
+      "sic_code": 50300,
+      "sic_text": "Inland passenger water transport"
+    },
+    {
+      "sic_code": 51101,
+      "sic_text": "Scheduled passenger air transport"
+    },
+    {
+      "sic_code": 51102,
+      "sic_text": "Non-scheduled passenger air transport"
+    },
+    {
+      "sic_code": 51210,
+      "sic_text": "Freight air transport"
+    },
+    {
+      "sic_code": 51220,
+      "sic_text": "Space transport"
+    },
+    {
+      "sic_code": 52101,
+      "sic_text": "Operation of warehousing and storage facilities for water transport activities"
+    },
+    {
+      "sic_code": 52103,
+      "sic_text": "Operation of warehousing and storage facilities for land transport activities"
+    },
+    {
+      "sic_code": 52219,
+      "sic_text": "Other service activities incidental to land transportation, not elsewhere classified"
+    },
+    {
+      "sic_code": 52220,
+      "sic_text": "Service activities incidental to water transportation"
+    },
+    {
+      "sic_code": 52230,
+      "sic_text": "Service activities incidental to air transportation"
+    },
+    {
+      "sic_code": 52241,
+      "sic_text": "Cargo handling for water transport activities"
+    },
+    {
+      "sic_code": 52242,
+      "sic_text": "Cargo handling for air transport activities"
+    },
+    {
+      "sic_code": 52243,
+      "sic_text": "Cargo handling for land transport activities"
+    },
+    {
+      "sic_code": 52290,
+      "sic_text": "Other transportation support activities"
+    },
+    {
+      "sic_code": 53100,
+      "sic_text": "Postal activities under universal service obligation"
+    },
+    {
+      "sic_code": 53201,
+      "sic_text": "Licensed carriers"
+    },
+    {
+      "sic_code": 53202,
+      "sic_text": "Unlicensed carrier"
+    },
+    {
+      "sic_code": 55100,
+      "sic_text": "Hotels and similar accommodation"
+    },
+    {
+      "sic_code": 55201,
+      "sic_text": "Holiday centres and villages"
+    },
+    {
+      "sic_code": 55202,
+      "sic_text": "Youth hostels"
+    },
+    {
+      "sic_code": 55209,
+      "sic_text": "Other holiday and other collective accommodation"
+    },
+    {
+      "sic_code": 55300,
+      "sic_text": "Recreational vehicle parks, trailer parks and camping grounds"
+    },
+    {
+      "sic_code": 55900,
+      "sic_text": "Other accommodation"
+    },
+    {
+      "sic_code": 56101,
+      "sic_text": "Licensed restaurants"
+    },
+    {
+      "sic_code": 56102,
+      "sic_text": "Unlicensed restaurants and cafes"
+    },
+    {
+      "sic_code": 56103,
+      "sic_text": "Take-away food shops and mobile food stands"
+    },
+    {
+      "sic_code": 56210,
+      "sic_text": "Event catering activities"
+    },
+    {
+      "sic_code": 56290,
+      "sic_text": "Other food services"
+    },
+    {
+      "sic_code": 56301,
+      "sic_text": "Licensed clubs"
+    },
+    {
+      "sic_code": 56302,
+      "sic_text": "Public houses and bars"
+    },
+    {
+      "sic_code": 58110,
+      "sic_text": "Book publishing"
+    },
+    {
+      "sic_code": 58120,
+      "sic_text": "Publishing of directories and mailing lists"
+    },
+    {
+      "sic_code": 58130,
+      "sic_text": "Publishing of newspapers"
+    },
+    {
+      "sic_code": 58141,
+      "sic_text": "Publishing of learned journals"
+    },
+    {
+      "sic_code": 58142,
+      "sic_text": "Publishing of consumer and business journals and periodicals"
+    },
+    {
+      "sic_code": 58190,
+      "sic_text": "Other publishing activities"
+    },
+    {
+      "sic_code": 58210,
+      "sic_text": "Publishing of computer games"
+    },
+    {
+      "sic_code": 58290,
+      "sic_text": "Other software publishing"
+    },
+    {
+      "sic_code": 59111,
+      "sic_text": "Motion picture production activities"
+    },
+    {
+      "sic_code": 59112,
+      "sic_text": "Video production activities"
+    },
+    {
+      "sic_code": 59113,
+      "sic_text": "Television programme production activities"
+    },
+    {
+      "sic_code": 59120,
+      "sic_text": "Motion picture, video and television programme post-production activities"
+    },
+    {
+      "sic_code": 59131,
+      "sic_text": "Motion picture distribution activities"
+    },
+    {
+      "sic_code": 59132,
+      "sic_text": "Video distribution activities"
+    },
+    {
+      "sic_code": 59133,
+      "sic_text": "Television programme distribution activities"
+    },
+    {
+      "sic_code": 59140,
+      "sic_text": "Motion picture projection activities"
+    },
+    {
+      "sic_code": 59200,
+      "sic_text": "Sound recording and music publishing activities"
+    },
+    {
+      "sic_code": 60100,
+      "sic_text": "Radio broadcasting"
+    },
+    {
+      "sic_code": 60200,
+      "sic_text": "Television programming and broadcasting activities"
+    },
+    {
+      "sic_code": 61100,
+      "sic_text": "Wired telecommunications activities"
+    },
+    {
+      "sic_code": 61200,
+      "sic_text": "Wireless telecommunications activities"
+    },
+    {
+      "sic_code": 61300,
+      "sic_text": "Satellite telecommunications activities"
+    },
+    {
+      "sic_code": 61900,
+      "sic_text": "Other telecommunications activities"
+    },
+    {
+      "sic_code": 62011,
+      "sic_text": "Ready-made interactive leisure and entertainment software development"
+    },
+    {
+      "sic_code": 62012,
+      "sic_text": "Business and domestic software development"
+    },
+    {
+      "sic_code": 62020,
+      "sic_text": "Information technology consultancy activities"
+    },
+    {
+      "sic_code": 62030,
+      "sic_text": "Computer facilities management activities"
+    },
+    {
+      "sic_code": 62090,
+      "sic_text": "Other information technology service activities"
+    },
+    {
+      "sic_code": 63110,
+      "sic_text": "Data processing, hosting and related activities"
+    },
+    {
+      "sic_code": 63120,
+      "sic_text": "Web portals"
+    },
+    {
+      "sic_code": 63910,
+      "sic_text": "News agency activities"
+    },
+    {
+      "sic_code": 63990,
+      "sic_text": "Other information service activities not elsewhere classified"
+    },
+    {
+      "sic_code": 64191,
+      "sic_text": "Banks"
+    },
+    {
+      "sic_code": 64192,
+      "sic_text": "Building societies"
+    },
+    {
+      "sic_code": 64201,
+      "sic_text": "Activities of agricultural holding companies"
+    },
+    {
+      "sic_code": 64202,
+      "sic_text": "Activities of production holding companies"
+    },
+    {
+      "sic_code": 64203,
+      "sic_text": "Activities of construction holding companies"
+    },
+    {
+      "sic_code": 64209,
+      "sic_text": "Activities of other holding companies not elsewhere classified"
+    },
+    {
+      "sic_code": 64303,
+      "sic_text": "Activities of venture and development capital companies"
+    },
+    {
+      "sic_code": 64306,
+      "sic_text": "Activities of real estate investment trusts"
+    },
+    {
+      "sic_code": 64910,
+      "sic_text": "Financial leasing"
+    },
+    {
+      "sic_code": 64921,
+      "sic_text": "Credit granting by non-deposit taking finance houses and other specialist consumer credit grantors"
+    },
+    {
+      "sic_code": 64922,
+      "sic_text": "Activities of mortgage finance companies"
+    },
+    {
+      "sic_code": 64929,
+      "sic_text": "Other credit granting not elsewhere classified"
+    },
+    {
+      "sic_code": 64991,
+      "sic_text": "Security dealing on own account"
+    },
+    {
+      "sic_code": 64992,
+      "sic_text": "Factoring"
+    },
+    {
+      "sic_code": 64999,
+      "sic_text": "Financial intermediation not elsewhere classified"
+    },
+    {
+      "sic_code": 65110,
+      "sic_text": "Life insurance"
+    },
+    {
+      "sic_code": 65120,
+      "sic_text": "Non-life insurance"
+    },
+    {
+      "sic_code": 65300,
+      "sic_text": "Pension funding"
+    },
+    {
+      "sic_code": 66110,
+      "sic_text": "Administration of financial markets"
+    },
+    {
+      "sic_code": 66120,
+      "sic_text": "Security and commodity contracts dealing activities"
+    },
+    {
+      "sic_code": 66190,
+      "sic_text": "Activities auxiliary to financial intermediation not elsewhere classified"
+    },
+    {
+      "sic_code": 66210,
+      "sic_text": "Risk and damage evaluation"
+    },
+    {
+      "sic_code": 66220,
+      "sic_text": "Activities of insurance agents and brokers"
+    },
+    {
+      "sic_code": 66290,
+      "sic_text": "Other activities auxiliary to insurance and pension funding"
+    },
+    {
+      "sic_code": 66300,
+      "sic_text": "Fund management activities"
+    },
+    {
+      "sic_code": 68100,
+      "sic_text": "Buying and selling of own real estate"
+    },
+    {
+      "sic_code": 68201,
+      "sic_text": "Renting and operating of Housing Association real estate"
+    },
+    {
+      "sic_code": 68202,
+      "sic_text": "Letting and operating of conference and exhibition centres"
+    },
+    {
+      "sic_code": 68209,
+      "sic_text": "Other letting and operating of own or leased real estate"
+    },
+    {
+      "sic_code": 68310,
+      "sic_text": "Real estate agencies"
+    },
+    {
+      "sic_code": 68320,
+      "sic_text": "Management of real estate on a fee or contract basis"
+    },
+    {
+      "sic_code": 69101,
+      "sic_text": "Barristers at law"
+    },
+    {
+      "sic_code": 69102,
+      "sic_text": "Solicitors"
+    },
+    {
+      "sic_code": 69109,
+      "sic_text": "Activities of patent and copyright agents; other legal activities not elsewhere classified"
+    },
+    {
+      "sic_code": 69201,
+      "sic_text": "Accounting and auditing activities"
+    },
+    {
+      "sic_code": 69202,
+      "sic_text": "Bookkeeping activities"
+    },
+    {
+      "sic_code": 69203,
+      "sic_text": "Tax consultancy"
+    },
+    {
+      "sic_code": 70100,
+      "sic_text": "Activities of head offices"
+    },
+    {
+      "sic_code": 70210,
+      "sic_text": "Public relations and communications activities"
+    },
+    {
+      "sic_code": 70221,
+      "sic_text": "Financial management"
+    },
+    {
+      "sic_code": 70229,
+      "sic_text": "Management consultancy activities other than financial management"
+    },
+    {
+      "sic_code": 71111,
+      "sic_text": "Architectural activities"
+    },
+    {
+      "sic_code": 71112,
+      "sic_text": "Urban planning and landscape architectural activities"
+    },
+    {
+      "sic_code": 71121,
+      "sic_text": "Engineering design activities for industrial process and production"
+    },
+    {
+      "sic_code": 71122,
+      "sic_text": "Engineering related scientific and technical consulting activities"
+    },
+    {
+      "sic_code": 71129,
+      "sic_text": "Other engineering activities"
+    },
+    {
+      "sic_code": 71200,
+      "sic_text": "Technical testing and analysis"
+    },
+    {
+      "sic_code": 72110,
+      "sic_text": "Research and experimental development on biotechnology"
+    },
+    {
+      "sic_code": 72190,
+      "sic_text": "Other research and experimental development on natural sciences and engineering"
+    },
+    {
+      "sic_code": 72200,
+      "sic_text": "Research and experimental development on social sciences and humanities"
+    },
+    {
+      "sic_code": 73110,
+      "sic_text": "Advertising agencies"
+    },
+    {
+      "sic_code": 73120,
+      "sic_text": "Media representation services"
+    },
+    {
+      "sic_code": 73200,
+      "sic_text": "Market research and public opinion polling"
+    },
+    {
+      "sic_code": 74100,
+      "sic_text": "Specialised design activities"
+    },
+    {
+      "sic_code": 74201,
+      "sic_text": "Portrait photographic activities"
+    },
+    {
+      "sic_code": 74202,
+      "sic_text": "Other specialist photography"
+    },
+    {
+      "sic_code": 74209,
+      "sic_text": "Photographic activities not elsewhere classified"
+    },
+    {
+      "sic_code": 74300,
+      "sic_text": "Translation and interpretation activities"
+    },
+    {
+      "sic_code": 74901,
+      "sic_text": "Environmental consulting activities"
+    },
+    {
+      "sic_code": 74902,
+      "sic_text": "Quantity surveying activities"
+    },
+    {
+      "sic_code": 74909,
+      "sic_text": "Other professional, scientific and technical activities not elsewhere classified"
+    },
+    {
+      "sic_code": 74990,
+      "sic_text": "Nontrading company"
+    },
+    {
+      "sic_code": 75000,
+      "sic_text": "Veterinary activities"
+    },
+    {
+      "sic_code": 77110,
+      "sic_text": "Renting and leasing of cars and light motor vehicles"
+    },
+    {
+      "sic_code": 77120,
+      "sic_text": "Renting and leasing of trucks and other heavy vehicles"
+    },
+    {
+      "sic_code": 77210,
+      "sic_text": "Renting and leasing of recreational and sports goods"
+    },
+    {
+      "sic_code": 77220,
+      "sic_text": "Renting of video tapes and disks"
+    },
+    {
+      "sic_code": 77291,
+      "sic_text": "Renting and leasing of media entertainment equipment"
+    },
+    {
+      "sic_code": 77299,
+      "sic_text": "Renting and leasing of other personal and household goods"
+    },
+    {
+      "sic_code": 77320,
+      "sic_text": "Renting and leasing of construction and civil engineering machinery and equipment"
+    },
+    {
+      "sic_code": 77341,
+      "sic_text": "Renting and leasing of passenger water transport equipment"
+    },
+    {
+      "sic_code": 77390,
+      "sic_text": "Renting and leasing of other machinery, equipment and tangible goods not elsewhere classified"
+    },
+    {
+      "sic_code": 78109,
+      "sic_text": "Other activities of employment placement agencies"
+    },
+    {
+      "sic_code": 78200,
+      "sic_text": "Temporary employment agency activities"
+    },
+    {
+      "sic_code": 78300,
+      "sic_text": "Human resources provision and management of human resources functions"
+    },
+    {
+      "sic_code": 79110,
+      "sic_text": "Travel agency activities"
+    },
+    {
+      "sic_code": 79120,
+      "sic_text": "Tour operator activities"
+    },
+    {
+      "sic_code": 79901,
+      "sic_text": "Activities of tourist guides"
+    },
+    {
+      "sic_code": 79909,
+      "sic_text": "Other reservation service activities not elsewhere classified"
+    },
+    {
+      "sic_code": 80100,
+      "sic_text": "Private security activities"
+    },
+    {
+      "sic_code": 80200,
+      "sic_text": "Security systems service activities"
+    },
+    {
+      "sic_code": 80300,
+      "sic_text": "Investigation activities"
+    },
+    {
+      "sic_code": 81100,
+      "sic_text": "Combined facilities support activities"
+    },
+    {
+      "sic_code": 81210,
+      "sic_text": "General cleaning of buildings"
+    },
+    {
+      "sic_code": 81221,
+      "sic_text": "Window cleaning services"
+    },
+    {
+      "sic_code": 81222,
+      "sic_text": "Specialised cleaning services"
+    },
+    {
+      "sic_code": 81223,
+      "sic_text": "Furnace and chimney cleaning services"
+    },
+    {
+      "sic_code": 81229,
+      "sic_text": "Other building and industrial cleaning activities"
+    },
+    {
+      "sic_code": 81291,
+      "sic_text": "Disinfecting and exterminating services"
+    },
+    {
+      "sic_code": 81299,
+      "sic_text": "Other cleaning services"
+    },
+    {
+      "sic_code": 81300,
+      "sic_text": "Landscape service activities"
+    },
+    {
+      "sic_code": 82110,
+      "sic_text": "Combined office administrative service activities"
+    },
+    {
+      "sic_code": 82190,
+      "sic_text": "Photocopying, document preparation and other specialised office support activities"
+    },
+    {
+      "sic_code": 82200,
+      "sic_text": "Activities of call centres"
+    },
+    {
+      "sic_code": 82301,
+      "sic_text": "Activities of exhibition and fair organisers"
+    },
+    {
+      "sic_code": 82302,
+      "sic_text": "Activities of conference organisers"
+    },
+    {
+      "sic_code": 82911,
+      "sic_text": "Activities of collection agencies"
+    },
+    {
+      "sic_code": 82920,
+      "sic_text": "Packaging activities"
+    },
+    {
+      "sic_code": 82990,
+      "sic_text": "Other business support service activities not elsewhere classified"
+    },
+    {
+      "sic_code": 84110,
+      "sic_text": "General public administration activities"
+    },
+    {
+      "sic_code": 84120,
+      "sic_text": "Regulation of health care, education, cultural and other social services, not incl. social security"
+    },
+    {
+      "sic_code": 84130,
+      "sic_text": "Regulation of and contribution to more efficient operation of businesses"
+    },
+    {
+      "sic_code": 84220,
+      "sic_text": "Defence activities"
+    },
+    {
+      "sic_code": 84230,
+      "sic_text": "Justice and judicial activities"
+    },
+    {
+      "sic_code": 84240,
+      "sic_text": "Public order and safety activities"
+    },
+    {
+      "sic_code": 84250,
+      "sic_text": "Fire service activities"
+    },
+    {
+      "sic_code": 85100,
+      "sic_text": "Pre-primary education"
+    },
+    {
+      "sic_code": 85200,
+      "sic_text": "Primary education"
+    },
+    {
+      "sic_code": 85310,
+      "sic_text": "General secondary education"
+    },
+    {
+      "sic_code": 85320,
+      "sic_text": "Technical and vocational secondary education"
+    },
+    {
+      "sic_code": 85410,
+      "sic_text": "Post-secondary non-tertiary education"
+    },
+    {
+      "sic_code": 85421,
+      "sic_text": "Firstdegree level higher education"
+    },
+    {
+      "sic_code": 85422,
+      "sic_text": "Post-graduate level higher education"
+    },
+    {
+      "sic_code": 85510,
+      "sic_text": "Sports and recreation education"
+    },
+    {
+      "sic_code": 85520,
+      "sic_text": "Cultural education"
+    },
+    {
+      "sic_code": 85530,
+      "sic_text": "Driving school activities"
+    },
+    {
+      "sic_code": 85590,
+      "sic_text": "Other education not elsewhere classified"
+    },
+    {
+      "sic_code": 85600,
+      "sic_text": "Educational support services"
+    },
+    {
+      "sic_code": 86101,
+      "sic_text": "Hospital activities"
+    },
+    {
+      "sic_code": 86102,
+      "sic_text": "Medical nursing home activities"
+    },
+    {
+      "sic_code": 86210,
+      "sic_text": "General medical practice activities"
+    },
+    {
+      "sic_code": 86220,
+      "sic_text": "Specialists medical practice activities"
+    },
+    {
+      "sic_code": 86230,
+      "sic_text": "Dental practice activities"
+    },
+    {
+      "sic_code": 86900,
+      "sic_text": "Other human health activities"
+    },
+    {
+      "sic_code": 87100,
+      "sic_text": "Residential nursing care facilities"
+    },
+    {
+      "sic_code": 87200,
+      "sic_text": "Residential care activities for learning difficulties, mental health and substance abuse"
+    },
+    {
+      "sic_code": 87300,
+      "sic_text": "Residential care activities for the elderly and disabled"
+    },
+    {
+      "sic_code": 87900,
+      "sic_text": "Other residential care activities not elsewhere classified"
+    },
+    {
+      "sic_code": 88100,
+      "sic_text": "Social work activities without accommodation for the elderly and disabled"
+    },
+    {
+      "sic_code": 88910,
+      "sic_text": "Child day-care activities"
+    },
+    {
+      "sic_code": 88990,
+      "sic_text": "Other social work activities without accommodation not elsewhere classified"
+    },
+    {
+      "sic_code": 90010,
+      "sic_text": "Performing arts"
+    },
+    {
+      "sic_code": 90020,
+      "sic_text": "Support activities to performing arts"
+    },
+    {
+      "sic_code": 90030,
+      "sic_text": "Artistic creation"
+    },
+    {
+      "sic_code": 90040,
+      "sic_text": "Operation of arts facilities"
+    },
+    {
+      "sic_code": 91011,
+      "sic_text": "Library activities"
+    },
+    {
+      "sic_code": 91012,
+      "sic_text": "Archives activities"
+    },
+    {
+      "sic_code": 91020,
+      "sic_text": "Museums activities"
+    },
+    {
+      "sic_code": 91030,
+      "sic_text": "Operation of historical sites and buildings and similar visitor attractions"
+    },
+    {
+      "sic_code": 91040,
+      "sic_text": "Botanical and zoological gardens and nature reserves activities"
+    },
+    {
+      "sic_code": 92000,
+      "sic_text": "Gambling and betting activities"
+    },
+    {
+      "sic_code": 93110,
+      "sic_text": "Operation of sports facilities"
+    },
+    {
+      "sic_code": 93120,
+      "sic_text": "Activities of sport clubs"
+    },
+    {
+      "sic_code": 93130,
+      "sic_text": "Fitness facilities"
+    },
+    {
+      "sic_code": 93191,
+      "sic_text": "Activities of racehorse owners"
+    },
+    {
+      "sic_code": 93199,
+      "sic_text": "Other sports activities"
+    },
+    {
+      "sic_code": 93210,
+      "sic_text": "Activities of amusement parks and theme parks"
+    },
+    {
+      "sic_code": 93290,
+      "sic_text": "Other amusement and recreation activities not elsewhere classified"
+    },
+    {
+      "sic_code": 94110,
+      "sic_text": "Activities of business and employers membership organisations"
+    },
+    {
+      "sic_code": 94120,
+      "sic_text": "Activities of professional membership organisations"
+    },
+    {
+      "sic_code": 94200,
+      "sic_text": "Activities of trade unions"
+    },
+    {
+      "sic_code": 94910,
+      "sic_text": "Activities of religious organisations"
+    },
+    {
+      "sic_code": 94920,
+      "sic_text": "Activities of political organisations"
+    },
+    {
+      "sic_code": 94990,
+      "sic_text": "Activities of other membership organisations not elsewhere classified"
+    },
+    {
+      "sic_code": 95110,
+      "sic_text": "Repair of computers and peripheral equipment"
+    },
+    {
+      "sic_code": 95120,
+      "sic_text": "Repair of communication equipment"
+    },
+    {
+      "sic_code": 95210,
+      "sic_text": "Repair of consumer electronics"
+    },
+    {
+      "sic_code": 95220,
+      "sic_text": "Repair of household appliances and home and garden equipment"
+    },
+    {
+      "sic_code": 95230,
+      "sic_text": "Repair of footwear and leather goods"
+    },
+    {
+      "sic_code": 95240,
+      "sic_text": "Repair of furniture and home furnishings"
+    },
+    {
+      "sic_code": 95250,
+      "sic_text": "Repair of watches, clocks and jewellery"
+    },
+    {
+      "sic_code": 95290,
+      "sic_text": "Repair of personal and household goods not elsewhere classified"
+    },
+    {
+      "sic_code": 96010,
+      "sic_text": "Washing and (dry-)cleaning of textile and fur products"
+    },
+    {
+      "sic_code": 96020,
+      "sic_text": "Hairdressing and other beauty treatment"
+    },
+    {
+      "sic_code": 96030,
+      "sic_text": "Funeral and related activities"
+    },
+    {
+      "sic_code": 96040,
+      "sic_text": "Physical well-being activities"
+    },
+    {
+      "sic_code": 96090,
+      "sic_text": "Other service activities not elsewhere classified"
+    },
+    {
+      "sic_code": 97000,
+      "sic_text": "Activities of households as employers of domestic personnel"
+    },
+    {
+      "sic_code": 98000,
+      "sic_text": "Residents property management"
+    },
+    {
+      "sic_code": 99999,
+      "sic_text": "Dormant company"
+    }
+  ]
+}
