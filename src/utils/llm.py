@@ -2,10 +2,15 @@ import json
 import logging
 import os
 import re
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import httpx
 from dotenv import load_dotenv
+
+PROJECT_ENV_PATH = Path(__file__).resolve().parents[2] / ".env"
+load_dotenv(dotenv_path=PROJECT_ENV_PATH, override=False)
+
 from langfuse.openai import AsyncOpenAI
 
 logger = logging.getLogger(__name__)
@@ -43,10 +48,15 @@ class LLMClient:
     ):
         load_dotenv()
         
-        # Map the environment variables to the standard Langfuse ones
-        lf_pub = _first_non_empty(os.getenv("LANGFUSEPUBLICKEY"))
-        lf_sec = _first_non_empty(os.getenv("LANGFUSESECRETKEY"))
-        lf_host = _first_non_empty(os.getenv("LANGFUSEBASEURL"), "https://cloud.langfuse.com")
+        # Accept standard Langfuse variable names and the legacy compact names
+        # used by this project's existing .env file.
+        lf_pub = _first_non_empty(os.getenv("LANGFUSE_PUBLIC_KEY"), os.getenv("LANGFUSEPUBLICKEY"))
+        lf_sec = _first_non_empty(os.getenv("LANGFUSE_SECRET_KEY"), os.getenv("LANGFUSESECRETKEY"))
+        lf_host = _first_non_empty(
+            os.getenv("LANGFUSE_BASE_URL"),
+            os.getenv("LANGFUSE_HOST"),
+            os.getenv("LANGFUSEBASEURL"),
+        )
         
         if lf_pub:
             os.environ["LANGFUSE_PUBLIC_KEY"] = lf_pub

@@ -8,6 +8,7 @@ import aiofiles
 import tempfile
 from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
+from langfuse import get_client as get_langfuse_client
 from pydantic import BaseModel
 from contextlib import asynccontextmanager
 import uvicorn
@@ -83,7 +84,14 @@ async def lifespan(app: FastAPI):
         logger.info("TTL index created successfully.")
     except Exception as e:
         logger.error(f"Failed to create TTL index: {e}")
-    yield
+    try:
+        yield
+    finally:
+        try:
+            get_langfuse_client().flush()
+            logger.info("Flushed pending Langfuse traces during API shutdown.")
+        except Exception as e:
+            logger.warning("Could not flush pending Langfuse traces: %s", e)
 
 app = FastAPI(title="InFynd Global MCP API", lifespan=lifespan)
 

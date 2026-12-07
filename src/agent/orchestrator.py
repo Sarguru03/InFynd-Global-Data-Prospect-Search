@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional
 
 from dotenv import load_dotenv
 from jinja2 import Template
+from langfuse import observe
 
 from src.utils.llm import LLMClient
 from src.tools import (
@@ -193,11 +194,13 @@ class Orchestrator:
             await redis_handler.set_cache(tool_key, res)
         return res
 
+    @observe(name="orchestrator.execute_tool", as_type="span")
     async def execute_tool(self, tool_name: str, user_input: str) -> Any:
         """Execute one named tool through the orchestrator for a dedicated API route."""
         arg_name = "query" if tool_name == "global_match_job_title" else "user_input"
         return await self._execute_single_tool(tool_name, {arg_name: user_input})
 
+    @observe(name="orchestrator.conversation_response", as_type="span")
     async def create_conversation_response(
         self,
         history: str,
@@ -268,6 +271,7 @@ class Orchestrator:
             "filter_response": final_filters
         }
 
+    @observe(name="orchestrator.process_query", as_type="span")
     async def process_query(
         self,
         user_input: str,
