@@ -5,15 +5,15 @@ Pipeline for one query:
 1. Deterministic pass (CPU-bound, run off the event loop):
    - retrieve catalog candidates (exact n-gram matches plus fuzzy trigram
      matches for misspellings), used as hints for the LLM;
-   - resolve unambiguous countries, states, UK counties, cities, postcodes and location
-     types directly from the catalog (fallback only).
+   - resolve exact countries, states, UK counties, cities, postcodes and location
+     types directly from the catalog, deriving parent filters from its matches.
 2. Every query goes to the LLM. It extracts each location with its scope and
    include/exclude polarity, and corrects misspellings and alternate names
    ("Califrnia" -> California, "Bangalore" -> Bengaluru).
 3. Each LLM value is validated against the catalog: retrieved candidates
    first, then an exact catalog lookup, then the closest catalog spelling.
    Values with no catalog match are dropped, so the LLM cannot invent places.
-4. Gaps are filled with fully resolved deterministic matches. If the LLM
+4. Gaps are filled with catalog-backed deterministic matches. If the LLM
    fails or times out, the deterministic result is used instead.
 
 Every value returned is validated against the location catalog and the UK county label catalog.
@@ -96,6 +96,13 @@ COUNTRY_ALIASES = {
     "u s a": "United States",
     "united states of america": "United States",
     "uae": "United Arab Emirates",
+}
+
+CITY_RENAMES = {
+    "bangalore": "Bengaluru",
+    "bombay": "Mumbai",
+    "madras": "Chennai",
+    "calcutta": "Kolkata",
 }
 
 FIELD_BY_SCOPE = {
@@ -462,10 +469,20 @@ def _location_candidates(query: str, limit: int = MAX_PROMPT_CANDIDATES) -> List
         }
 
     exact_matched_tokens: Set[int] = set(country_tokens)
-    county_tokens: Set[int] = set()
     all_spans = _iter_word_spans(
         words, max(_INDEX.max_state_words, _INDEX.max_county_words, _INDEX.max_city_words)
     )
+    possible_city_spans = [
+        (start, end, span)
+        for start, end, span in all_spans
+        if span in _INDEX.cities
+        and not _is_exact_match_noise(start, end, span)
+        and not _overlaps(start, end, country_tokens)
+        and (
+            not explicit_countries
+            or any(row["country"] in explicit_countries for row in _INDEX.cities[span])
+        )
+    ]
 
     for kind in ("county", "state", "city"):
         names = _INDEX.records(kind)
@@ -475,7 +492,10 @@ def _location_candidates(query: str, limit: int = MAX_PROMPT_CANDIDATES) -> List
                 continue
             if kind == "county" and explicit_countries and "United Kingdom" not in explicit_countries:
                 continue
-            if kind != "county" and _overlaps(start, end, county_tokens):
+            if kind == "county" and any(
+                city_start <= start and end <= city_end and city_end - city_start > end - start
+                for city_start, city_end, _city_span in possible_city_spans
+            ):
                 continue
             if _overlaps(start, end, country_tokens) or _overlaps(start, end, kind_tokens):
                 continue
@@ -483,8 +503,6 @@ def _location_candidates(query: str, limit: int = MAX_PROMPT_CANDIDATES) -> List
                 add(kind, span)
                 kind_tokens.update(range(start, end))
                 exact_matched_tokens.update(range(start, end))
-                if kind == "county":
-                    county_tokens.update(range(start, end))
 
     # Fuzzy-match only the remaining spans that could plausibly be a misspelt place.
     fuzzy_spans = [
@@ -520,13 +538,14 @@ def _find_postcode(query: str) -> Optional[str]:
 
 
 def _fallback_location_items(query: str) -> List[LocationItem]:
-    """Resolve unambiguous catalog locations with exact n-gram lookups (no LLM)."""
+    """Resolve named catalog locations with exact n-gram lookups (no LLM)."""
     normalized_query = _normalize(query)
     words = normalized_query.split()
     scope = _detect_scope(normalized_query)
     postcode = _find_postcode(query)
     items: List[LocationItem] = []
     used_tokens: Set[int] = set()
+    county_tokens: Set[int] = set()
 
     # Countries first: they give context that disambiguates states and cities.
     for start, end, span, canonical in _exact_country_matches(words):
@@ -534,15 +553,34 @@ def _fallback_location_items(query: str) -> List[LocationItem]:
         items.append(_make_item("country", canonical, span, scope, _format_at(words, start)))
 
     query_country = next((item["value"] for item in items if item["type"] == "country"), None)
+    all_spans = _iter_word_spans(
+        words, max(_INDEX.max_state_words, _INDEX.max_county_words, _INDEX.max_city_words)
+    )
+    possible_city_spans = [
+        (start, end, span)
+        for start, end, span in all_spans
+        if span in _INDEX.cities
+        and not _is_exact_match_noise(start, end, span)
+        and (
+            not query_country
+            or any(row["country"] == query_country for row in _INDEX.cities[span])
+        )
+    ]
     # County labels come only from the UK dropdown. Resolve them when the
     # query has no conflicting country context; UK is added during filter build.
     if not query_country or query_country == "United Kingdom":
         for start, end, span in _iter_word_spans(words, _INDEX.max_county_words):
             if _is_exact_match_noise(start, end, span) or _overlaps(start, end, used_tokens):
                 continue
+            if any(
+                city_start <= start and end <= city_end and city_end - city_start > end - start
+                for city_start, city_end, _city_span in possible_city_spans
+            ):
+                continue
             canonical = _INDEX.counties.get(span)
             if canonical:
                 used_tokens.update(range(start, end))
+                county_tokens.update(range(start, end))
                 items.append(_make_item(
                     "county", canonical, canonical, scope, _format_at(words, start),
                     country="United Kingdom",
@@ -562,23 +600,46 @@ def _fallback_location_items(query: str) -> List[LocationItem]:
         # Without a country, a name that is also a city (e.g. "Manchester") is
         # treated as the city, not an unexpected state such as Manchester, Jamaica.
         if not query_country and span in _INDEX.cities:
-            continue
+            parent_of_another_city = any(
+                (city_start, city_end) != (start, end)
+                and any(row["state"] == rows[0]["state"] for row in _INDEX.cities[city_span])
+                for city_start, city_end, city_span in possible_city_spans
+            )
+            if not parent_of_another_city:
+                continue
         canonical = rows[0]["state"]
         matches = _matching_records("state", canonical, country=query_country)
-        if len({(row["country"], row["state"]) for row in matches}) != 1:
+        locations = {(row["country"], row["state"]) for row in matches}
+        if not locations:
             continue
         used_tokens.update(range(start, end))
         if canonical not in mentioned_states:
             mentioned_states.append(canonical)
             items.append(_make_item(
                 "state", canonical, canonical, scope, _format_at(words, start),
-                country=query_country or matches[0]["country"],
+                country=query_country or (matches[0]["country"] if len(locations) == 1 else ""),
             ))
     query_state = mentioned_states[0] if len(mentioned_states) == 1 else None
+    if not query_country and mentioned_states:
+        state_countries = {
+            row["country"]
+            for state_name in mentioned_states
+            for row in _matching_records("state", state_name)
+        }
+        if len(state_countries) == 1:
+            query_country = next(iter(state_countries))
+
+    # A non-UK parent means a same-named UK county is not the requested place.
+    if query_country and query_country != "United Kingdom":
+        items = [item for item in items if item["type"] != "county"]
+        used_tokens.difference_update(county_tokens)
+        county_tokens.clear()
 
     seen_cities: Set[Tuple[str, str, str]] = set()
-    for start, end, span in _iter_word_spans(words, _INDEX.max_city_words):
-        if _is_exact_match_noise(start, end, span) or _overlaps(start, end, used_tokens):
+    for start, end, span in all_spans:
+        if _is_exact_match_noise(start, end, span) or _overlaps(start, end, used_tokens - county_tokens):
+            continue
+        if query_country == "United Kingdom" and _overlaps(start, end, county_tokens):
             continue
         rows = _INDEX.cities.get(span)
         if not rows:
@@ -596,8 +657,8 @@ def _fallback_location_items(query: str) -> List[LocationItem]:
             key = next(iter(locations))
             country, state, city = key
         else:
-            # Same name in several places: keep a city-only filter with empty
-            # parents rather than reporting an ambiguity error.
+            # Same name in several places: keep one city item with empty
+            # parent context rather than reporting an ambiguity error.
             city = sorted(locations)[0][2]
             key, country, state = ("", "", city), "", ""
         if key not in seen_cities:
@@ -673,6 +734,23 @@ def _catalog_candidates_for(kind: str, value: str) -> List[Candidate]:
     ]
 
 
+def _source_names_location(kind: str, value: str, source_text: str) -> bool:
+    """Confirm the extracted type/value is supported by the source phrase itself."""
+    normalized_value = _normalize(value)
+    source_candidates = _location_candidates(source_text)
+    if any(
+        candidate["type"] == kind and _normalize(candidate["value"]) == normalized_value
+        for candidate in source_candidates
+    ):
+        return True
+    if kind == "country":
+        return _closest_country(source_text) == _resolve_country(value)
+    if kind == "city":
+        renamed = CITY_RENAMES.get(_normalize(source_text))
+        return bool(renamed and _normalize(renamed) == normalized_value)
+    return False
+
+
 def _keep_catalog_candidates(payload: Any, candidates: List[Candidate]) -> List[LocationItem]:
     """Keep only model-produced countries, states and cities that exist in the catalog.
 
@@ -684,6 +762,16 @@ def _keep_catalog_candidates(payload: Any, candidates: List[Candidate]) -> List[
     allowed: Dict[Tuple[str, str], List[Candidate]] = defaultdict(list)
     for candidate in candidates:
         allowed[(candidate["type"], _normalize(candidate["value"]))].append(candidate)
+    named_countries = {
+        _normalize(candidate["value"])
+        for candidate in candidates
+        if candidate["type"] == "country"
+    }
+    named_states = {
+        _normalize(candidate["value"])
+        for candidate in candidates
+        if candidate["type"] == "state"
+    }
 
     retained: List[LocationItem] = []
     for raw_item in _normalise_items(payload):
@@ -696,14 +784,22 @@ def _keep_catalog_candidates(payload: Any, candidates: List[Candidate]) -> List[
         value = _clean(item.get("value"))
         country = _clean(item.get("country_context"))
         country = (_resolve_country(country) or country) if country else ""
+        # A model-supplied parent is valid only if that parent also appeared
+        # in the query. Unique parents are inferred below from catalog data.
+        if country and _normalize(country) not in named_countries:
+            country = ""
         if kind == "country":
             # Accept aliases such as "UK" / "USA" for a retrieved country.
             value = _resolve_country(value) or value
         if kind == "county":
-            county_matches = allowed.get((kind, _normalize(value))) or _catalog_candidates_for(kind, value)
+            candidate_matches = allowed.get((kind, _normalize(value)))
+            county_matches = candidate_matches or _catalog_candidates_for(kind, value)
             county_matches = [candidate for candidate in county_matches
                               if candidate["country"] == "United Kingdom"]
-            if not county_matches:
+            if not county_matches or (
+                not candidate_matches
+                and not _source_names_location(kind, value, _clean(item.get("source_text")))
+            ):
                 continue
             if country and country != "United Kingdom":
                 continue
@@ -714,9 +810,16 @@ def _keep_catalog_candidates(payload: Any, candidates: List[Candidate]) -> List[
             continue
         if kind not in {"country", "state", "city"}:
             continue
-        matches = allowed.get((kind, _normalize(value))) or _catalog_candidates_for(kind, value)
+        candidate_matches = allowed.get((kind, _normalize(value)))
+        matches = candidate_matches or _catalog_candidates_for(kind, value)
+        if not candidate_matches and not _source_names_location(kind, value, _clean(item.get("source_text"))):
+            continue
 
         state = _clean(item.get("state_context"))
+        if state and _normalize(state) not in named_states:
+            state = ""
+        item["country_context"] = country
+        item["state_context"] = state
         if country:
             matches = [c for c in matches if _normalize(country) == _normalize(c["country"])]
         if state:
@@ -725,8 +828,7 @@ def _keep_catalog_candidates(payload: Any, candidates: List[Candidate]) -> List[
             continue
 
         item["value"] = matches[0]["value"]
-        # With several same-named places and no context, leave parents as given;
-        # _build_filters then reports or expands the ambiguity.
+        # Infer parent context only when the catalog identifies one location.
         if len(matches) == 1 and kind in {"city", "state"}:
             item["country_context"] = matches[0]["country"]
             item["state_context"] = matches[0]["state"] if kind == "city" else ""
@@ -777,30 +879,45 @@ def _merge_fallback_items(extracted: List[LocationItem], fallback: List[Location
 
     Every deterministic match was also shown to the model as a candidate, so a
     missing one was usually rejected on purpose (e.g. "for sale", "reading
-    list"). Only countries, UK counties, and fully resolved states/cities are re-added, and
-    never a second scope for a place the model already returned, nor a match
-    on words the model already resolved (e.g. "Calcutta" returned as Kolkata).
+    list"). Only catalog-valid matches recognized from the query are re-added,
+    never a second scope for a place the model already returned, nor a match on
+    words the model already resolved (e.g. "Calcutta" returned as Kolkata).
     """
     extracted_keys = {(_clean(item.get("type")).lower(), _normalize(_clean(item.get("value")))) for item in extracted}
-    covered_texts = {_normalize(_clean(item.get("source_text"))) for item in extracted} - {""}
+    covered_texts = [
+        (_clean(item.get("type")).lower(), _normalize(_clean(item.get("source_text"))))
+        for item in extracted
+        if _normalize(_clean(item.get("source_text")))
+    ]
 
     def already_covered(item: LocationItem) -> bool:
+        kind = _clean(item.get("type")).lower()
         text = _normalize(_clean(item.get("source_text")))
-        return any(text in covered or covered in text for covered in covered_texts)
+        for covered_kind, covered in covered_texts:
+            # Preserve both matches when a name is a UK county and a city.
+            if {kind, covered_kind} == {"city", "county"}:
+                continue
+            if text in covered or covered in text:
+                return True
+        return False
 
-    def fully_resolved(item: LocationItem) -> bool:
+    def catalog_valid(item: LocationItem) -> bool:
         kind = item.get("type", "")
         if kind == "city":
-            return bool(item.get("country_context") and item.get("state_context"))
+            return bool(_matching_records(
+                "city", item.get("value", ""),
+                country=item.get("country_context") or None,
+                state=item.get("state_context") or None,
+            ))
         if kind == "state":
-            return bool(item.get("country_context"))
+            return bool(_matching_records("state", item.get("value", ""), country=item.get("country_context") or None))
         if kind == "county":
             return True
         return kind == "country"
 
     return extracted + [
         item for item in fallback
-        if fully_resolved(item)
+        if catalog_valid(item)
         and not already_covered(item)
         and (_clean(item.get("type")).lower(), _normalize(_clean(item.get("value")))) not in extracted_keys
     ]
@@ -865,15 +982,16 @@ def _add_state(filters: Dict[str, LocationFilter], item: LocationItem, column: s
     matches = _matching_records("state", item["value"], country=country)
     state_names = {row["state"] for row in matches}
     countries = {row["country"] for row in matches}
-    if len(state_names) == 1 and len(countries) == 1:
-        _add_value(filters, FIELD_BY_SCOPE[scope]["country"], fmt, value=next(iter(countries)))
-        _add_value(filters, column, fmt, value=next(iter(state_names)))
-    elif state_names:
-        _add_value(filters, column, fmt, value=sorted(state_names)[0])
-        _add_value(filters, column, fmt,
-                   reason=f"'{source_text}' occurs in more than one country; specify the country to disambiguate it")
-    else:
+    if not state_names:
         _add_value(filters, column, fmt, reason=_not_in_catalog(source_text))
+        return
+
+    # Keep the requested state and carry its polarity through every matching
+    # parent country, including when the state name is shared across countries.
+    for parent_country in sorted(countries):
+        _add_value(filters, FIELD_BY_SCOPE[scope]["country"], fmt, value=parent_country)
+    for state_name in sorted(state_names):
+        _add_value(filters, column, fmt, value=state_name)
 
 
 def _add_city(
@@ -903,8 +1021,78 @@ def _add_city(
 def _build_filters(query: str, payload: Any) -> List[LocationFilter]:
     """Turn location items into validated, catalog-canonical filter blocks."""
     filters: Dict[str, LocationFilter] = {}
+    items = _sanitize_items(query, payload)
 
-    for item in _sanitize_items(query, payload):
+    named_countries = {
+        _resolve_country(item["value"])
+        for item in items
+        if item["type"] == "country" and _resolve_country(item["value"])
+    }
+    named_states = {
+        _normalize(item["value"]): item["value"]
+        for item in items
+        if item["type"] == "state"
+    }
+    states_used_as_city_parents: Set[str] = set()
+    for item in items:
+        if item["type"] != "city":
+            continue
+        for state_key, state_name in named_states.items():
+            if _normalize(item["value"]) == state_key:
+                continue
+            if _matching_records(
+                "city", item["value"], country=item["country"] or None, state=state_name,
+            ):
+                states_used_as_city_parents.add(state_key)
+    if states_used_as_city_parents:
+        items = [
+            item for item in items
+            if not (
+                item["type"] == "city"
+                and _normalize(item["value"]) in states_used_as_city_parents
+            )
+        ]
+    explicit_parent_countries = set(named_countries)
+    for item in items:
+        if item["type"] != "state":
+            continue
+        if item["country"]:
+            explicit_parent_countries.add(item["country"])
+        else:
+            explicit_parent_countries.update(
+                row["country"] for row in _matching_records("state", item["value"])
+            )
+    parent_context_country = (
+        next(iter(explicit_parent_countries))
+        if len(explicit_parent_countries) == 1
+        else None
+    )
+    if parent_context_country and parent_context_country != "United Kingdom":
+        items = [item for item in items if item["type"] != "county"]
+    county_names = {
+        _normalize(item["value"])
+        for item in items
+        if item["type"] == "county"
+    }
+
+    # Apply named query context to city matches even when the model left its
+    # context fields empty. This narrows a shared name to the named parent.
+    for item in items:
+        if item["type"] not in {"state", "city"}:
+            continue
+        if not item["country"] and len(named_countries) == 1:
+            item["country"] = next(iter(named_countries))
+        if item["type"] == "city" and not item["state"] and len(named_states) == 1:
+            item["state"] = next(iter(named_states.values()))
+        if not item["country"] and item["state"]:
+            state_countries = {
+                row["country"]
+                for row in _matching_records("state", item["state"])
+            }
+            if len(state_countries) == 1:
+                item["country"] = next(iter(state_countries))
+
+    for item in items:
         entity_type, scope, fmt = item["type"], item["scope"], item["format"]
         source_text, value = item["source_text"], item["value"]
 
@@ -965,6 +1153,14 @@ def _build_filters(query: str, payload: Any) -> List[LocationFilter]:
         if entity_type == "state":
             _add_state(filters, item, column, country)
         else:
+            # In UK context, a shared UK county/city name resolves to the
+            # county filter. Without that context, keep both catalog matches.
+            if (
+                entity_type == "city"
+                and parent_context_country == "United Kingdom"
+                and _normalize(value) in county_names
+            ):
+                continue
             _add_city(filters, item, column, country, state)
 
     return list(filters.values())
@@ -1039,8 +1235,21 @@ async def extract_location_filters(query: str) -> List[LocationFilter]:
         return _build_filters(query, deterministic)
     if _EXCLUSION_CUE_RE.search(_normalize(query)):
         # Preserve model polarity for ordinary locations. UK counties are a
-        # separately catalogued label set, so restore any exact county match
-        # the model omitted using deterministic polarity detection.
+        # separately catalogued label set, so restore exact county matches and
+        # any same-name city match the model omitted using deterministic polarity.
         county_fallback = [item for item in deterministic if item["type"] == "county"]
-        return _build_filters(query, _merge_fallback_items(extracted, county_fallback))
+        county_sources = {_normalize(item["source_text"]) for item in county_fallback}
+        overlapping_cities = [
+            item for item in deterministic
+            if item["type"] == "city" and _normalize(item["source_text"]) in county_sources
+        ]
+        named_parent_fallback = (
+            [item for item in deterministic if item["type"] in {"country", "state"}]
+            if overlapping_cities
+            else []
+        )
+        return _build_filters(
+            query,
+            _merge_fallback_items(extracted, county_fallback + overlapping_cities + named_parent_fallback),
+        )
     return _build_filters(query, _merge_fallback_items(extracted, deterministic))

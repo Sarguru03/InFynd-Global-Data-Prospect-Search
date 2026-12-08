@@ -381,7 +381,7 @@ curl -X POST 'http://127.0.0.1:5006/global/industry_filter' \
 
 ### 3. `POST /global/location_filter`
 
-Extracts location filters and validates countries, states, and cities against `AI_Location/Config/country_state_city.json`, plus UK county labels from `AI_Location/Config/uk_counties.json`. County filters use `office_county`, `hq_county`, or `contact_county`; a positive county selection also includes United Kingdom in the matching country field. Excluding a county excludes only that county so other UK counties remain eligible. This applies to office, HQ, and contact scopes.
+Extracts location filters and validates countries, states, and cities against `AI_Location/Config/country_state_city.json`, plus UK county labels from `AI_Location/Config/uk_counties.json`. A city or state name adds all matching catalog parent countries and states using the same include/exclude direction; when the query names a parent, matches are limited to that context. If an unqualified name matches both a UK county and a city, both are included; UK country or state context selects the county match, while a named non-UK parent selects matching cities. County filters use `office_county`, `hq_county`, or `contact_county`; a positive county selection also includes United Kingdom in the matching country field. Excluding a county excludes only that county so other UK counties remain eligible. This applies to office, HQ, and contact scopes.
 
 **Request Body:**
 
