@@ -41,7 +41,7 @@ def log_json(data):
 client = LLMClient(observation_name="global_chat_tool_planner")
 
 MODEL_NAME = os.getenv("LLMMODEL", "gpt-4.1-mini")
-REQUEST_CACHE_VERSION = "location_exclusion_hierarchy_v15"
+REQUEST_CACHE_VERSION = "location_uk_county_hierarchy_v16"
 
 # Initialize Services
 redis_handler = RedisHandler()
@@ -160,7 +160,7 @@ class Orchestrator:
         elif tool_name == "global_extract_signals":
             cache_args["_cache_version"] = "intent_signals_prompt_v2"
         elif tool_name == "global_extract_location":
-            cache_args["_cache_version"] = "location_hierarchy_prompt_v10"
+            cache_args["_cache_version"] = "location_uk_county_prompt_v11"
         elif tool_name == "global_match_job_title":
             cache_args["_cache_version"] = "jobtitle_suggester_prompt_v3"
         elif tool_name == "global_extract_company_size_rev":

@@ -5,7 +5,7 @@ Pipeline for one query:
 1. Deterministic pass (CPU-bound, run off the event loop):
    - retrieve catalog candidates (exact n-gram matches plus fuzzy trigram
      matches for misspellings), used as hints for the LLM;
-   - resolve unambiguous countries, states, cities, postcodes and location
+   - resolve unambiguous countries, states, UK counties, cities, postcodes and location
      types directly from the catalog (fallback only).
 2. Every query goes to the LLM. It extracts each location with its scope and
    include/exclude polarity, and corrects misspellings and alternate names
@@ -16,7 +16,7 @@ Pipeline for one query:
 4. Gaps are filled with fully resolved deterministic matches. If the LLM
    fails or times out, the deterministic result is used instead.
 
-Every value returned is validated against ``Config/country_state_city.json``.
+Every value returned is validated against the location catalog and the UK county label catalog.
 """
 
 from __future__ import annotations
@@ -45,6 +45,7 @@ logger = logging.getLogger(__name__)
 
 MODULE_DIR = Path(__file__).resolve().parent
 DATA_PATH = MODULE_DIR / "Config" / "country_state_city.json"
+COUNTY_DATA_PATH = MODULE_DIR / "Config" / "uk_counties.json"
 PROMPT_PATH = MODULE_DIR / "prompts" / "location_classifier.jinja2"
 
 # A location item as produced by the LLM or the deterministic pass.
@@ -82,7 +83,7 @@ EXCLUDE = "exclude"
 SCOPE_OFFICE = "office"
 SCOPE_HQ = "hq"
 SCOPE_CONTACT = "contact"
-ENTITY_TYPES = frozenset({"country", "state", "city", "postcode", "location_type"})
+ENTITY_TYPES = frozenset({"country", "state", "county", "city", "postcode", "location_type"})
 
 COUNTRY_ALIASES = {
     "uk": "United Kingdom",
@@ -101,17 +102,20 @@ FIELD_BY_SCOPE = {
     SCOPE_OFFICE: {
         "country": "office_country",
         "state": "office_state",
+        "county": "office_county",
         "city": "office_city",
         "postcode": "office_postcode",
     },
     SCOPE_CONTACT: {
         "country": "contact_country",
         "state": "contact_state",
+        "county": "contact_county",
         "city": "contact_city",
     },
     SCOPE_HQ: {
         "country": "hq_country",
         "state": "hq_state",
+        "county": "hq_county",
         "city": "hq_city",
     },
 }
@@ -282,16 +286,23 @@ class _LocationIndex:
 
     countries: frozenset
     country_lookup: Dict[str, str]           # normalized name/alias -> canonical country
+    counties: Dict[str, str]                 # normalized UK county -> canonical county label
     states: Dict[str, List[Dict[str, str]]]  # normalized state -> catalog rows
     cities: Dict[str, List[Dict[str, str]]]  # normalized city -> catalog rows
     trigrams: Dict[str, Dict[str, Set[str]]]  # kind -> trigram -> normalized names
     trigram_counts: Dict[str, Dict[str, int]]  # kind -> normalized name -> trigram count
     max_country_words: int
     max_state_words: int
+    max_county_words: int
     max_city_words: int
 
     def records(self, kind: str) -> Dict[str, List[Dict[str, str]]]:
-        return self.states if kind == "state" else self.cities
+        if kind == "state":
+            return self.states
+        if kind == "county":
+            return {name: [{"county": county, "country": "United Kingdom", "state": ""}]
+                    for name, county in self.counties.items()}
+        return self.cities
 
 
 def _build_location_index(path: Path = DATA_PATH) -> _LocationIndex:
@@ -310,6 +321,15 @@ def _build_location_index(path: Path = DATA_PATH) -> _LocationIndex:
         {_normalize(alias): canonical for alias, canonical in COUNTRY_ALIASES.items() if canonical in countries}
     )
 
+    try:
+        with COUNTY_DATA_PATH.open(encoding="utf-8") as handle:
+            county_labels = json.load(handle)
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RuntimeError(f"Cannot load UK county labels from {COUNTY_DATA_PATH}: {exc}") from exc
+    if not isinstance(county_labels, list) or any(not isinstance(label, str) for label in county_labels):
+        raise RuntimeError(f"UK county labels in {COUNTY_DATA_PATH} must be a JSON list of strings")
+    counties = {_normalize(label): label.strip() for label in county_labels if label.strip()}
+
     states: Dict[str, List[Dict[str, str]]] = defaultdict(list)
     cities: Dict[str, List[Dict[str, str]]] = defaultdict(list)
     for row in records:
@@ -318,9 +338,11 @@ def _build_location_index(path: Path = DATA_PATH) -> _LocationIndex:
         if row.get("city"):
             cities[_normalize(row["city"])].append(row)
 
-    trigrams: Dict[str, Dict[str, Set[str]]] = {"state": defaultdict(set), "city": defaultdict(set)}
-    trigram_counts: Dict[str, Dict[str, int]] = {"state": {}, "city": {}}
-    for kind, names in (("state", states.keys()), ("city", cities.keys())):
+    trigrams: Dict[str, Dict[str, Set[str]]] = {
+        "state": defaultdict(set), "county": defaultdict(set), "city": defaultdict(set),
+    }
+    trigram_counts: Dict[str, Dict[str, int]] = {"state": {}, "county": {}, "city": {}}
+    for kind, names in (("state", states.keys()), ("county", counties.keys()), ("city", cities.keys())):
         for name in names:
             name_trigrams = _trigrams(name)
             trigram_counts[kind][name] = len(name_trigrams)
@@ -333,17 +355,19 @@ def _build_location_index(path: Path = DATA_PATH) -> _LocationIndex:
     index = _LocationIndex(
         countries=countries,
         country_lookup=country_lookup,
+        counties=counties,
         states=dict(states),
         cities=dict(cities),
         trigrams={kind: dict(table) for kind, table in trigrams.items()},
         trigram_counts=trigram_counts,
         max_country_words=max_words(country_lookup),
         max_state_words=max_words(states),
+        max_county_words=max_words(counties),
         max_city_words=max_words(cities),
     )
     logger.info(
-        "Loaded location reference data: %d rows, %d countries, %d states, %d cities in %.2fs",
-        len(records), len(countries), len(states), len(cities), time.perf_counter() - started,
+        "Loaded location data: %d rows, %d countries, %d states, %d UK counties, %d cities in %.2fs",
+        len(records), len(countries), len(states), len(counties), len(cities), time.perf_counter() - started,
     )
     return index
 
@@ -429,20 +453,29 @@ def _location_candidates(query: str, limit: int = MAX_PROMPT_CANDIDATES) -> List
             candidates[(kind, json.dumps(item, sort_keys=True))] = item
 
     country_tokens: Set[int] = set()
+    explicit_countries: Set[str] = set()
     for start, end, _span, canonical in _exact_country_matches(words):
         country_tokens.update(range(start, end))
+        explicit_countries.add(canonical)
         candidates[("country", _normalize(canonical))] = {
             "type": "country", "value": canonical, "country": canonical, "state": "",
         }
 
     exact_matched_tokens: Set[int] = set(country_tokens)
-    all_spans = _iter_word_spans(words, max(_INDEX.max_state_words, _INDEX.max_city_words))
+    county_tokens: Set[int] = set()
+    all_spans = _iter_word_spans(
+        words, max(_INDEX.max_state_words, _INDEX.max_county_words, _INDEX.max_city_words)
+    )
 
-    for kind in ("state", "city"):
+    for kind in ("county", "state", "city"):
         names = _INDEX.records(kind)
         kind_tokens: Set[int] = set()
         for start, end, span in all_spans:
             if _is_exact_match_noise(start, end, span):
+                continue
+            if kind == "county" and explicit_countries and "United Kingdom" not in explicit_countries:
+                continue
+            if kind != "county" and _overlaps(start, end, county_tokens):
                 continue
             if _overlaps(start, end, country_tokens) or _overlaps(start, end, kind_tokens):
                 continue
@@ -450,6 +483,8 @@ def _location_candidates(query: str, limit: int = MAX_PROMPT_CANDIDATES) -> List
                 add(kind, span)
                 kind_tokens.update(range(start, end))
                 exact_matched_tokens.update(range(start, end))
+                if kind == "county":
+                    county_tokens.update(range(start, end))
 
     # Fuzzy-match only the remaining spans that could plausibly be a misspelt place.
     fuzzy_spans = [
@@ -462,13 +497,13 @@ def _location_candidates(query: str, limit: int = MAX_PROMPT_CANDIDATES) -> List
         and not (end - start > 1 and any(tok in _SINGLE_WORD_STOPWORDS for tok in words[start:end]))
     ]
     for span in fuzzy_spans:
-        for kind in ("state", "city"):
+        for kind in ("county", "state", "city"):
             for name in _fuzzy_names(kind, span):
                 add(kind, name)
 
     # Cities before broad state names so common state names do not crowd the
     # requested city out of the compact prompt.
-    priority = {"country": 0, "city": 1, "state": 2}
+    priority = {"country": 0, "city": 1, "county": 2, "state": 3}
     ordered = sorted(candidates.values(), key=lambda item: priority.get(item["type"], 3))
     return ordered[:limit]
 
@@ -499,6 +534,20 @@ def _fallback_location_items(query: str) -> List[LocationItem]:
         items.append(_make_item("country", canonical, span, scope, _format_at(words, start)))
 
     query_country = next((item["value"] for item in items if item["type"] == "country"), None)
+    # County labels come only from the UK dropdown. Resolve them when the
+    # query has no conflicting country context; UK is added during filter build.
+    if not query_country or query_country == "United Kingdom":
+        for start, end, span in _iter_word_spans(words, _INDEX.max_county_words):
+            if _is_exact_match_noise(start, end, span) or _overlaps(start, end, used_tokens):
+                continue
+            canonical = _INDEX.counties.get(span)
+            if canonical:
+                used_tokens.update(range(start, end))
+                items.append(_make_item(
+                    "county", canonical, canonical, scope, _format_at(words, start),
+                    country="United Kingdom",
+                ))
+
     # A UK postcode disambiguates names such as Bristol when no country is given.
     if postcode and _UK_POSTCODE_PREFIX_RE.match(postcode):
         query_country = query_country or _INDEX.country_lookup.get("united kingdom")
@@ -645,15 +694,28 @@ def _keep_catalog_candidates(payload: Any, candidates: List[Candidate]) -> List[
             continue
 
         value = _clean(item.get("value"))
+        country = _clean(item.get("country_context"))
+        country = (_resolve_country(country) or country) if country else ""
         if kind == "country":
             # Accept aliases such as "UK" / "USA" for a retrieved country.
             value = _resolve_country(value) or value
+        if kind == "county":
+            county_matches = allowed.get((kind, _normalize(value))) or _catalog_candidates_for(kind, value)
+            county_matches = [candidate for candidate in county_matches
+                              if candidate["country"] == "United Kingdom"]
+            if not county_matches:
+                continue
+            if country and country != "United Kingdom":
+                continue
+            item["value"] = county_matches[0]["value"]
+            item["country_context"] = "United Kingdom"
+            item["state_context"] = ""
+            retained.append(item)
+            continue
         if kind not in {"country", "state", "city"}:
             continue
         matches = allowed.get((kind, _normalize(value))) or _catalog_candidates_for(kind, value)
 
-        country = _clean(item.get("country_context"))
-        country = (_resolve_country(country) or country) if country else ""
         state = _clean(item.get("state_context"))
         if country:
             matches = [c for c in matches if _normalize(country) == _normalize(c["country"])]
@@ -715,7 +777,7 @@ def _merge_fallback_items(extracted: List[LocationItem], fallback: List[Location
 
     Every deterministic match was also shown to the model as a candidate, so a
     missing one was usually rejected on purpose (e.g. "for sale", "reading
-    list"). Only countries and fully resolved states/cities are re-added, and
+    list"). Only countries, UK counties, and fully resolved states/cities are re-added, and
     never a second scope for a place the model already returned, nor a match
     on words the model already resolved (e.g. "Calcutta" returned as Kolkata).
     """
@@ -732,6 +794,8 @@ def _merge_fallback_items(extracted: List[LocationItem], fallback: List[Location
             return bool(item.get("country_context") and item.get("state_context"))
         if kind == "state":
             return bool(item.get("country_context"))
+        if kind == "county":
+            return True
         return kind == "country"
 
     return extracted + [
@@ -875,6 +939,20 @@ def _build_filters(query: str, payload: Any) -> List[LocationFilter]:
             _add_value(filters, column, fmt, value=value or source_text)
             continue
 
+        if entity_type == "county":
+            county = _INDEX.counties.get(_normalize(value))
+            if county:
+                # Add the UK parent for a positive county selection. For an
+                # excluded county, excluding the country would remove every
+                # UK county, so keep that exclusion at county level only.
+                if fmt == INCLUDE:
+                    _add_value(filters, FIELD_BY_SCOPE[scope]["country"], INCLUDE,
+                               value="United Kingdom")
+                _add_value(filters, column, fmt, value=county)
+            else:
+                _add_value(filters, column, fmt, reason=_not_in_catalog(source_text))
+            continue
+
         state: Optional[str] = None
         if state_text:
             state_names = {row["state"] for row in _matching_records("state", state_text, country=country)}
@@ -939,7 +1017,8 @@ async def extract_location_filters(query: str) -> List[LocationFilter]:
     Returns a list of filter blocks such as
     ``{"column_name": "office_city", "inclusion": ["London"], "exclusion": [], "reasoning": []}``
     for the office_*, hq_*, contact_* and office_location_type columns. Every
-    country, state and city is a canonical name from the reference data;
+    country, state and city is a canonical name from the reference data; UK
+    counties are canonical labels from ``Config/uk_counties.json``.
     ``reasoning`` explains values that could not be applied. Returns [] when
     the query names no location.
     """
@@ -959,6 +1038,9 @@ async def extract_location_filters(query: str) -> List[LocationFilter]:
     if not extracted:
         return _build_filters(query, deterministic)
     if _EXCLUSION_CUE_RE.search(_normalize(query)):
-        # With exclusions, the model's per-location polarity is authoritative.
-        return _build_filters(query, extracted)
+        # Preserve model polarity for ordinary locations. UK counties are a
+        # separately catalogued label set, so restore any exact county match
+        # the model omitted using deterministic polarity detection.
+        county_fallback = [item for item in deterministic if item["type"] == "county"]
+        return _build_filters(query, _merge_fallback_items(extracted, county_fallback))
     return _build_filters(query, _merge_fallback_items(extracted, deterministic))

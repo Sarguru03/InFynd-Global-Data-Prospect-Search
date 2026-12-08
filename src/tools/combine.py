@@ -13,9 +13,9 @@ COLUMN_DEFAULTS = {
 }
 
 ALL_FILTER_COLUMNS = [
-    "office_country", "office_state", "office_city", "office_postcode", "office_location_type",
-    "hq_country", "hq_state", "hq_city",
-    "contact_country", "contact_state", "contact_city",
+    "office_country", "office_state", "office_county", "office_city", "office_postcode", "office_location_type",
+    "hq_country", "hq_state", "hq_county", "hq_city",
+    "contact_country", "contact_state", "contact_county", "contact_city",
     "company_employee_range", "company_revenue_range",
     "company_name", "website_url", "company_type", "company_sic_code", "company_primary_phone", "company_primary_email",
     "Products_&_services",

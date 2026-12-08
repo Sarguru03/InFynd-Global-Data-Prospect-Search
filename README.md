@@ -68,7 +68,7 @@ mcp_server_global/
     │   ├── AI_Location/
     │   │   ├── __init__.py                 # Public classifier interface
     │   │   ├── location_classifier.py      # Location hierarchy extraction
-    │   │   ├── Config/                     # Country/state/city reference JSON
+    │   │   ├── Config/                     # Country/state/city data and UK county labels
     │   │   └── prompts/                    # Location extraction prompt
     │   ├── AI_Jobtitle/                    # Job-title suggestion interface and level/function data
     │   ├── AI_Signals/                     # Intent category/topic catalog and classifier
@@ -161,6 +161,12 @@ Use a unique `conv_id` for each new conversation. Reuse it to continue that conv
       "reasoning": []
     },
     {
+      "column_name": "office_county",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
       "column_name": "office_city",
       "inclusion": ["London"],
       "exclusion": [],
@@ -191,6 +197,12 @@ Use a unique `conv_id` for each new conversation. Reuse it to continue that conv
       "reasoning": []
     },
     {
+      "column_name": "hq_county",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
       "column_name": "hq_city",
       "inclusion": [],
       "exclusion": [],
@@ -204,6 +216,12 @@ Use a unique `conv_id` for each new conversation. Reuse it to continue that conv
     },
     {
       "column_name": "contact_state",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
+      "column_name": "contact_county",
       "inclusion": [],
       "exclusion": [],
       "reasoning": []
@@ -324,7 +342,7 @@ Use a unique `conv_id` for each new conversation. Reuse it to continue that conv
 }
 ```
 
-`filter_response` includes all 29 active filter columns. Company name and website are separate filters: `company_name` contains the company name, and `website_url` contains its website or domain. Other company detail filters are `company_type` (legal structure), `company_primary_phone`, and `company_primary_email`. `Products_&_services` is `Product`, `Services`, or `Solutions` only when the user explicitly asks for one of those business-model types; otherwise its `value` is `null`. In particular, "professional services companies" alone does not select `Services`. Other unrequested filters contain their default empty values; `contactability` uses the special structure shown above. Intent signals are returned in `intent_category` and `intent_topic`: a direct category request populates only `intent_category`, while a matched topic/value populates both fields.
+`filter_response` includes all 33 active filter columns. Company name and website are separate filters: `company_name` contains the company name, and `website_url` contains its website or domain. Other company detail filters are `company_type` (legal structure), `company_primary_phone`, and `company_primary_email`. `Products_&_services` is `Product`, `Services`, or `Solutions` only when the user explicitly asks for one of those business-model types; otherwise its `value` is `null`. In particular, "professional services companies" alone does not select `Services`. Other unrequested filters contain their default empty values; `contactability` uses the special structure shown above. Intent signals are returned in `intent_category` and `intent_topic`: a direct category request populates only `intent_category`, while a matched topic/value populates both fields.
 
 ---
 
@@ -363,7 +381,7 @@ curl -X POST 'http://127.0.0.1:5006/global/industry_filter' \
 
 ### 3. `POST /global/location_filter`
 
-Extracts location filters and validates countries, states, and cities against `AI_Location/Config/country_state_city.json`. Country-only requests return the country; state requests also return the country; city requests return country, state, and city. This applies to office, HQ, and contact scopes.
+Extracts location filters and validates countries, states, and cities against `AI_Location/Config/country_state_city.json`, plus UK county labels from `AI_Location/Config/uk_counties.json`. County filters use `office_county`, `hq_county`, or `contact_county`; a positive county selection also includes United Kingdom in the matching country field. Excluding a county excludes only that county so other UK counties remain eligible. This applies to office, HQ, and contact scopes.
 
 **Request Body:**
 
@@ -388,6 +406,8 @@ curl -X POST 'http://127.0.0.1:5006/global/location_filter' \
   {"column_name": "office_city", "inclusion": ["Seattle"], "exclusion": [], "reasoning": []}
 ]
 ```
+
+For a UK county request such as `UK companies in Oxfordshire, excluding Kent`, the location filters include `United Kingdom` and `Oxfordshire`, with `Kent` in the county exclusion list. The country is not excluded, so other UK counties remain eligible.
 
 ---
 
@@ -634,7 +654,7 @@ Nine specialized tools that each handle a specific filter domain:
 ### AI Modules (`src/global_data/`)
 
 - **AI_Industry:** Sends only `sector 1.json` to the LLM. That file nests canonical industries under sectors, allowing the classifier to return matching industry labels and an unambiguous parent sector. Industry filter responses omit reasoning fields.
-- **AI_Location:** Uses the supplied country/state/city JSON data to validate location results and return the requested hierarchy (country; country and state; or country, state, and city).
+- **AI_Location:** Uses the supplied country/state/city JSON data and distinct UK county labels to validate location results and return the requested hierarchy (UK county; country and state; or country, state, and city).
 - **AI_Jobtitle:** Provides LLM-generated job-title suggestions; level and function values use the supplied JSON lists.
 
 ### Caching & Persistence
