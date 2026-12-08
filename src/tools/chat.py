@@ -5,7 +5,7 @@ from typing import Any, Optional
 
 import aiofiles
 
-from src.utils.llm import LLMClient
+from src.utils import LLMClient
 
 logger = logging.getLogger(__name__)
 
@@ -105,7 +105,7 @@ async def generate_conversation_response(
             filter_results=json.dumps(filter_results, indent=2),
         )
         
-        client = LLMClient(observation_name="conversation_response")
+        client = LLMClient(observation_name="generate_conversation_response")
         response_text = await client.complete(
             prompt="Generate response based on the system instructions.",
             system_prompt=prompt,

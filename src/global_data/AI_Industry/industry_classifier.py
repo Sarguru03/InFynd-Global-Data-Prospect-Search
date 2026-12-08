@@ -11,7 +11,7 @@ from typing import Any, Dict, List
 
 from jinja2 import Template
 
-from src.utils.llm import LLMClient
+from src.utils import LLMClient
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +47,7 @@ _client: LLMClient | None = None
 def _get_client() -> LLMClient:
     global _client
     if _client is None:
-        _client = LLMClient(observation_name="industry_filter_classification")
+        _client = LLMClient(observation_name="global_classify_industry")
     return _client
 
 
@@ -189,7 +189,7 @@ async def classify_industry_query(query: str) -> Dict[str, Dict[str, List[str]]]
         payload = await _get_client().complete_json(
             prompt=query,
             system_prompt=_render_system_prompt(),
-            observation_name="industry_filter_classification",
+            observation_name="global_classify_industry",
         )
         return _build_result(query, payload)
     except Exception:

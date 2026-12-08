@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 from jinja2 import Template
 from langfuse import observe
 
-from src.utils.llm import LLMClient
+from src.utils import LLMClient, RedisHandler
 from src.tools import (
     generate_conversation_response,
     global_classify_industry_tool,
@@ -18,13 +18,12 @@ from src.tools import (
     global_extract_company_size_rev_tool,
     global_extract_contact_info_tool,
     global_extract_location_tool,
-    global_extract_marketing_touchpoint_tool,
+    global_extract_contactability_tool,
     global_extract_products_services_tool,
     global_extract_signals_tool,
     global_extract_sic_code_tool,
     global_match_job_title_tool,
 )
-from src.utils.redis_handler import RedisHandler
 
 load_dotenv()
 
@@ -39,10 +38,10 @@ def log_json(data):
 
 
 # Initialize LLM Client
-client = LLMClient(observation_name="orchestrator_plan")
+client = LLMClient(observation_name="global_chat_tool_planner")
 
 MODEL_NAME = os.getenv("LLMMODEL", "gpt-4.1-mini")
-REQUEST_CACHE_VERSION = "sic_code_orchestrator_v13"
+REQUEST_CACHE_VERSION = "location_exclusion_hierarchy_v15"
 
 # Initialize Services
 redis_handler = RedisHandler()
@@ -54,7 +53,7 @@ TOOL_MAP = {
     "global_extract_location": global_extract_location_tool,
     "global_extract_company_info": global_extract_company_info_tool,
     "global_extract_products_services": global_extract_products_services_tool,
-    "global_extract_marketing_touchpoint": global_extract_marketing_touchpoint_tool,
+    "global_extract_contactability": global_extract_contactability_tool,
     "global_extract_signals": global_extract_signals_tool,
     "global_extract_contact_info": global_extract_contact_info_tool,
     "global_extract_sic_code": global_extract_sic_code_tool,
@@ -156,12 +155,12 @@ class Orchestrator:
         cache_args = dict(tool_args)
         if tool_name == "global_classify_industry":
             cache_args["_cache_version"] = "industry_classifier_prompt_v5"
-        elif tool_name == "global_extract_marketing_touchpoint":
-            cache_args["_cache_version"] = "contactability_prompt_v4"
+        elif tool_name == "global_extract_contactability":
+            cache_args["_cache_version"] = "contactability_prompt_v5"
         elif tool_name == "global_extract_signals":
             cache_args["_cache_version"] = "intent_signals_prompt_v2"
         elif tool_name == "global_extract_location":
-            cache_args["_cache_version"] = "location_hierarchy_prompt_v6"
+            cache_args["_cache_version"] = "location_hierarchy_prompt_v10"
         elif tool_name == "global_match_job_title":
             cache_args["_cache_version"] = "jobtitle_suggester_prompt_v3"
         elif tool_name == "global_extract_company_size_rev":
@@ -314,30 +313,6 @@ class Orchestrator:
         # 2. Execute Tool Plan
         collected_results = await self._execute_plan(tool_plan)
 
-        # Contactability is intentionally strict: use only canonical values
-        # the user named explicitly, regardless of planner or tool output.
-        explicit_contactability = [
-            value for value in (
-                "Company Emailable", "Company Phoneable", "Contact Emailable", "Contact Phoneable"
-            ) if value.casefold() in user_input.casefold()
-        ]
-        for index, result in enumerate(collected_results):
-            if isinstance(result, list):
-                collected_results[index] = [
-                    item for item in result
-                    if not (isinstance(item, dict) and item.get("column_name") == "contactability")
-                ]
-            elif isinstance(result, dict) and result.get("column_name") == "contactability":
-                collected_results[index] = None
-        if explicit_contactability:
-            operator = "OR" if " or " in user_input.casefold() else "AND"
-            collected_results.append([{
-                "column_name": "contactability",
-                "inclusion": explicit_contactability,
-                "operator": operator,
-                "reasoning": [],
-            }])
-        
         # 3. Generate Final Response
         final_response = await self._create_response(
             user_input,

@@ -10,7 +10,7 @@ from typing import Any
 
 from jinja2 import Template
 
-from src.utils.llm import LLMClient
+from src.utils import LLMClient
 
 logger = logging.getLogger(__name__)
 MODULE_DIR = Path(__file__).resolve().parent
@@ -27,7 +27,7 @@ _client: LLMClient | None = None
 def _get_client() -> LLMClient:
     global _client
     if _client is None:
-        _client = LLMClient(observation_name="sic_code_classification")
+        _client = LLMClient(observation_name="global_extract_sic_code")
     return _client
 
 
@@ -100,7 +100,7 @@ async def classify_sic_codes(query: str) -> list[dict[str, Any]]:
         payload = await _get_client().complete_json(
             prompt=query,
             system_prompt=_render_prompt(),
-            observation_name="sic_code_classification",
+            observation_name="global_extract_sic_code",
         )
     except Exception:
         logger.exception("SIC code extraction failed; retaining only explicit catalog codes")

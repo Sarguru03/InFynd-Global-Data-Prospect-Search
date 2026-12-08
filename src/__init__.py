@@ -4,7 +4,7 @@ from .tools import generate_conversation_response, global_combine_results_tool
 from .global_data.AI_Industry import classify_industry_query
 from .global_data.AI_Jobtitle import suggest_job_titles
 from .global_data.AI_Location import extract_location_filters
-from .global_data.AI_Signals.signals_classifier import classify_intent_signals
+from .global_data.AI_Signals import classify_intent_signals
 from .utils import MongoHandler, RedisHandler, transcribe_local
 from .agent import TOOL_MAP, orchestrator
 

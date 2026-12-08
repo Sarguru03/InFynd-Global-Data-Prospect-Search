@@ -8,7 +8,7 @@ from .contact import global_extract_contact_info_tool
 from .industry import global_classify_industry_tool
 from .job_title import global_match_job_title_tool
 from .location import global_extract_location_tool
-from .marketing_touchpoint import global_extract_marketing_touchpoint_tool
+from .contactability import global_extract_contactability_tool
 from .products_services import global_extract_products_services_tool
 from .signals import global_extract_signals_tool
 from .sic_code import global_extract_sic_code_tool
@@ -22,7 +22,7 @@ __all__ = [
     "global_extract_location_tool",
     "global_extract_company_info_tool",
     "global_extract_products_services_tool",
-    "global_extract_marketing_touchpoint_tool",
+    "global_extract_contactability_tool",
     "global_extract_signals_tool",
     "global_extract_sic_code_tool",
     "global_extract_contact_info_tool",

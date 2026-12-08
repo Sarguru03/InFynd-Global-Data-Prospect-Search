@@ -84,13 +84,13 @@ mcp_server_global/
     │   ├── industry.py             # Industry classification wrapper
     │   ├── job_title.py            # Job title matching wrapper
     │   ├── location.py             # Location extraction wrapper
-    │   ├── marketing_touchpoint.py # Company/contact contactability extraction
+    │   ├── contactability.py      # Company/contact contactability extraction
     │   ├── products_services.py    # Explicit Product/Services/Solutions business model
     │   └── signals.py              # Intent category/topic extraction tool
     ├── prompts/                    # Jinja2 prompt templates for LLM tools
     │   ├── company_size_rev.jinja2
     │   ├── contact.jinja2
-    │   ├── marketing_touchpoint.jinja2
+    │   ├── contactability.jinja2
     ├── utils/
     │   ├── llm.py                  # Async OpenAI client with Langfuse
     │   ├── mongo_handler.py        # MongoDB session CRUD & filter merging
@@ -627,7 +627,7 @@ Nine specialized tools that each handle a specific filter domain:
 | `global_extract_location`             | Country/state/city hierarchy and location scope           |
 | `global_extract_company_info`         | Company name, type, website, phone, email                 |
 | `global_extract_products_services`    | Explicit Product / Services / Solutions business model    |
-| `global_extract_marketing_touchpoint` | Company/contact contactability values                    |
+| `global_extract_contactability` | Company/contact contactability values                    |
 | `global_extract_contact_info`         | Contact name, job title details                           |
 | `global_extract_signals`               | Explicit intent category/topic filters                    |
 

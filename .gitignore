@@ -7,3 +7,4 @@ __pycache__
 *.csv
 test_pipeline.py
 reports/
+*.pdf

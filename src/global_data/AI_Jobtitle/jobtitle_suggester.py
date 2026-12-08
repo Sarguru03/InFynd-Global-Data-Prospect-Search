@@ -10,7 +10,7 @@ from typing import Any, Dict, List
 
 from jinja2 import Template
 
-from src.utils.llm import LLMClient
+from src.utils import LLMClient
 
 logger = logging.getLogger(__name__)
 MODULE_DIR = Path(__file__).resolve().parent
@@ -32,7 +32,7 @@ FUNCTIONAL_LEVELS = _load_values("functionality_levels.json", "functional_level"
 def _get_client() -> LLMClient:
     global _client
     if _client is None:
-        _client = LLMClient(observation_name="jobtitle_suggestion")
+        _client = LLMClient(observation_name="global_match_job_title")
     return _client
 
 
@@ -123,7 +123,7 @@ async def suggest_job_titles(query: str) -> Dict[str, Dict[str, List[str]]]:
         payload = await _get_client().complete_json(
             prompt=query,
             system_prompt=system_prompt,
-            observation_name="jobtitle_suggestion",
+            observation_name="global_match_job_title",
         )
         return _normalise_response(payload, query)
     except Exception:

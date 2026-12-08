@@ -47,8 +47,8 @@ def _process_matches(res: Dict[str, Any]) -> List[Dict[str, Any]]:
             if inc or exc:
                 items.append({
                     "column_name": col_key,
-                    "inclusion": list(set(inc)),
-                    "exclusion": list(set(exc)),
+                    "inclusion": list(dict.fromkeys(inc)),
+                    "exclusion": list(dict.fromkeys(exc)),
                     "reasoning": raw[col_key].get("reasoning", [])
                 })
     
@@ -139,7 +139,7 @@ def global_combine_results_tool(tool_results: List[Any]) -> Dict[str, Any]:
                     existing[key] = item[key]
                 elif isinstance(existing[key], list):
                     # Combine lists and unique
-                    existing[key] = list(set(existing[key] + item[key]))
+                    existing[key] = list(dict.fromkeys(existing[key] + item[key]))
         
         # Overwrite non-list values (like operator)
         for k, v in item.items():

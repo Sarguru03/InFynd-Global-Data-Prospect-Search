@@ -2,7 +2,7 @@ import logging
 import json
 import aiofiles
 from pathlib import Path
-from src.utils.llm import LLMClient
+from src.utils import LLMClient
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +25,7 @@ async def global_extract_company_size_rev_tool(user_input: str):
         async with aiofiles.open(PROMPTS_DIR / "company_size_rev.jinja2", "r", encoding="utf-8") as f:
             template = await f.read()
         
-        client = LLMClient(observation_name="company size and revenue")
+        client = LLMClient(observation_name="global_extract_company_size_rev")
         response = await client.complete_json(
             prompt=f"Input: {user_input}",
             system_prompt=template

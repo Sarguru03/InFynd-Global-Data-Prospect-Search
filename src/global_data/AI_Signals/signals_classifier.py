@@ -9,7 +9,7 @@ from typing import Any
 
 from jinja2 import Template
 
-from src.utils.llm import LLMClient
+from src.utils import LLMClient
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +28,7 @@ _client: LLMClient | None = None
 def _get_client() -> LLMClient:
     global _client
     if _client is None:
-        _client = LLMClient(observation_name="intent_signal_classification")
+        _client = LLMClient(observation_name="global_extract_signals")
     return _client
 
 
@@ -95,7 +95,7 @@ async def classify_intent_signals(query: str) -> dict[str, dict[str, list[str]]]
         payload = await _get_client().complete_json(
             prompt=query,
             system_prompt=_render_prompt(),
-            observation_name="intent_signal_classification",
+            observation_name="global_extract_signals",
         )
         return _build_filters(payload)
     except Exception:

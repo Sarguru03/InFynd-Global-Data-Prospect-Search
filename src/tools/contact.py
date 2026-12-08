@@ -3,7 +3,7 @@ import json
 import re
 import aiofiles
 from pathlib import Path
-from src.utils.llm import LLMClient
+from src.utils import LLMClient
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +26,7 @@ async def global_extract_contact_info_tool(user_input: str):
         async with aiofiles.open(PROMPTS_DIR / "contact.jinja2", "r", encoding="utf-8") as f:
             template = await f.read()
         
-        client = LLMClient(observation_name="extract_contact_info")
+        client = LLMClient(observation_name="global_extract_contact_info")
         response = await client.complete_json(
             prompt=f"Input: {user_input}",
             system_prompt=template
