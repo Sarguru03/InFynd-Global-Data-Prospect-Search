@@ -1,0 +1,1 @@
+# InFynd Global MCP Server
