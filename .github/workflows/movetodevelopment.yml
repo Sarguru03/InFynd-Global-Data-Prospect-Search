@@ -19,19 +19,20 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Push to destination branch using SSH
+      - name: Push to destination branch
         env:
-          TARGET_REPO_SSH_KEY: ${{ secrets.TARGET_REPO_SSH_KEY }}
+          TARGET_REPO_TOKEN: ${{ secrets.TARGET_REPO_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
 
-          install -m 700 -d ~/.ssh
-          ssh-keyscan -H github.com >> ~/.ssh/known_hosts
+          if [[ -z "$TARGET_REPO_TOKEN" ]]; then
+            echo "Add the TARGET_REPO_TOKEN secret to the source repository."
+            exit 1
+          fi
 
-          eval "$(ssh-agent -s)"
-          printf '%s\n' "$TARGET_REPO_SSH_KEY" | ssh-add -
+          auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TARGET_REPO_TOKEN" | base64 -w 0)"
 
-          git push \
-            git@github.com:infynd/Infynd-CL-ai-features.git \
-            HEAD:refs/heads/global-data-prospect-search
+          git -c "http.extraheader=$auth_header" push \
+            "https://github.com/infynd/Infynd-CL-ai-features.git" \
+            "HEAD:refs/heads/global-data-prospect-search"
