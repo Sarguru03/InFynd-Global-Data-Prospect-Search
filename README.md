@@ -263,6 +263,12 @@ Use a unique `conv_id` for each new conversation. Reuse it to continue that conv
       "reasoning": []
     },
     {
+      "column_name": "company_sic_code",
+      "inclusion": [],
+      "exclusion": [],
+      "reasoning": []
+    },
+    {
       "column_name": "company_primary_phone",
       "inclusion": [],
       "exclusion": [],
@@ -342,7 +348,7 @@ Use a unique `conv_id` for each new conversation. Reuse it to continue that conv
 }
 ```
 
-`filter_response` includes all 33 active filter columns. Company name and website are separate filters: `company_name` contains the company name, and `website_url` contains its website or domain. Other company detail filters are `company_type` (legal structure), `company_primary_phone`, and `company_primary_email`. `Products_&_services` is `Product`, `Services`, or `Solutions` only when the user explicitly asks for one of those business-model types; otherwise its `value` is `null`. In particular, "professional services companies" alone does not select `Services`. Other unrequested filters contain their default empty values; `contactability` uses the special structure shown above. Intent signals are returned in `intent_category` and `intent_topic`: a direct category request populates only `intent_category`, while a matched topic/value populates both fields.
+`filter_response` includes all 33 active filter columns. Company name and website are separate filters: `company_name` contains the company name, and `website_url` contains its website or domain. Other company detail filters are `company_type` (legal structure), `company_sic_code` (SIC classification), `company_primary_phone`, and `company_primary_email`. `Products_&_services` is `Product`, `Services`, or `Solutions` only when the user explicitly asks for one of those business-model types; otherwise its `value` is `null`. In particular, "professional services companies" alone does not select `Services`. Other unrequested filters contain their default empty values; `contactability` uses the special structure shown above. Intent signals are returned in `intent_category` and `intent_topic`: a direct category request populates only `intent_category`, while a matched topic/value populates both fields.
 
 ---
 

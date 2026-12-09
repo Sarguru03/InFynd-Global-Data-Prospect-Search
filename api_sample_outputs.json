@@ -35,6 +35,12 @@
             "reasoning": []
           },
           {
+            "column_name": "office_county",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
             "column_name": "office_city",
             "inclusion": [
               "London"
@@ -67,6 +73,12 @@
             "reasoning": []
           },
           {
+            "column_name": "hq_county",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
             "column_name": "hq_city",
             "inclusion": [],
             "exclusion": [],
@@ -80,6 +92,12 @@
           },
           {
             "column_name": "contact_state",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "contact_county",
             "inclusion": [],
             "exclusion": [],
             "reasoning": []
@@ -116,6 +134,12 @@
           },
           {
             "column_name": "company_type",
+            "inclusion": [],
+            "exclusion": [],
+            "reasoning": []
+          },
+          {
+            "column_name": "company_sic_code",
             "inclusion": [],
             "exclusion": [],
             "reasoning": []
