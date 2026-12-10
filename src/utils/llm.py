@@ -65,8 +65,9 @@ class LLMClient:
         if lf_host:
             os.environ["LANGFUSE_BASE_URL"] = lf_host
 
-        raw_api_url = base_url or os.getenv("LLMAPIURL")
-        self.model = model or os.getenv("LLMMODEL", "gpt-4.1-mini")
+        raw_api_url = base_url or os.getenv("OPENAI_LLM_URL")
+        self.model = model or os.getenv("OPENAI_LLM_MODEL", "gpt-4.1-mini")
+        self.fallback_model = os.getenv("FALLBACK_OPENAI_LLM_MODEL", self.model)
         self.timeout = 180
         self.observation_name = observation_name or "llm-completion"
         fallback_setting = _first_non_empty(
@@ -157,6 +158,7 @@ class LLMClient:
                 if not self.llm_fallback_enabled:
                     logger.error("Bedrock request failed and LLM fallback is disabled: %s", e)
                     raise
+                usage_model = model or self.fallback_model
                 logger.warning(f"Bedrock request failed, falling back to OpenAI ({usage_model}): {e}")
 
         return await self._request(self.client, usage_model, messages, tools, temperature, obs_name)
