@@ -668,7 +668,9 @@ Nine specialized tools that each handle a specific filter domain:
 - **Redis** — Two-level caching: request-level (full query + history hash) and tool-level (individual tool call arguments) with configurable TTL.
 - **MongoDB** — Stores conversation sessions including chat history and accumulated filter state with automatic merging of new filters.
 
+
 ### Observability
 
 - **Langfuse** integration for LLM call tracing and monitoring (configured via environment variables).
 - File-based and console logging output to `src/logs/`.
+
