@@ -15,8 +15,6 @@ from typing import Any
 from locust import HttpUser, between, events, task
 
 
-
-
 ACTIVE_FILTER_COLUMNS = {
     "office_country", "office_state", "office_city", "office_postcode", "office_location_type",
     "hq_country", "hq_state", "hq_city",
