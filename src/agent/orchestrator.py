@@ -40,7 +40,7 @@ def log_json(data):
 # Initialize LLM Client
 client = LLMClient(observation_name="global_chat_tool_planner")
 
-MODEL_NAME = os.getenv("LLMMODEL", "gpt-4.1-mini")
+MODEL_NAME = os.getenv("OPENAI_LLM_MODEL", "gpt-4.1-mini")
 REQUEST_CACHE_VERSION = "ambiguous_location_example_v20"
 
 # Initialize Services

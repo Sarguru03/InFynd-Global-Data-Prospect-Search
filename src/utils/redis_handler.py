@@ -1,6 +1,7 @@
 import hashlib
 import json
 import logging
+import os
 from typing import Any, Dict, List, Optional
 
 import redis.asyncio as redis
@@ -10,23 +11,31 @@ logger = logging.getLogger("RedisHandler")
 
 
 class RedisHandler:
-    def __init__(self, host: str = "localhost", port: int = 6379, db: int = 1):
-        self._host = host
-        self._port = port
-        self._db = db
+    def __init__(self, host: Optional[str] = None, port: Optional[int] = None, db: Optional[int] = None):
+        self._url = os.getenv("REDIS_URL")
+        self._host = host or os.getenv("REDIS_HOST", "localhost")
+        self._port = port or int(os.getenv("REDIS_PORT", "6379"))
+        self._db = db if db is not None else int(os.getenv("REDIS_DB", "1"))
+        self._username = os.getenv("REDIS_USERNAME") or None
+        self._password = os.getenv("REDIS_PASSWORD") or None
         self._redis: Optional[redis.Redis] = None
         self.stemmer = PorterStemmer()
-        logger.info(f"Initialized Redis Handler config at {host}:{port}/{db}")
+        logger.info("Initialized Redis Handler using URL" if self._url else f"Initialized Redis Handler config at {self._host}:{self._port}/{self._db}")
 
     def _get_redis(self) -> redis.Redis:
         """Lazily create Redis connection in the current event loop."""
         if self._redis is None:
-            self._redis = redis.Redis(
-                host=self._host,
-                port=self._port,
-                db=self._db,
-                decode_responses=True
-            )
+            if self._url:
+                self._redis = redis.from_url(self._url, decode_responses=True)
+            else:
+                self._redis = redis.Redis(
+                    host=self._host,
+                    port=self._port,
+                    db=self._db,
+                    username=self._username,
+                    password=self._password,
+                    decode_responses=True,
+                )
         return self._redis
 
     async def get_cache(self, key: str) -> Optional[Any]:

@@ -6,98 +6,57 @@ An AI-powered **FastAPI** microservice that acts as the backend orchestrator for
 
 ## Table of Contents
 
-- [Architecture Overview](#architecture-overview)
-- [Project Structure](#project-structure)
+- [Deployment on a Linux VM](#deployment-on-a-linux-vm)
 - [API Endpoints](#api-endpoints)
+- [Project Structure](#project-structure)
+- [Architecture Overview](#architecture-overview)
+- [Locust API Load Checks](#locust-api-load-checks)
 - [Environment Variables](#environment-variables)
 - [Setup & Execution](#setup--execution)
 - [Key Components](#key-components)
 
----
+## Deployment on a Linux VM
 
-## Architecture Overview
+These steps deploy the API on one Linux VM, using either local Docker services or externally managed MongoDB and Redis. Use a reverse proxy such as Nginx or a cloud load balancer for HTTPS and external traffic.
 
+1. Install Git, Python 3.10 through 3.14 with `venv` support, and Node.js/npm. Install Docker Engine only if you plan to run MongoDB or Redis locally; enable and start Docker in that case. Install PM2 with `npm install --global pm2`. Ensure the VM has outbound access to install Python packages and reach your configured LLM provider and any external data services.
+2. Clone the repository and configure the application:
+
+   ```bash
+   git clone <repository-url> InFynd-Global-Data-Prospect-Search
+   cd InFynd-Global-Data-Prospect-Search
+   cp .env.example .env
+   nano .env
+   ```
+
+   Set the production LLM credentials and database name. Set `AIMONGOURI` and `REDIS_URL` (or `REDIS_HOST`, `REDIS_PORT`, and `REDIS_DB`) to your managed data services to run without Docker. Keep `HOST=localhost` when a reverse proxy on the same VM will forward requests to the API. When using local Docker services, the launcher publishes Redis on `REDIS_PORT` (default `6379`) and MongoDB on `27017`; restrict those ports to trusted private networks with the host and cloud firewalls. Do not expose the database or cache ports to the public internet.
+3. Start the app once in the foreground to let the launcher create its virtual environment, install dependencies, start the containers, and confirm the API starts:
+
+   ```bash
+   ./runall.sh
+   ```
+
+   From a second shell on the VM, check `http://localhost:3080/docs`. Stop the foreground process with `Ctrl+C` after confirming it starts.
+4. Run it under PM2 and configure restart after reboot:
+
+   ```bash
+   pm2 start ./runall.sh --name infynd-global-ai-prospect-search --interpreter bash
+   pm2 startup
+   pm2 save
+   pm2 status
+   ```
+
+   Run the command printed by `pm2 startup` with the required system permissions. PM2 keeps the launcher and API running; Docker is configured to restart the Redis and MongoDB containers.
+5. Configure the reverse proxy to forward HTTPS requests to `http://localhost:3080`, then allow inbound HTTPS in the firewall. Keep the API port private if all external traffic should pass through the proxy. API documentation is available at `/docs` and `/redoc` unless disabled by your deployment configuration.
+
+For a later release, update the checkout and restart the process:
+
+```bash
+git pull
+pm2 restart infynd-global
 ```
-User Query
-    │
-    ▼
-┌──────────────┐
-│  FastAPI API │  (api.py)
-└──────┬───────┘
-       │
-       ▼
-┌──────────────────┐     ┌───────────────┐
-│   Orchestrator   │───▶│   LLM Client   │  (OpenAI-compatible API + Langfuse tracing)
-│  (JSON Planner)  │     └───────────────┘
-└──────┬───────────┘
-       │  generates execution plan
-       ▼
-┌──────────────────────────────────────────────────┐
-│               Tool Execution Layer               │
-│  ┌────────────┐ ┌──────────┐ ┌────────────────┐  │
-│  │ Industry   │ │ Job Title│ │ Location / Size│  │
-│  │ Classifier │ │ Matcher  │ │ Other filters │  │
-│  └────────────┘ └──────────┘ └────────────────┘  │
-└──────────────────────────────────────────────────┘
-       │
-       ▼
-┌──────────────────┐     ┌───────────┐
-│  Redis (Cache)   │     │  MongoDB   │  (Session persistence)
-└──────────────────┘     └───────────┘
-```
 
----
-
-## Project Structure
-
-```
-mcp_server_global/
-├── api.py                          # FastAPI application & endpoint definitions
-├── requirements.txt                # Python dependencies
-├── .gitignore
-└── src/
-    ├── __init__.py
-    ├── agent/
-    │   └── orchestrator.py         # LLM-based JSON planner & tool executor
-    ├── global_data/
-    │   ├── AI_Industry/
-    │   │   ├── __init__.py                 # Public classifier interface
-    │   │   ├── industry_classifier.py      # Sector/industry classification
-    │   │   ├── config/                     # sector 1.json: sectors with nested industries
-    │   │   └── prompts/                    # Industry classification prompt
-    │   ├── AI_Location/
-    │   │   ├── __init__.py                 # Public classifier interface
-    │   │   ├── location_classifier.py      # Location hierarchy extraction
-    │   │   ├── Config/                     # Country/state/city data and UK county labels
-    │   │   └── prompts/                    # Location extraction prompt
-    │   ├── AI_Jobtitle/                    # Job-title suggestion interface and level/function data
-    │   ├── AI_Signals/                     # Intent category/topic catalog and classifier
-    │   └── prompts/                        # Conversation and company identifier prompts
-    │       ├── conversation_prompt.jinja2
-    │       └── identifier.jinja2
-    ├── tools/                      # Individual extraction tools
-    │   ├── chat.py                 # Conversation response generator
-    │   ├── combine.py              # Result aggregator
-    │   ├── company_info.py         # Company name, type, website extraction
-    │   ├── company_size_rev.py     # Employee size & revenue extraction
-    │   ├── contact.py              # Contact info extraction
-    │   ├── industry.py             # Industry classification wrapper
-    │   ├── job_title.py            # Job title matching wrapper
-    │   ├── location.py             # Location extraction wrapper
-    │   ├── contactability.py      # Company/contact contactability extraction
-    │   ├── products_services.py    # Explicit Product/Services/Solutions business model
-    │   └── signals.py              # Intent category/topic extraction tool
-    ├── prompts/                    # Jinja2 prompt templates for LLM tools
-    │   ├── company_size_rev.jinja2
-    │   ├── contact.jinja2
-    │   ├── contactability.jinja2
-    ├── utils/
-    │   ├── llm.py                  # Async OpenAI client with Langfuse
-    │   ├── mongo_handler.py        # MongoDB session CRUD & filter merging
-    │   ├── redis_handler.py        # Redis caching with deterministic key generation
-    │   └── audio.py                # Speech-to-text transcription utility
-    └── logs/                       # Runtime log output directory
-```
+`runall.sh` detects changes to `requirements.txt` and refreshes the virtual environment dependencies on restart.
 
 ---
 
@@ -106,7 +65,7 @@ mcp_server_global/
 The server exposes the following endpoints (default base path: `/global`):
 Request/response examples covering the endpoints and classifier scenarios are also available in [api_sample_outputs.json](api_sample_outputs.json). Those samples use deterministic test doubles for model-backed services.
 
-The examples below assume the API is running at `http://127.0.0.1:5006`. Change the URL if your server uses a different host or port.
+The examples below assume the API is running at `http://localhost:5006`. Change the URL if your server uses a different host or port.
 
 ### 1. `POST /global/global_chat`
 
@@ -129,7 +88,7 @@ Main conversational endpoint. Accepts a natural-language query, runs the orchest
 **cURL:**
 
 ```bash
-curl -X POST 'http://127.0.0.1:5006/global/global_chat' \
+curl -X POST 'http://localhost:5006/global/global_chat' \
   -H 'Content-Type: application/json' \
   -d '{"user_input":"Find food and beverage companies in London, England, United Kingdom.","conv_id":"readme-demo-session"}'
 ```
@@ -365,7 +324,7 @@ Classifies company activity using `AI_Industry/config/sector 1.json`, which cont
 **cURL:**
 
 ```bash
-curl -X POST 'http://127.0.0.1:5006/global/industry_filter' \
+curl -X POST 'http://localhost:5006/global/industry_filter' \
   -H 'Content-Type: application/json' \
   -d '{"user_input":"companies in food & beverages"}'
 ```
@@ -398,7 +357,7 @@ Extracts location filters and validates countries, states, and cities against `A
 **cURL:**
 
 ```bash
-curl -X POST 'http://127.0.0.1:5006/global/location_filter' \
+curl -X POST 'http://localhost:5006/global/location_filter' \
   -H 'Content-Type: application/json' \
   -d '{"user_input":"companies in Seattle"}'
 ```
@@ -430,7 +389,7 @@ Suggests contact job titles and maps seniority and function to the supplied job-
 **cURL:**
 
 ```bash
-curl -X POST 'http://127.0.0.1:5006/global/jobtitle_suggestion' \
+curl -X POST 'http://localhost:5006/global/jobtitle_suggestion' \
   -H 'Content-Type: application/json' \
   -d '{"user_input":"senior data engineers, excluding managers"}'
 ```
@@ -462,7 +421,7 @@ Extracts intent categories and topics from `AI_Signals/config/dropdown_signals_c
 **cURL:**
 
 ```bash
-curl -X POST 'http://127.0.0.1:5006/global/signals_filter' \
+curl -X POST 'http://localhost:5006/global/signals_filter' \
   -H 'Content-Type: application/json' \
   -d '{"user_input":"Show companies researching retrieval augmented generation"}'
 ```
@@ -491,7 +450,7 @@ Content-Type: multipart/form-data
 **cURL:** Replace `/path/to/audio.wav` with the path to an audio file on your machine. `curl` sets the multipart content type automatically.
 
 ```bash
-curl -X POST 'http://127.0.0.1:5006/global/transcribe' \
+curl -X POST 'http://localhost:5006/global/transcribe' \
   -F 'audio=@/path/to/audio.wav;type=audio/wav'
 ```
 
@@ -502,6 +461,92 @@ curl -X POST 'http://127.0.0.1:5006/global/transcribe' \
   "success": true,
   "text": "I need plumbing companies in Manchester"
 }
+```
+
+---
+
+## Project Structure
+
+```
+mcp_server_global/
+├── api.py                          # FastAPI application & endpoint definitions
+├── requirements.txt                # Python dependencies
+├── .gitignore
+└── src/
+    ├── __init__.py
+    ├── agent/
+    │   └── orchestrator.py         # LLM-based JSON planner & tool executor
+    ├── global_data/
+    │   ├── AI_Industry/
+    │   │   ├── __init__.py                 # Public classifier interface
+    │   │   ├── industry_classifier.py      # Sector/industry classification
+    │   │   ├── config/                     # sector 1.json: sectors with nested industries
+    │   │   └── prompts/                    # Industry classification prompt
+    │   ├── AI_Location/
+    │   │   ├── __init__.py                 # Public classifier interface
+    │   │   ├── location_classifier.py      # Location hierarchy extraction
+    │   │   ├── Config/                     # Country/state/city data and UK county labels
+    │   │   └── prompts/                    # Location extraction prompt
+    │   ├── AI_Jobtitle/                    # Job-title suggestion interface and level/function data
+    │   ├── AI_Signals/                     # Intent category/topic catalog and classifier
+    │   └── prompts/                        # Conversation and company identifier prompts
+    │       ├── conversation_prompt.jinja2
+    │       └── identifier.jinja2
+    ├── tools/                      # Individual extraction tools
+    │   ├── chat.py                 # Conversation response generator
+    │   ├── combine.py              # Result aggregator
+    │   ├── company_info.py         # Company name, type, website extraction
+    │   ├── company_size_rev.py     # Employee size & revenue extraction
+    │   ├── contact.py              # Contact info extraction
+    │   ├── industry.py             # Industry classification wrapper
+    │   ├── job_title.py            # Job title matching wrapper
+    │   ├── location.py             # Location extraction wrapper
+    │   ├── contactability.py      # Company/contact contactability extraction
+    │   ├── products_services.py    # Explicit Product/Services/Solutions business model
+    │   └── signals.py              # Intent category/topic extraction tool
+    ├── prompts/                    # Jinja2 prompt templates for LLM tools
+    │   ├── company_size_rev.jinja2
+    │   ├── contact.jinja2
+    │   ├── contactability.jinja2
+    ├── utils/
+    │   ├── llm.py                  # Async OpenAI client with Langfuse
+    │   ├── mongo_handler.py        # MongoDB session CRUD & filter merging
+    │   ├── redis_handler.py        # Redis caching with deterministic key generation
+    │   └── audio.py                # Speech-to-text transcription utility
+    └── logs/                       # Runtime log output directory
+```
+
+---
+
+## Architecture Overview
+
+```
+User Query
+    │
+    ▼
+┌──────────────┐
+│  FastAPI API │  (api.py)
+└──────┬───────┘
+       │
+       ▼
+┌──────────────────┐     ┌───────────────┐
+│   Orchestrator   │───▶│   LLM Client   │  (OpenAI-compatible API + Langfuse tracing)
+│  (JSON Planner)  │     └───────────────┘
+└──────┬───────────┘
+       │  generates execution plan
+       ▼
+┌──────────────────────────────────────────────────┐
+│               Tool Execution Layer               │
+│  ┌────────────┐ ┌──────────┐ ┌────────────────┐  │
+│  │ Industry   │ │ Job Title│ │ Location / Size│  │
+│  │ Classifier │ │ Matcher  │ │ Other filters │  │
+│  └────────────┘ └──────────┘ └────────────────┘  │
+└──────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────┐     ┌───────────┐
+│  Redis (Cache)   │     │  MongoDB   │  (Session persistence)
+└──────────────────┘     └───────────┘
 ```
 
 ---
@@ -529,7 +574,7 @@ Run a small headless check in another terminal:
 ```bash
 mkdir -p reports
 venv/bin/locust -f locustfile.py \
-  --host http://127.0.0.1:5006 \
+  --host http://localhost:5006 \
   --users 1 \
   --spawn-rate 1 \
   --headless \
@@ -543,7 +588,7 @@ For the interactive web tracker, start Locust **without** `--headless`:
 
 ```bash
 venv/bin/locust -f locustfile.py \
-  --host http://127.0.0.1:5006 \
+  --host http://localhost:5006 \
   --html reports/locust-report.html \
   --csv reports/locust
 ```
@@ -552,20 +597,21 @@ Open [http://localhost:8089](http://localhost:8089), enter `1` user and `1` user
 
 After stopping, open `reports/locust-report.html` in a browser to view request counts, failures, response times, and percentiles. CSV statistics are written to `reports/locust_*.csv`. The first live request and response from each scenario are saved to `reports/locust-api-responses.json`; set `LOCUST_JSON_REPORT` to choose another path. Each case checks its HTTP response shape and the scenario-specific expected output. The scenarios use the configured LLM and speech services, so start with a small user count.
 
-If model-backed routes fail with `429 insufficient_quota` (or return empty classifier results), check that the provider configured by `LLMAPIURL` and `OPENAIAPIKEY` has available credits, then restart the API and rerun Locust. A `200` response with empty classification fields can also indicate that the LLM request failed and the endpoint returned its fallback result.
+If model-backed routes fail with `429 insufficient_quota` (or return empty classifier results), check that the provider configured by `OPENAI_LLM_URL` and `OPENAIAPIKEY` has available credits, then restart the API and rerun Locust. A `200` response with empty classification fields can also indicate that the LLM request failed and the endpoint returned its fallback result.
 
 ---
 
 ## Environment Variables
 
-Create `.env` in the project root. `runall.sh` requires this file; MongoDB uses the local Docker service started by the script.
+Create `.env` in the project root. `runall.sh` requires this file. Services configured on `localhost` are started in Docker; remote MongoDB and Redis services are used directly without Docker.
 
 | Variable            | Description                                  | Default                      |
 |---------------------|----------------------------------------------|------------------------------|
-| `HOST`              | Server bind address                          | `127.0.0.1`                  |
+| `HOST`              | Server bind address                          | `localhost`                  |
 | `PORT`              | Server port                                  | `3080`                       |
-| `LLMAPIURL`         | OpenAI-compatible LLM API endpoint           | —                            |
-| `LLMMODEL`          | LLM model name                               | `gpt-4.1-mini`               |
+| `OPENAI_LLM_URL`    | OpenAI-compatible LLM API endpoint           | —                            |
+| `OPENAI_LLM_MODEL`  | OpenAI-compatible API model                  | configured in `.env`               |
+| `FALLBACK_OPENAI_LLM_MODEL` | Model used when falling back from Bedrock | same as `OPENAI_LLM_MODEL` |
 | `OPENAIAPIKEY`      | API key for the LLM service                  | —                            |
 | `LLM_fallback`      | Whether to call OpenAI if the primary Bedrock request fails (`true`/`false`) | `false` |
 | `LANGFUSEPUBLICKEY` | Langfuse public key (observability)          | —                            |
@@ -573,10 +619,20 @@ Create `.env` in the project root. `runall.sh` requires this file; MongoDB uses 
 | `LANGFUSEBASEURL`   | Langfuse host URL                            | `https://cloud.langfuse.com` |
 | `AIMONGOURI`        | MongoDB connection string                    | `mongodb://localhost:27017`  |
 | `DATABASENAME`      | MongoDB database name                        | required                     |
+| `MONGO_MIN_POOL_SIZE` | Minimum MongoDB connections per server     | `0`                          |
+| `MONGO_MAX_POOL_SIZE` | Maximum MongoDB connections per server     | `100`                        |
+| `REDIS_URL`         | Redis URL, including credentials and database when provided | unset (uses host settings) |
+| `REDIS_HOST`        | Redis hostname                               | `localhost`                  |
+| `REDIS_PORT`        | Redis port                                   | `6379`                       |
+| `REDIS_DB`          | Redis database number                        | `1`                          |
+| `REDIS_USERNAME`   | Redis ACL username (optional)                | unset                        |
+| `REDIS_PASSWORD`   | Redis password (optional)                    | unset                        |
 
 When `LLM_fallback=true`, a failed Bedrock request is retried through the OpenAI-compatible endpoint. When `false`, the Bedrock error is returned without a second model call. If Bedrock is not configured, the OpenAI-compatible endpoint remains the primary provider. Restart the API after changing this setting.
 
-Redis is configured in `src/utils/redis_handler.py` to use `localhost:6379`, database `1`.
+The Redis handler reads its connection settings from `.env`. Set `REDIS_URL` for a hosted Redis service (for example, `rediss://username:password@redis.example.com:6380/1`); when set, it takes precedence over the individual Redis settings. Otherwise configure `REDIS_HOST`, `REDIS_PORT`, `REDIS_DB`, and optional ACL credentials. `runall.sh` maps its local Redis container to `REDIS_PORT` (default `6379`) when Redis is configured on localhost. A remote Redis URL or hostname is used directly, without a local Redis container. Username and password are for a Redis service that has ACL authentication enabled; the local container starts without authentication.
+
+MongoDB connection pooling is controlled by `MONGO_MIN_POOL_SIZE` and `MONGO_MAX_POOL_SIZE`. The defaults (`0` and `100`) match the MongoDB driver's defaults. The pool limit applies per MongoDB server; set these values according to the database service's connection limits and the number of API instances.
 
 ---
 
@@ -584,8 +640,8 @@ Redis is configured in `src/utils/redis_handler.py` to use `localhost:6379`, dat
 
 ### Prerequisites
 
-- **Python 3.10+**
-- **Docker** with its daemon running (the launcher starts Redis and MongoDB containers)
+- **Python 3.10–3.14**
+- **Docker** with its daemon running when MongoDB or Redis is configured on localhost
 - Access to an **OpenAI-compatible LLM API**
 
 ### 1. Clone the repository
@@ -598,17 +654,10 @@ cd mcp_server_global
 ### 2. Configure environment variables
 
 ```bash
-cat > .env <<'EOF'
-LLMAPIURL=https://your-llm-api.example/v1
-LLMMODEL=your-model-name
-OPENAIAPIKEY=your-api-key
-LLM_fallback=true
-AIMONGOURI=mongodb://localhost:27017
-DATABASENAME=infynd_global
-EOF
+cp .env.example .env
 ```
 
-Add Langfuse keys to `.env` if you use tracing. The launcher creates `venv`, installs `requirements.txt` when needed, starts or reuses Redis and MongoDB Docker containers, and launches the API.
+Edit `.env` and set the LLM endpoint, model, and API key for your provider. Set the MongoDB database name as needed, and add Langfuse or Bedrock settings only if you use those services. Keep `.env` private; it is excluded from Git. The launcher creates `venv`, installs `requirements.txt` when needed, starts Docker containers for services configured on localhost, and launches the API. If both database services are remote, Docker is not required.
 
 ### 3. Start the server
 
@@ -616,24 +665,22 @@ Add Langfuse keys to `.env` if you use tracing. The launcher creates `venv`, ins
 ./runall.sh
 ```
 
-The first launch needs access to Docker images and Python packages. The script uses Redis on port `6379` and MongoDB on port `27017`; those ports must be available.
+The first launch needs access to Python packages and, for local services, Docker images. By default the script starts Redis on `REDIS_PORT` (default `6379`) and MongoDB on port `27017`; those ports must be available. If `AIMONGOURI` and `REDIS_URL` or `REDIS_HOST` point to remote services, the launcher does not require Docker.
 
-The server starts on `http://127.0.0.1:3080` by default (configurable via `HOST` and `PORT` environment variables). To keep it running under PM2, use `pm2 start ./runall.sh --name "infynd-mcp-server"`.
+The server starts on `http://localhost:3080` by default (configurable via `HOST` and `PORT` environment variables). To keep it running under PM2, use `pm2 start ./runall.sh --name "infynd-mcp-server"`.
 
 If Redis and MongoDB are already running and dependencies are installed, you can run Uvicorn directly:
 
 ```bash
-uvicorn api:app --host 0.0.0.0 --port 3080 --reload
+uvicorn api:app --host localhost --port 3080 --reload
 ```
 
-### 6. Access API documentation
+### 4. Access API documentation
 
 FastAPI auto-generates interactive API docs:
 
-- **Swagger UI:** [http://127.0.0.1:3080/docs](http://127.0.0.1:3080/docs)
-- **ReDoc:** [http://127.0.0.1:3080/redoc](http://127.0.0.1:3080/redoc)
-
----
+- **Swagger UI:** [http://localhost:3080/docs](http://localhost:3080/docs)
+- **ReDoc:** [http://localhost:3080/redoc](http://localhost:3080/redoc)
 
 ## Key Components
 
@@ -668,9 +715,7 @@ Nine specialized tools that each handle a specific filter domain:
 - **Redis** — Two-level caching: request-level (full query + history hash) and tool-level (individual tool call arguments) with configurable TTL.
 - **MongoDB** — Stores conversation sessions including chat history and accumulated filter state with automatic merging of new filters.
 
-
 ### Observability
 
 - **Langfuse** integration for LLM call tracing and monitoring (configured via environment variables).
 - File-based and console logging output to `src/logs/`.
-

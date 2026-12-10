@@ -40,7 +40,10 @@ wait_for_redis() {
 
 start_redis() {
   local container
-  container="$(docker_container_for_port 6379)"
+  local redis_port
+  redis_port="$("${VENV_DIR}/bin/python" -c 'from dotenv import dotenv_values; from urllib.parse import urlparse; env = dotenv_values(".env"); url = (env.get("REDIS_URL") or "").strip(); print((urlparse(url).port if url else None) or env.get("REDIS_PORT") or "6379")')"
+  [[ "$redis_port" =~ ^[0-9]+$ ]] || fail 'REDIS_PORT must be a valid port number.'
+  container="$(docker_container_for_port "$redis_port")"
   if [[ -z "$container" ]]; then
     if docker container inspect infynd-global-redis >/dev/null 2>&1; then
       info 'Starting the existing InFynd Redis container...'
@@ -48,16 +51,16 @@ start_redis() {
     else
       info 'Starting Redis in Docker...'
       docker run --detach --name infynd-global-redis --restart unless-stopped \
-        --publish 6379:6379 redis:7-alpine >/dev/null \
-        || fail 'Could not start Redis in Docker. Check that Docker is running and port 6379 is available.'
+        --publish "${redis_port}:6379" redis:7-alpine >/dev/null \
+        || fail "Could not start Redis in Docker. Check that Docker is running and port ${redis_port} is available."
     fi
-    container="$(docker_container_for_port 6379)"
+    container="$(docker_container_for_port "$redis_port")"
   else
     info "Using the running Redis Docker container: ${container}."
   fi
 
-  [[ -n "$container" ]] || fail 'No Docker container is publishing Redis on port 6379.'
-  wait_for_redis "$container" || fail 'Redis container did not become ready on localhost:6379.'
+  [[ -n "$container" ]] || fail "No Docker container is publishing Redis on port ${redis_port}."
+  wait_for_redis "$container" || fail "Redis container did not become ready on localhost:${redis_port}."
   info 'Redis is ready.'
 }
 
@@ -99,17 +102,22 @@ start_mongodb() {
 
 
 prepare_python() {
-  command_exists "$PYTHON_BIN" || fail "${PYTHON_BIN} was not found. Install Python 3.10 or newer."
+  command_exists "$PYTHON_BIN" || fail "${PYTHON_BIN} was not found. Install Python 3.10 through 3.14."
 
   local python_version
   python_version="$($PYTHON_BIN -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
-  "$PYTHON_BIN" -c 'import sys; raise SystemExit(sys.version_info < (3, 10))' \
-    || fail "Python 3.10 or newer is required; found ${python_version}."
+  "$PYTHON_BIN" -c 'import sys; raise SystemExit(not ((3, 10) <= sys.version_info[:2] < (3, 15)))' \
+    || fail "Python 3.10 through 3.14 is supported; found ${python_version}. Install a supported Python or set PYTHON_BIN to its executable."
 
   if [[ ! -x "${VENV_DIR}/bin/python" ]]; then
     info "Creating virtual environment with ${PYTHON_BIN}..."
     "$PYTHON_BIN" -m venv "$VENV_DIR"
   fi
+
+  local venv_python_version
+  venv_python_version="$("${VENV_DIR}/bin/python" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
+  "${VENV_DIR}/bin/python" -c 'import sys; raise SystemExit(not ((3, 10) <= sys.version_info[:2] < (3, 15)))' \
+    || fail "The existing virtual environment uses Python ${venv_python_version}; this project requires Python 3.10 through 3.14. Remove '${VENV_DIR}' and rerun with PYTHON_BIN set to a supported Python."
 
   if [[ "$(uname -s)" == 'Darwin' && "$(uname -m)" == 'arm64' ]]; then
     local venv_arch
@@ -137,13 +145,34 @@ main() {
   cd "$SCRIPT_DIR"
   [[ -f .env ]] || fail "Missing ${SCRIPT_DIR}/.env. Create it using the example in README.md."
 
-  command_exists docker || fail 'Docker is required to run Redis and MongoDB for this project.'
-  docker info >/dev/null 2>&1 || fail 'Docker is installed but the Docker daemon is not running.'
-  info "Running on $(uname -s) $(uname -m) with Docker-managed Redis and MongoDB."
-
   prepare_python
-  start_redis
-  start_mongodb
+  local service_modes mongo_local redis_local
+  service_modes="$("${VENV_DIR}/bin/python" -c '
+from dotenv import dotenv_values
+from urllib.parse import urlparse
+
+env = dotenv_values(".env")
+local_hosts = {"localhost", "127.0.0.1", "::1"}
+mongo_host = urlparse(env.get("AIMONGOURI", "mongodb://localhost:27017")).hostname
+redis_url = (env.get("REDIS_URL") or "").strip()
+redis_host = urlparse(redis_url).hostname if redis_url else (env.get("REDIS_HOST") or "localhost").strip()
+print(int(not mongo_host or mongo_host.lower() in local_hosts), int(not redis_host or redis_host.lower() in local_hosts))
+')"
+  read -r mongo_local redis_local <<< "$service_modes"
+
+  if [[ "$mongo_local" == 1 || "$redis_local" == 1 ]]; then
+    command_exists docker || fail 'Docker is required when MongoDB or Redis is configured on localhost. Set AIMONGOURI and REDIS_URL/REDIS_HOST to reachable external services to run without Docker.'
+    docker info >/dev/null 2>&1 || fail 'Docker is installed but the Docker daemon is not running.'
+    info "Running on $(uname -s) $(uname -m) with Docker for local services."
+    if [[ "$redis_local" == 1 ]]; then
+      start_redis
+    fi
+    if [[ "$mongo_local" == 1 ]]; then
+      start_mongodb
+    fi
+  else
+    info 'Using external MongoDB and Redis services; Docker is not needed.'
+  fi
 
   info 'Starting InFynd API. Press Ctrl+C to stop the API.'
   exec "${VENV_DIR}/bin/python" api.py

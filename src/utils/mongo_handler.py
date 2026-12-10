@@ -73,8 +73,15 @@ class MongoHandler:
             uri = os.getenv("AIMONGOURI")
         if db_name is None:
             db_name = os.getenv("DATABASENAME")
+
+        min_pool_size = int(os.getenv("MONGO_MIN_POOL_SIZE", "0"))
+        max_pool_size = int(os.getenv("MONGO_MAX_POOL_SIZE", "100"))
             
-        self.client = AsyncIOMotorClient(uri)
+        self.client = AsyncIOMotorClient(
+            uri,
+            minPoolSize=min_pool_size,
+            maxPoolSize=max_pool_size,
+        )
         self.db = self.client[db_name]
         self.collection = self.db["conversations"]
         logger.info(f"Connected to MongoDB. DB: {db_name}")
