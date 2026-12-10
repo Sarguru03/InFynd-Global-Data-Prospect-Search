@@ -12,10 +12,25 @@ logger = logging.getLogger("RedisHandler")
 
 class RedisHandler:
     def __init__(self, host: Optional[str] = None, port: Optional[int] = None, db: Optional[int] = None):
-        self._url = os.getenv("REDIS_URL")
-        self._host = host or os.getenv("REDIS_HOST", "localhost")
-        self._port = port or int(os.getenv("REDIS_PORT", "6379"))
-        self._db = db if db is not None else int(os.getenv("REDIS_DB", "1"))
+        self._url = (os.getenv("REDIS_URL") or "").strip() or None
+        # An explicit URL is the complete connection config. Don't parse optional
+        # host/port/db fields in that case: deployments often leave them blank.
+        if self._url:
+            self._host = host or "localhost"
+            self._port = port or 6379
+            self._db = db if db is not None else 1
+        else:
+            self._host = (host or os.getenv("REDIS_HOST") or "localhost").strip()
+            port_value = port if port is not None else (os.getenv("REDIS_PORT") or "6379").strip()
+            db_value = db if db is not None else (os.getenv("REDIS_DB") or "1").strip()
+            try:
+                self._port = int(port_value)
+            except (TypeError, ValueError) as exc:
+                raise ValueError("REDIS_PORT must be an integer when REDIS_URL is not set") from exc
+            try:
+                self._db = int(db_value)
+            except (TypeError, ValueError) as exc:
+                raise ValueError("REDIS_DB must be an integer index when REDIS_URL is not set") from exc
         self._username = os.getenv("REDIS_USERNAME") or None
         self._password = os.getenv("REDIS_PASSWORD") or None
         self._redis: Optional[redis.Redis] = None
