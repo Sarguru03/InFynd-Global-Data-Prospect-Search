@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import os
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -30,6 +31,15 @@ load_dotenv()
 # Configure Logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("Orchestrator")
+CACHE_USAGE_CONTEXT: ContextVar[Optional[List[str]]] = ContextVar(
+    "redis_cache_usage", default=None
+)
+
+
+def _record_cache_usage(entry: str) -> None:
+    usage = CACHE_USAGE_CONTEXT.get()
+    if usage is not None:
+        usage.append(entry)
 
 
 def log_json(data):
@@ -145,7 +155,12 @@ class Orchestrator:
             seen_tools.add(tool_name)
         return plan
 
-    async def _execute_single_tool(self, tool_name: str, tool_args: Dict[str, Any]) -> Any:
+    async def _execute_single_tool(
+        self,
+        tool_name: str,
+        tool_args: Dict[str, Any],
+        cache_alias_inputs: Optional[List[str]] = None,
+    ) -> Any:
         """Execute a single tool with caching."""
         tool_func = TOOL_MAP.get(tool_name)
         if not tool_func:
@@ -173,12 +188,37 @@ class Orchestrator:
             cache_args["_cache_version"] = "sic_code_catalog_v2"
 
         tool_key = redis_handler.generate_tool_key(tool_name, cache_args)
-        cached_res = await redis_handler.get_cache(tool_key)
-        if cached_res:
-            logger.info(f"Tool Cache HIT: {tool_key}")
-            return cached_res
+        cache_keys = [tool_key]
+        input_arg = next((key for key in TOOL_ARG_KEYS if key in tool_args), None)
+        if input_arg is None:
+            input_arg = "query" if tool_name == "global_match_job_title" else "user_input"
+        for alias_input in cache_alias_inputs or []:
+            if not isinstance(alias_input, str) or not alias_input.strip():
+                continue
+            alias_args = dict(cache_args)
+            alias_args[input_arg] = alias_input
+            alias_key = redis_handler.generate_tool_key(tool_name, alias_args)
+            if alias_key not in cache_keys:
+                cache_keys.append(alias_key)
+
+        for cache_key in cache_keys:
+            cached_res = await redis_handler.get_cache(cache_key)
+            if cached_res is not None:
+                logger.info(
+                    "Tool Cache HIT%s: %s",
+                    " via shared chat input" if cache_key != tool_key else "",
+                    cache_key,
+                )
+                _record_cache_usage(
+                    f"{tool_name}=HIT"
+                    + (" (shared chat input)" if cache_key != tool_key else "")
+                )
+                if cache_key != tool_key:
+                    await redis_handler.set_cache(tool_key, cached_res)
+                return cached_res
         
         logger.info(f"Tool Cache MISS: {tool_key} - Executing...")
+        _record_cache_usage(f"{tool_name}=MISS")
         
         for arg_key in TOOL_ARG_KEYS:
             if arg_key in tool_args:
@@ -189,8 +229,9 @@ class Orchestrator:
             res = await tool_func(str(val))
         
         # Empty and error fallbacks can indicate a provider outage; don't cache them.
-        if res and not (isinstance(res, dict) and res.get("error")):
-            await redis_handler.set_cache(tool_key, res)
+        if res is not None and not (isinstance(res, dict) and res.get("error")):
+            for cache_key in cache_keys:
+                await redis_handler.set_cache(cache_key, res)
         return res
 
     @observe(name="orchestrator.execute_tool", as_type="span")
@@ -207,13 +248,37 @@ class Orchestrator:
         filter_results: Any,
     ) -> Any:
         """Generate the client-facing response through the orchestrator."""
-        return await generate_conversation_response(
+        cache_key = redis_handler.generate_tool_key(
+            "generate_conversation_response",
+            {
+                "history": history,
+                "current_input": current_input,
+                "filter_results": filter_results,
+                "_cache_version": "conversation_response_prompt_v1",
+            },
+        )
+        cached_response = await redis_handler.get_cache(cache_key)
+        if cached_response is not None:
+            logger.info("Conversation response cache HIT: %s", cache_key)
+            _record_cache_usage("conversation_response=HIT")
+            return cached_response
+
+        logger.info("Conversation response cache MISS: %s", cache_key)
+        _record_cache_usage("conversation_response=MISS")
+        response = await generate_conversation_response(
             history=history,
             current_input=current_input,
             filter_results=filter_results,
         )
+        if response is not None and not (isinstance(response, dict) and response.get("error")):
+            await redis_handler.set_cache(cache_key, response)
+        return response
 
-    async def _execute_plan(self, tool_plan: List[Dict[str, Any]]) -> List[Any]:
+    async def _execute_plan(
+        self,
+        tool_plan: List[Dict[str, Any]],
+        original_user_input: Optional[str] = None,
+    ) -> List[Any]:
         """Execute the list of tools concurrently."""
         if not tool_plan:
             logger.info("No tools in execution plan")
@@ -221,7 +286,11 @@ class Orchestrator:
 
         logger.info(f"Orchestrator execution plan: {len(tool_plan)} tools")
         tasks = [
-            self._execute_single_tool(item.get("tool"), item.get("arguments", {}))
+            self._execute_single_tool(
+                item.get("tool"),
+                item.get("arguments", {}),
+                cache_alias_inputs=[original_user_input] if original_user_input else None,
+            )
             for item in tool_plan
         ]
         
@@ -254,7 +323,7 @@ class Orchestrator:
             }
         
         history_str = self._get_last_turn_history_str(chat_history)
-        conv_response = await generate_conversation_response(
+        conv_response = await self.create_conversation_response(
             history=history_str,
             current_input=user_input,
             filter_results=final_filters
@@ -293,6 +362,7 @@ class Orchestrator:
         cached_response = await redis_handler.get_cache(req_key)
         if cached_response:
             logger.info(f"Request Cache HIT: {req_key}")
+            _record_cache_usage("request=HIT (planner and tools skipped)")
             print("========================================")
             print("[ORCHESTRATOR] FINAL OUTPUT (CACHED):")
             log_json(cached_response)
@@ -300,6 +370,7 @@ class Orchestrator:
             return cached_response
         
         logger.info(f"Request Cache MISS: {req_key}")
+        _record_cache_usage("request=MISS")
 
         # 1. Get JSON Plan from LLM
         tool_plan = await self._get_llm_plan(user_input, chat_history)
@@ -311,7 +382,10 @@ class Orchestrator:
         })
 
         # 2. Execute Tool Plan
-        collected_results = await self._execute_plan(tool_plan)
+        collected_results = await self._execute_plan(
+            tool_plan,
+            original_user_input=user_input,
+        )
 
         # 3. Generate Final Response
         final_response = await self._create_response(
