@@ -25,6 +25,7 @@ from src import (
     orchestrator,
     transcribe_local,
 )
+from src.agent.orchestrator import CACHE_USAGE_CONTEXT
 
 # Configure logging
 log_dir = os.path.join(current_dir, "src", "logs")
@@ -103,6 +104,43 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+_CACHE_LOG_PATHS = {
+    "/global/global_chat",
+    "/global/industry_filter",
+    "/global/jobtitle_suggestion",
+    "/global/location_filter",
+    "/global/signals_filter",
+    "/global/transcribe",
+}
+
+
+@app.middleware("http")
+async def log_redis_cache_usage_after_response(request, call_next):
+    if request.url.path not in _CACHE_LOG_PATHS:
+        return await call_next(request)
+
+    usage = []
+    token = CACHE_USAGE_CONTEXT.set(usage)
+    try:
+        response = await call_next(request)
+    finally:
+        CACHE_USAGE_CONTEXT.reset(token)
+
+    if usage:
+        summary = ", ".join(usage)
+    elif request.url.path == "/global/transcribe":
+        summary = "not cached (transcription endpoint)"
+    else:
+        summary = "no Redis cache operations recorded"
+
+    logger.info(
+        "Redis cache usage after response [%s %s]: %s",
+        response.status_code,
+        request.url.path,
+        summary,
+    )
+    return response
 
 def _get_last_turn_history_str(history: List[Dict[str, Any]]) -> str:
     """Serialize only the latest turn for conversation-context minimization."""

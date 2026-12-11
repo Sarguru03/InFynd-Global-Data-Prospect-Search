@@ -29,7 +29,7 @@ These steps deploy the API on one Linux VM, using either local Docker services o
    nano .env
    ```
 
-   Set the production LLM credentials and database name. Set `AIMONGOURI` and `REDIS_URL` (or `REDIS_HOST`, `REDIS_PORT`, and `REDIS_DB`) to your managed data services to run without Docker. Keep `HOST=localhost` when a reverse proxy on the same VM will forward requests to the API. When using local Docker services, the launcher publishes Redis on `REDIS_PORT` (default `6379`) and MongoDB on `27017`; restrict those ports to trusted private networks with the host and cloud firewalls. Do not expose the database or cache ports to the public internet.
+   Set the production LLM credentials and database name. Set `AIMONGOURI` and `REDIS_URL` to your managed data services to run without Docker. Keep `HOST=localhost` when a reverse proxy on the same VM will forward requests to the API. When using local Docker services, the launcher publishes Redis on the port in `REDIS_URL` (default `6379`) and MongoDB on `27017`; restrict those ports to trusted private networks with the host and cloud firewalls. Do not expose the database or cache ports to the public internet.
 3. Start the app once in the foreground to let the launcher create its virtual environment, install dependencies, start the containers, and confirm the API starts:
 
    ```bash
@@ -621,16 +621,14 @@ Create `.env` in the project root. `runall.sh` requires this file. Services conf
 | `DATABASENAME`      | MongoDB database name                        | required                     |
 | `MONGO_MIN_POOL_SIZE` | Minimum MongoDB connections per server     | `0`                          |
 | `MONGO_MAX_POOL_SIZE` | Maximum MongoDB connections per server     | `100`                        |
-| `REDIS_URL`         | Redis URL, including credentials and database when provided | unset (uses host settings) |
-| `REDIS_HOST`        | Redis hostname                               | `localhost`                  |
-| `REDIS_PORT`        | Redis port                                   | `6379`                       |
+| `REDIS_URL`         | Redis endpoint URL (for example, `redis://localhost:6379`) | `redis://localhost:6379`   |
 | `REDIS_DB`          | Redis database number                        | `1`                          |
 | `REDIS_USERNAME`   | Redis ACL username (optional)                | unset                        |
 | `REDIS_PASSWORD`   | Redis password (optional)                    | unset                        |
 
 When `LLM_fallback=true`, a failed Bedrock request is retried through the OpenAI-compatible endpoint. When `false`, the Bedrock error is returned without a second model call. If Bedrock is not configured, the OpenAI-compatible endpoint remains the primary provider. Restart the API after changing this setting.
 
-The Redis handler reads its connection settings from `.env`. Set `REDIS_URL` for a hosted Redis service (for example, `rediss://username:password@redis.example.com:6380/1`); when set, it takes precedence over the individual Redis settings. Otherwise configure `REDIS_HOST`, `REDIS_PORT`, `REDIS_DB`, and optional ACL credentials. `runall.sh` maps its local Redis container to `REDIS_PORT` (default `6379`) when Redis is configured on localhost. A remote Redis URL or hostname is used directly, without a local Redis container. Username and password are for a Redis service that has ACL authentication enabled; the local container starts without authentication.
+The Redis handler reads its connection settings from `.env`. Set `REDIS_URL` to the endpoint, such as `redis://localhost:6379`, then set `REDIS_DB`, `REDIS_USERNAME`, and `REDIS_PASSWORD` separately. `runall.sh` maps its local Redis container to the URL port (default `6379`) when Redis is configured on localhost. A remote Redis URL or hostname is used directly, without a local Redis container. Username and password are for a Redis service that has ACL authentication enabled; the local container starts without authentication.
 
 MongoDB connection pooling is controlled by `MONGO_MIN_POOL_SIZE` and `MONGO_MAX_POOL_SIZE`. The defaults (`0` and `100`) match the MongoDB driver's defaults. The pool limit applies per MongoDB server; set these values according to the database service's connection limits and the number of API instances.
 
@@ -665,7 +663,7 @@ Edit `.env` and set the LLM endpoint, model, and API key for your provider. Set 
 ./runall.sh
 ```
 
-The first launch needs access to Python packages and, for local services, Docker images. By default the script starts Redis on `REDIS_PORT` (default `6379`) and MongoDB on port `27017`; those ports must be available. If `AIMONGOURI` and `REDIS_URL` or `REDIS_HOST` point to remote services, the launcher does not require Docker.
+The first launch needs access to Python packages and, for local services, Docker images. By default the script starts Redis on the port in `REDIS_URL` (default `6379`) and MongoDB on port `27017`; those ports must be available. If `AIMONGOURI` and `REDIS_URL` point to remote services, the launcher does not require Docker.
 
 The server starts on `http://localhost:3080` by default (configurable via `HOST` and `PORT` environment variables). To keep it running under PM2, use `pm2 start ./runall.sh --name "infynd-mcp-server"`.
 
@@ -712,7 +710,7 @@ Nine specialized tools that each handle a specific filter domain:
 
 ### Caching & Persistence
 
-- **Redis** — Two-level caching: request-level (full query + history hash) and tool-level (individual tool call arguments) with configurable TTL.
+- **Redis** — Request-level caching uses the full query and history hash. Tool results are shared between global chat and dedicated filter endpoints by tool and input; global chat stores results under both the extracted tool input and the original prompt. Conversation replies are cached by prompt, history, and final filters.
 - **MongoDB** — Stores conversation sessions including chat history and accumulated filter state with automatic merging of new filters.
 
 ### Observability
