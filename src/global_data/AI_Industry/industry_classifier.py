@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, List
@@ -61,39 +60,10 @@ def _empty_result() -> Dict[str, Dict[str, List[str]]]:
 
 def _query_contains(query: str, span: str) -> bool:
     def normalize(value: str) -> str:
-        return re.sub(r"[^a-z0-9]+", " ", value.casefold()).strip()
+        return " ".join("".join(char if char.isascii() and char.isalnum() else " " for char in value.casefold()).split())
 
-    return bool(span.strip()) and normalize(span) in normalize(query)
-
-
-_FILTER_TERMS = {
-    "find", "company", "companies", "business", "businesses", "firm", "firms",
-    "office", "branch", "headquarters", "headquartered", "location", "located",
-    "postcode", "postal", "zip", "country", "state", "city", "contact", "contacts",
-    "people", "person", "employee", "employees", "revenue", "turnover", "phone",
-    "email", "domain", "website", "emailable", "phoneable", "based", "near",
-}
-
-
-def _is_industry_keyword(query: str, source_text: str) -> bool:
-    """Reject generic request/filter wording as an industry keyword."""
-    source = source_text.strip()
-    normalized_source = re.sub(r"[^a-z0-9]+", " ", source.casefold()).strip()
-    normalized_query = re.sub(r"[^a-z0-9]+", " ", query.casefold()).strip()
-    words = normalized_source.split()
-    if not words or len(words) > 8:
-        return False
-    if any(word in _FILTER_TERMS for word in words):
-        return False
-    # A standalone proper noun used after a location preposition is a place
-    # candidate, not an industry term (for example, "companies in Bristol").
-    if len(words) == 1 and source[:1].isupper() and re.search(
-        rf"\b(?:in|at|near|around|based\s+in)\s+{re.escape(source)}\b",
-        query,
-        re.IGNORECASE,
-    ):
-        return False
-    return True
+    normalized_span = normalize(span)
+    return bool(normalized_span) and f" {normalized_span} " in f" {normalize(query)} "
 
 
 def _render_system_prompt() -> str:
@@ -154,27 +124,13 @@ def _build_result(query: str, payload: Any) -> Dict[str, Dict[str, List[str]]]:
                     )
             continue
 
-        # Unknown terms must retain their original wording from the query.
-        if _query_contains(query, source_text) and _is_industry_keyword(query, source_text):
+        if kind == "keyword" and _query_contains(query, source_text):
             _append_unique(
                 result,
                 "industry_keyword",
                 fmt,
                 source_text,
             )
-
-    # Deterministic synonym set matching the documented food/beverage example.
-    normalized_query = re.sub(r"[^a-z0-9]+", " ", query.casefold()).strip()
-    if not any(result[field][fmt] for field in result for fmt in ("include", "exclude")) and re.search(
-        r"\bfood\s+(?:(?:and|&)\s+)?beverages?\b", normalized_query
-    ):
-        aliases = ("Food & Beverages", "Food and Beverage Services", "Food and Beverages")
-        for industry in aliases:
-            if industry in _INDUSTRY_VALUES:
-                _append_unique(result, "company_industry", "include", industry)
-                parents = INDUSTRY_SECTORS.get(industry, [])
-                if len(parents) == 1:
-                    _append_unique(result, "company_sector", "include", parents[0])
 
     return result
 
@@ -193,5 +149,5 @@ async def classify_industry_query(query: str) -> Dict[str, Dict[str, List[str]]]
         )
         return _build_result(query, payload)
     except Exception:
-        logger.exception("Industry classification failed; returning deterministic catalog matches only")
-        return _build_result(query, [])
+        logger.exception("Industry classification failed")
+        return _empty_result()

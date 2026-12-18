@@ -3,7 +3,8 @@
 from .chat import generate_conversation_response
 from .combine import global_combine_results_tool
 from .company_info import global_extract_company_info_tool
-from .company_size_rev import global_extract_company_size_rev_tool
+from .company_size import global_extract_company_size_tool
+from .company_revenue import global_extract_company_revenue_tool
 from .contact import global_extract_contact_info_tool
 from .industry import global_classify_industry_tool
 from .job_title import global_match_job_title_tool
@@ -18,7 +19,8 @@ __all__ = [
     "global_combine_results_tool",
     "global_classify_industry_tool",
     "global_match_job_title_tool",
-    "global_extract_company_size_rev_tool",
+    "global_extract_company_size_tool",
+    "global_extract_company_revenue_tool",
     "global_extract_location_tool",
     "global_extract_company_info_tool",
     "global_extract_products_services_tool",

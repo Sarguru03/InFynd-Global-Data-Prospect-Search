@@ -273,6 +273,8 @@ async def chat_endpoint(request: ChatRequest):
             "filter_response": updated_filters 
         }
 
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error processing query: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=str(e))

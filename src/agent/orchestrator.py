@@ -16,7 +16,8 @@ from src.tools import (
     global_classify_industry_tool,
     global_combine_results_tool,
     global_extract_company_info_tool,
-    global_extract_company_size_rev_tool,
+    global_extract_company_size_tool,
+    global_extract_company_revenue_tool,
     global_extract_contact_info_tool,
     global_extract_location_tool,
     global_extract_contactability_tool,
@@ -51,7 +52,7 @@ def log_json(data):
 client = LLMClient(observation_name="global_chat_tool_planner")
 
 MODEL_NAME = os.getenv("OPENAI_LLM_MODEL", "gpt-4.1-mini")
-REQUEST_CACHE_VERSION = "ambiguous_location_example_v20"
+REQUEST_CACHE_VERSION = "v7_model_only_extraction"
 
 # Initialize Services
 redis_handler = RedisHandler()
@@ -59,7 +60,8 @@ redis_handler = RedisHandler()
 TOOL_MAP = {
     "global_classify_industry": global_classify_industry_tool,
     "global_match_job_title": global_match_job_title_tool,
-    "global_extract_company_size_rev": global_extract_company_size_rev_tool,
+    "global_extract_company_size": global_extract_company_size_tool,
+    "global_extract_company_revenue": global_extract_company_revenue_tool,
     "global_extract_location": global_extract_location_tool,
     "global_extract_company_info": global_extract_company_info_tool,
     "global_extract_products_services": global_extract_products_services_tool,
@@ -169,29 +171,36 @@ class Orchestrator:
 
         cache_args = dict(tool_args)
         if tool_name == "global_classify_industry":
-            cache_args["_cache_version"] = "industry_classifier_prompt_v5"
+            cache_args["_cache_version"] = "industry_classifier_prompt_v7"
         elif tool_name == "global_extract_contactability":
-            cache_args["_cache_version"] = "contactability_prompt_v5"
+            cache_args["_cache_version"] = "contactability_prompt_v11"
         elif tool_name == "global_extract_signals":
             cache_args["_cache_version"] = "intent_signals_prompt_v2"
         elif tool_name == "global_extract_location":
-            cache_args["_cache_version"] = "location_type_overlap_prompt_v13"
+            cache_args["_cache_version"] = "location_primary_city_prompt_v17"
         elif tool_name == "global_match_job_title":
-            cache_args["_cache_version"] = "jobtitle_suggester_prompt_v3"
-        elif tool_name == "global_extract_company_size_rev":
-            cache_args["_cache_version"] = "company_size_revenue_prompt_v1"
+            cache_args["_cache_version"] = "jobtitle_suggester_prompt_v6"
+        elif tool_name == "global_extract_company_size":
+            cache_args["_cache_version"] = "company_size_prompt_v1"
+        elif tool_name == "global_extract_company_revenue":
+            cache_args["_cache_version"] = "company_revenue_prompt_v1"
         elif tool_name == "global_extract_company_info":
-            cache_args["_cache_version"] = "company_info_prompt_v1"
+            cache_args["_cache_version"] = "company_info_prompt_v4"
         elif tool_name == "global_extract_contact_info":
-            cache_args["_cache_version"] = "contact_name_prompt_v1"
+            cache_args["_cache_version"] = "contact_name_prompt_v3"
+        elif tool_name == "global_extract_products_services":
+            cache_args["_cache_version"] = "products_services_prompt_v1"
         elif tool_name == "global_extract_sic_code":
-            cache_args["_cache_version"] = "sic_code_catalog_v2"
+            cache_args["_cache_version"] = "sic_code_catalog_v4"
 
         tool_key = redis_handler.generate_tool_key(tool_name, cache_args)
         cache_keys = [tool_key]
         input_arg = next((key for key in TOOL_ARG_KEYS if key in tool_args), None)
         if input_arg is None:
             input_arg = "query" if tool_name == "global_match_job_title" else "user_input"
+        # Contactability depends on the target resolved from the conversation.
+        if tool_name == "global_extract_contactability":
+            cache_alias_inputs = None
         for alias_input in cache_alias_inputs or []:
             if not isinstance(alias_input, str) or not alias_input.strip():
                 continue

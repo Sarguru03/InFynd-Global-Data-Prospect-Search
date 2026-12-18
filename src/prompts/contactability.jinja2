@@ -11,7 +11,7 @@ COMPANY data - allowed values (exact spelling):
 - `Company Emailable`: the company itself has an email address ("company emailable", "companies with an email", "emailable companies").
 - `Contact Emailable`: the company has contacts with an email address ("contact emailable", "companies with emailable contacts", "companies whose contacts have email").
 - `Contact Phoneable`: the company has contacts with a phone number ("contact phoneable", "companies with phoneable contacts", "contacts with phone numbers", "phoneable").
-- `Company Phoneable` is NOT supported. Drop it; do not replace it with another value.
+- There is no separate company-phone value. A request for "Company Phoneable", "phoneable companies" or "companies with a phone number" maps to `Contact Phoneable`.
 
 PEOPLE data - allowed values (exact spelling):
 - `Emailable`: the person has an email address ("emailable", "with email", "contact emailable", "email available").
@@ -20,15 +20,15 @@ PEOPLE data - allowed values (exact spelling):
 
 Rules:
 - Return only values from ONE data type's list. Never mix COMPANY and PEOPLE values.
-- Extract a value only when the user asks for email or phone availability. Do not infer it from vague wording such as "can be reached", "contactable", or "call these companies".
+- Extract a value when the user asks for email or phone availability. A general request to be contactable or reachable ("contactable", "contactible", "cantactable", "with contact details", "can be reached", "reachable", including misspellings) means any available channel: return both values of the matching data type with operator `OR` (PEOPLE: `Emailable` and `Phoneable`; COMPANY: `Contact Emailable` and `Contact Phoneable`). If the request names only email or only phone, return just that one. Do not infer a value from unrelated wording such as "call these companies".
 - A specific email address or phone number (e.g. "info@acme.com", "+44 20 1234 5678") is not contactability. Return [] for it.
-- Include each value once. If the user joins the requirements with "or", use operator `OR`; otherwise use `AND`. For a single value, use `AND`.
+- Include each value once. If the user joins the requirements with "or", use operator `OR`; otherwise use `AND`. For a single value, use an empty string `""` because there is nothing to combine.
 - reasoning is always [].
 - Do not return locations, job titles, industries, company names, or other filters.
 - If no allowed value applies, return [].
 
 Output: a JSON array only, without markdown or explanatory text:
-[{"column_name":"contactability","inclusion":[],"operator":"AND|OR","reasoning":[]}]
+[{"column_name":"contactability","inclusion":[],"operator":"AND|OR|","reasoning":[]}]
 
 Examples:
 Input: "Software companies in Mumbai that are Company Emailable and Contact Phoneable"
@@ -38,25 +38,28 @@ Input: "Companies with emailable contacts or phoneable contacts"
 Output: [{"column_name":"contactability","inclusion":["Contact Emailable","Contact Phoneable"],"operator":"OR","reasoning":[]}]
 
 Input: "companies in UK with emailable contacts"
-Output: [{"column_name":"contactability","inclusion":["Contact Emailable"],"operator":"AND","reasoning":[]}]
+Output: [{"column_name":"contactability","inclusion":["Contact Emailable"],"operator":"","reasoning":[]}]
 
 Input: "Find companies that have an email address"
-Output: [{"column_name":"contactability","inclusion":["Company Emailable"],"operator":"AND","reasoning":[]}]
+Output: [{"column_name":"contactability","inclusion":["Company Emailable"],"operator":"","reasoning":[]}]
+
+Input: "HR managers in Melbourne and with the contactable"
+Output: [{"column_name":"contactability","inclusion":["Emailable","Phoneable"],"operator":"OR","reasoning":[]}]
+
+Input: "Marketing companies that are contactable"
+Output: [{"column_name":"contactability","inclusion":["Contact Emailable","Contact Phoneable"],"operator":"OR","reasoning":[]}]
 
 Input: "Company Phoneable businesses in Germany"
-Output: []
+Output: [{"column_name":"contactability","inclusion":["Contact Phoneable"],"operator":"","reasoning":[]}]
 
 Input: "CTOs in London who are emailable"
-Output: [{"column_name":"contactability","inclusion":["Emailable"],"operator":"AND","reasoning":[]}]
+Output: [{"column_name":"contactability","inclusion":["Emailable"],"operator":"","reasoning":[]}]
 
 Input: "Marketing managers with email and phone numbers"
 Output: [{"column_name":"contactability","inclusion":["Emailable","Phoneable"],"operator":"AND","reasoning":[]}]
 
 Input: "Marketing managers in Germany, Contact Phoneable"
-Output: [{"column_name":"contactability","inclusion":["Phoneable"],"operator":"AND","reasoning":[]}]
+Output: [{"column_name":"contactability","inclusion":["Phoneable"],"operator":"","reasoning":[]}]
 
 Input: "Contacts in Germany that are Contact Phoneable"
-Output: [{"column_name":"contactability","inclusion":["Phoneable"],"operator":"AND","reasoning":[]}]
-
-Input: "Companies whose primary email is info@acme.com"
-Output: []
+Output: [{"column_name":"contactability","inclusion":["Phoneable"],"operator":"","reasoning":[]}]

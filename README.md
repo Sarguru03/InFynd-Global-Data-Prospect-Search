@@ -12,7 +12,6 @@ An AI-powered **FastAPI** microservice that acts as the backend orchestrator for
 - [Security Notes](#security-notes)
 - [Project Structure](#project-structure)
 - [Architecture Overview](#architecture-overview)
-- [Locust API Load Checks](#locust-api-load-checks)
 - [Environment Variables](#environment-variables)
 - [Setup & Execution](#setup--execution)
 - [Key Components](#key-components)
@@ -334,9 +333,26 @@ Use a unique `conv_id` for each new conversation. Reuse it to continue that conv
 }
 ```
 
-`filter_response` includes all 33 active filter columns. Company name and website are separate filters: `company_name` contains the company name, and `website_url` contains its website or domain. Other company detail filters are `company_type` (legal structure), `company_sic_code` (SIC classification), `company_primary_phone`, and `company_primary_email`. `Products_&_services` is `Product`, `Services`, or `Solutions` only when the user explicitly asks for one of those business-model types; otherwise its `value` is `null`. In particular, "professional services companies" alone does not select `Services`. Other unrequested filters contain their default empty values; `contactability` uses the special structure shown above. Intent signals are returned in `intent_category` and `intent_topic`: a direct category request populates only `intent_category`, while a matched topic/value populates both fields.
+`filter_response` includes all active filter columns. Company name and website are separate filters: `company_name` contains the company name, and `website_url` contains its website or domain. Other company detail filters are `company_type` (legal structure), `company_sic_code` (SIC classification), `company_primary_phone`, and `company_primary_email`. `Products_&_services` is `Product`, `Services`, or `Solutions` only when the user explicitly asks for one of those business-model types; otherwise its `value` is `null`. In particular, "professional services companies" alone does not select `Services`. Other unrequested filters contain their default empty values; `contactability` uses the special structure shown above. Intent signals are returned in `intent_category` and `intent_topic`: a direct category request populates only `intent_category`, while a matched topic/value populates both fields.
 
 ---
+
+#### Company founding year
+
+Send founding-year requests to `POST /global/global_chat`. The company-info tool extracts the year alongside any requested company identity fields. The response uses the
+`company_founding_year` filter. A single closed range uses inclusive integer `min` and `max` bounds in `inclusion`. Discrete years and exclusions use integer arrays.
+
+| Input | `company_founding_year.inclusion` |
+| --- | --- |
+| Companies founded in 2014 | `[2014]` |
+| Companies founded between 2004 and 2009 | `{"min": 2004, "max": 2009}` |
+| Companies founded in 2004 or 2009 | `[2004, 2009]` |
+
+For example, the range produces this filter block in `filter_response`:
+
+```json
+{"column_name":"company_founding_year","inclusion":{"min":2004,"max":2009},"exclusion":[],"reasoning":[]}
+```
 
 ### 2. `POST /global/industry_filter`
 
@@ -503,7 +519,6 @@ curl -X POST 'http://localhost:5006/global/transcribe' \
 InFynd-Global-Data-Prospect-Search/
 ├── api.py                          # FastAPI app, API-key auth & endpoint definitions
 ├── runall.sh                       # Launcher: venv, dependencies, Docker services, API
-├── locustfile.py                   # Locust load/behaviour checks
 ├── api_sample_outputs.json         # Sample requests/responses
 ├── requirements.txt                # Python dependencies
 ├── .env.example                    # Environment variable template
@@ -524,7 +539,8 @@ InFynd-Global-Data-Prospect-Search/
     │   ├── chat.py                 # Conversation response generator
     │   ├── combine.py              # Result aggregator
     │   ├── company_info.py         # Company name, type, website extraction
-    │   ├── company_size_rev.py     # Employee size & revenue extraction
+    │   ├── company_size.py         # Employee count / headcount extraction
+    │   ├── company_revenue.py      # Annual revenue / turnover extraction
     │   ├── contact.py              # Contact info extraction
     │   ├── contactability.py       # Company/contact contactability extraction
     │   ├── industry.py             # Industry classification wrapper
@@ -574,56 +590,6 @@ User Query
 │  Redis (Cache)   │     │  MongoDB   │  (Session persistence)
 └──────────────────┘     └───────────┘
 ```
-
----
-
-## Locust API Load Checks
-
-`locustfile.py` exercises all six endpoints with 30 scenarios per virtual user: 16 `global_chat` cases, three each for industry, location, job-title, and signals, and two transcription inputs. The signal cases check direct category selection, direct topic selection, and value-to-topic matching, and verify that “Artificial Intelligence companies” stays on the industry path. These also cover canonical industry matches and keyword fallback, country/state/city location hierarchies, classified and fallback job-title results, and short and longer audio uploads. Because every endpoint needs the API key, export it before starting Locust: `export API_KEY=<your_API_Key>`. The commands below use port `5006`; set `--host` to the port where your API is actually listening if it differs.
-
-The checks verify that every active filter column is present in `global_chat`, expected filters are populated, job titles are omitted when both level and function classify, and contactability contains **only** the values explicitly requested. Queries that do not ask for contactability must return an empty `contactability.inclusion` list.
-
-Install Locust in the project virtual environment:
-
-```bash
-venv/bin/python -m pip install locust
-```
-
-Start the API in one terminal:
-
-```bash
-./runall.sh
-```
-
-Run a small headless check in another terminal:
-
-```bash
-mkdir -p reports
-venv/bin/locust -f locustfile.py \
-  --host http://localhost:5006 \
-  --users 1 \
-  --spawn-rate 1 \
-  --headless \
-  --html reports/locust-report.html \
-  --csv reports/locust
-```
-
-Each virtual user runs all 30 scenarios once and then stays idle. Wait for `[locust] Completed all 30 API scenarios` in the terminal, then press `Ctrl+C` to stop the run and write the reports. Increase `--users` to run multiple complete scenario suites concurrently.
-
-For the interactive web tracker, start Locust **without** `--headless`:
-
-```bash
-venv/bin/locust -f locustfile.py \
-  --host http://localhost:5006 \
-  --html reports/locust-report.html \
-  --csv reports/locust
-```
-
-Open [http://localhost:8089](http://localhost:8089), enter `1` user and `1` user per second, then start the test. Wait for `[locust] Completed all 30 API scenarios` in the terminal and stop the test from the web UI to write the reports.
-
-After stopping, open `reports/locust-report.html` in a browser to view request counts, failures, response times, and percentiles. CSV statistics are written to `reports/locust_*.csv`. The first live request and response from each scenario are saved to `reports/locust-api-responses.json`; set `LOCUST_JSON_REPORT` to choose another path. Each case checks its HTTP response shape and the scenario-specific expected output. The scenarios use the configured LLM and speech services, so start with a small user count.
-
-If model-backed routes fail with `429 insufficient_quota` (or return empty classifier results), check that the provider configured by `OPENAI_LLM_URL` and `OPENAIAPIKEY` has available credits, then restart the API and rerun Locust. A `200` response with empty classification fields can also indicate that the LLM request failed and the endpoint returned its fallback result.
 
 ---
 
@@ -722,13 +688,14 @@ The central intelligence layer. It uses an LLM to analyze user queries and gener
 
 ### Extraction Tools (`src/tools/`)
 
-Ten specialized tools that each handle a specific filter domain:
+Eleven specialized tools that each handle a specific filter domain:
 
 | Tool                                  | Domain                                                    |
 |---------------------------------------|-----------------------------------------------------------|
 | `global_classify_industry`             | Business activity → Sectors / Industries / industry keywords |
 | `global_match_job_title`              | Free-text → LLM-generated job title suggestions           |
-| `global_extract_company_size_rev`     | Employee count & revenue ranges                           |
+| `global_extract_company_size`         | Employee count / headcount ranges                         |
+| `global_extract_company_revenue`      | Annual revenue / turnover ranges                          |
 | `global_extract_location`             | Country/state/city hierarchy and location scope           |
 | `global_extract_company_info`         | Company name, type, website, phone, email                 |
 | `global_extract_products_services`    | Explicit Product / Services / Solutions business model    |

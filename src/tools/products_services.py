@@ -1,50 +1,31 @@
 """Extract the explicitly requested company business-model category."""
 
-import re
-from typing import Optional
+import logging
+from functools import lru_cache
+from pathlib import Path
 
+from src.utils import LLMClient
 
+logger = logging.getLogger(__name__)
 PRODUCTS_SERVICES_COLUMN = "Products_&_services"
-
-_CATEGORY_PATTERNS = {
-    "Product": re.compile(
-        r"\b(?:products?[- ](?:based|focused|led)|products? companies|"
-        r"companies (?:that|whose) (?:sell|offer|provide) products)\b",
-        re.IGNORECASE,
-    ),
-    "Services": re.compile(
-        r"\b(?:services?[- ]based|services? companies|"
-        r"companies (?:that|whose) (?:sell|offer|provide) services)\b",
-        re.IGNORECASE,
-    ),
-    "Solutions": re.compile(
-        r"\b(?:solutions?[- ]based|solutions? companies|"
-        r"companies (?:that|whose) (?:sell|offer|provide) solutions)\b",
-        re.IGNORECASE,
-    ),
-}
-_EXPLICIT_SERVICE_MODEL = re.compile(r"\bservices?[- ]based\b", re.IGNORECASE)
-_PROFESSIONAL_SERVICES = re.compile(r"\bprofessional services\b", re.IGNORECASE)
+PROMPT_PATH = Path(__file__).resolve().parents[1] / "prompts" / "products_services.jinja2"
+_CATEGORIES = ("Product", "Services", "Solutions")
 
 
-def explicit_products_services_category(user_input: str) -> Optional[str]:
-    """Return a category only when the query explicitly names that business model."""
-    if _PROFESSIONAL_SERVICES.search(user_input) and not _EXPLICIT_SERVICE_MODEL.search(user_input):
-        return None
-
-    matches = [
-        category
-        for category, pattern in _CATEGORY_PATTERNS.items()
-        if pattern.search(user_input)
-    ]
-    # The API field is single-valued. Keep it unset if the user asks for
-    # multiple business-model categories in the same request.
-    return matches[0] if len(matches) == 1 else None
+@lru_cache(maxsize=1)
+def _load_prompt() -> str:
+    return PROMPT_PATH.read_text(encoding="utf-8")
 
 
 async def global_extract_products_services_tool(user_input: str):
-    """Return a single explicit Products/Services/Solutions category or null."""
-    return [{
-        "column_name": PRODUCTS_SERVICES_COLUMN,
-        "value": explicit_products_services_category(user_input or ""),
-    }]
+    """Return one model-selected business-model category or null."""
+    value = None
+    if user_input and user_input.strip():
+        try:
+            client = LLMClient(observation_name="global_extract_products_services")
+            result = await client.complete_json(prompt=user_input, system_prompt=_load_prompt())
+            if isinstance(result, dict) and result.get("value") in _CATEGORIES:
+                value = result["value"]
+        except Exception:
+            logger.exception("Business-model extraction failed")
+    return [{"column_name": PRODUCTS_SERVICES_COLUMN, "value": value}]

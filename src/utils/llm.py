@@ -38,6 +38,31 @@ def log_json(data: Any) -> None:
     print(json.dumps(data, indent=2))
 
 
+
+def _parse_json_lenient(text: str) -> Any:
+    """Parse model output as JSON, tolerating wrappers and trailing junk.
+
+    Models occasionally return a valid JSON value followed by stray characters
+    (for example an extra ``]``) or preceded by a ``<reasoning>`` block. Try a strict
+    parse first, then fall back to decoding the first complete JSON value.
+    """
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as first_error:
+        candidate = text.rsplit("</reasoning>", 1)[1] if "</reasoning>" in text else text
+        decoder = json.JSONDecoder()
+        for index, char in enumerate(candidate):
+            if char not in "[{":
+                continue
+            try:
+                value, _end = decoder.raw_decode(candidate[index:])
+            except json.JSONDecodeError:
+                continue
+            logger.warning("Recovered JSON from a model response with extra surrounding text.")
+            return value
+        raise first_error
+
+
 class LLMClient:
     def __init__(
         self,
@@ -269,7 +294,7 @@ class LLMClient:
             response_text = response_text.split("```")[1].split("```")[0].strip()
         
         try:
-            return json.loads(response_text)
+            return _parse_json_lenient(response_text)
         except json.JSONDecodeError:
             logger.error(f"Failed to parse JSON response: {response_text}")
             raise

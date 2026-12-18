@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -49,37 +48,10 @@ def _clean_values(value: Any) -> List[str]:
         value = [value]
     if not isinstance(value, list):
         return []
-    return list(dict.fromkeys(str(item).strip() for item in value if str(item).strip()))
+    return list(dict.fromkeys(item.strip() for item in value if isinstance(item, str) and item.strip()))
 
 
-def _fallback_classification(query: str) -> Dict[str, Dict[str, List[str]]]:
-    """Use exact configured labels when the model is temporarily unavailable."""
-    result = _empty_result()
-    normalized = query.casefold()
-    fmt = "exclude" if re.search(r"\b(exclude|except|without|not)\b", normalized) else "include"
-    aliases = {"vp": "Vice President", "v.p.": "Vice President", "ops": "Operations"}
-    for level in SENIORITY_LEVELS:
-        if re.search(rf"\b{re.escape(level.casefold())}\b", normalized):
-            result["contact_job_level"][fmt].append(level)
-    for alias, canonical in aliases.items():
-        if re.search(rf"\b{re.escape(alias)}\b", normalized) and canonical not in result["contact_job_level"][fmt]:
-            result["contact_job_level"][fmt].append(canonical)
-    for function in FUNCTIONAL_LEVELS:
-        if re.search(rf"\b{re.escape(function.casefold())}\b", normalized):
-            result["contact_job_function"][fmt].append(function)
-
-    has_level = bool(result["contact_job_level"][fmt])
-    has_function = bool(result["contact_job_function"][fmt])
-    if not (has_level and has_function):
-        role = re.sub(r"^(?:find|show|search for|look for)\s+", "", query.strip(), flags=re.IGNORECASE)
-        role = re.sub(r"\s+(?:contacts?|people|persons?)\s*$", "", role, flags=re.IGNORECASE)
-        role = role.strip(" .,!?")
-        if role:
-            result["contact_job_title"][fmt] = [role]
-    return result
-
-
-def _normalise_response(payload: Any, query: str = "") -> Dict[str, Dict[str, List[str]]]:
+def _normalise_response(payload: Any) -> Dict[str, Dict[str, List[str]]]:
     result = _empty_result()
     if not isinstance(payload, dict):
         return result
@@ -92,6 +64,18 @@ def _normalise_response(payload: Any, query: str = "") -> Dict[str, Dict[str, Li
                 "reasoning": _clean_values(data.get("reasoning", [])),
             }
 
+    for field, catalog in (
+        ("contact_job_level", SENIORITY_LEVELS),
+        ("contact_job_function", FUNCTIONAL_LEVELS),
+    ):
+        canonical = {value.casefold(): value for value in catalog}
+        for polarity in ("include", "exclude"):
+            result[field][polarity] = list(dict.fromkeys(
+                canonical[value.casefold()]
+                for value in result[field][polarity]
+                if value.casefold() in canonical
+            ))
+
     has_level = bool(result["contact_job_level"]["include"] or result["contact_job_level"]["exclude"])
     has_function = bool(
         result["contact_job_function"]["include"]
@@ -99,14 +83,6 @@ def _normalise_response(payload: Any, query: str = "") -> Dict[str, Dict[str, Li
     )
     if has_level and has_function:
         result["contact_job_title"] = {"include": [], "exclude": [], "reasoning": []}
-    elif not (result["contact_job_title"]["include"] or result["contact_job_title"]["exclude"]):
-        # Keep the original role as a title filter when either classification
-        # dimension is missing from the configured seniority/function lists.
-        role = re.sub(r"^(?:find|show|search for|look for)\s+", "", query.strip(), flags=re.IGNORECASE)
-        role = re.sub(r"\s+(?:contacts?|people|persons?)\s*$", "", role, flags=re.IGNORECASE)
-        role = role.strip(" .,!?")
-        if role:
-            result["contact_job_title"]["include"] = [role]
     return result
 
 
@@ -125,7 +101,7 @@ async def suggest_job_titles(query: str) -> Dict[str, Dict[str, List[str]]]:
             system_prompt=system_prompt,
             observation_name="global_match_job_title",
         )
-        return _normalise_response(payload, query)
+        return _normalise_response(payload)
     except Exception:
         logger.exception("Job-title suggestion failed")
-        return _fallback_classification(query)
+        return _empty_result()
