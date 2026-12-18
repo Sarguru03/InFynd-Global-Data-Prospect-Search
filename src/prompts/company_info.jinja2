@@ -7,9 +7,10 @@ Supported fields:
 - `company_type`: A legal entity form, such as LLC, PLC, Private Limited Company, or Public Limited Company. This is legal structure, not industry or Products/Services category.
 - `company_primary_phone`: A concrete company primary phone value supplied by the user.
 - `company_primary_email`: A concrete company primary email value supplied by the user.
+- `company_founding_year`: The explicitly requested founding year or closed founding-year range. For a single inclusive range, set inclusion to {"min":2004,"max":2009} with integer bounds. For discrete years, use an array of integers. "Between 2004 and 2009" is a range, while "2004 or 2009" is two discrete years. Keep exclusion as an array of integers. For multiple disjoint ranges in one request, enumerate the included years as integers in the inclusion array. Always return years as integers, never as strings. Treat an open-ended requirement as unclear.
 
 Return only a JSON array. Each applicable item must have exactly this structure:
-{"column_name":"company_name|website_url|company_type|company_primary_phone|company_primary_email","inclusion":[],"exclusion":[],"reasoning":[]}
+{"column_name":"company_name|website_url|company_type|company_primary_phone|company_primary_email|company_founding_year","inclusion":[],"exclusion":[],"reasoning":[]}
 
 Rules:
 - Include only fields and values supported by the user's words. Keep company_name and website_url as separate fields even when both refer to the same company.
@@ -28,4 +29,12 @@ Output:
   {"column_name":"company_name","inclusion":["Cedar Vale Analytics"],"exclusion":[],"reasoning":[]},
   {"column_name":"website_url","inclusion":["cedarvale.example"],"exclusion":[],"reasoning":[]},
   {"column_name":"company_type","inclusion":[],"exclusion":["LLC"],"reasoning":[]}
+]
+
+
+Input: "Find LLCs founded between 2004 and 2009, excluding 2007"
+Output:
+[
+  {"column_name":"company_type","inclusion":["LLC"],"exclusion":[],"reasoning":[]},
+  {"column_name":"company_founding_year","inclusion":{"min":2004,"max":2009},"exclusion":[2007],"reasoning":[]}
 ]

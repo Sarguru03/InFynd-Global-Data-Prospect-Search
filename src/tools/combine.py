@@ -3,6 +3,8 @@ import json
 import logging
 from typing import Any, Dict, List
 
+from .company_info import FOUNDING_YEAR_COLUMN
+
 logger = logging.getLogger(__name__)
 
 # Default filter structures for all potential columns (Ensures consistent output for conversational agent)
@@ -16,7 +18,7 @@ ALL_FILTER_COLUMNS = [
     "office_country", "office_state", "office_county", "office_city", "office_postcode", "office_location_type",
     "hq_country", "hq_state", "hq_county", "hq_city",
     "contact_country", "contact_state", "contact_county", "contact_city",
-    "company_employee_range", "company_revenue_range",
+    "company_employee_range", "company_revenue_range", FOUNDING_YEAR_COLUMN,
     "company_name", "website_url", "company_type", "company_sic_code", "company_primary_phone", "company_primary_email",
     "Products_&_services",
     "contact_full_name", "contact_job_title", "contact_job_function", "contact_job_level",
@@ -150,7 +152,8 @@ def global_combine_results_tool(tool_results: List[Any]) -> Dict[str, Any]:
     for res in tool_results:
         items = _process_single_result(res)
         for item in items:
-            merge_item(item)
+            if isinstance(item, dict):
+                merge_item(item)
     
     # 2. Ensure all columns from ALL_FILTER_COLUMNS are present
     for col in ALL_FILTER_COLUMNS:

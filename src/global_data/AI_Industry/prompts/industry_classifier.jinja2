@@ -19,12 +19,11 @@ Rules:
 - Ignore generic phrases such as "companies", "businesses", "firms", "in the industry", and "related to" when they do not name a filter value.
 - Do not return company size, revenue, location, contact, signal, or job title filters.
 - Do not return SIC codes; explicit SIC classification requests belong to the SIC catalog tool.
-- If the query names a company business activity but none of the categories fit, return that activity phrase as a keyword. Return [] when the query contains only location, company size, revenue, contact, or other non-industry filters. For example, "Find businesses with a branch office in Bristol, postcode BS1 4ST" returns [].
+- If the query names a company business activity but none of the categories fit, return that activity phrase as a keyword. Return [] when the query names no company activity.
 - Do not treat a plausible association as a catalog match. For example, "Find companies in specialized widget fabrication" must return the keyword "specialized widget fabrication" if no catalog label clearly names or represents that activity; do not guess the broad "Manufacturing" sector merely because fabrication often involves manufacturing.
 - When the user explicitly names a catalog category, use that category. For example, "Find manufacturing companies" may return the canonical sector "Manufacturing" with source_text "manufacturing".
 - When a user directly names a sector, return its canonical sector label. When a user names a listed industry, return that industry and its unique parent sector. Never return an unrelated parent or pick one arbitrarily if the catalog lists multiple parents.
 - Example unmatched activity: for "Find companies specializing in custom zeppelin upholstery", the keyword source_text is only "custom zeppelin upholstery".
-- Example with non-industry filters: "Find widget fabrication companies in London with 50 employees" has the keyword source_text "widget fabrication"; London and 50 employees are not part of the keyword.
 - Example exclusion: "Find food companies but exclude restaurants" marks the requested food activity as include and the restaurant activity as exclude; do not exclude the whole sector unless the user's wording applies to the whole sector.
 
 Example:

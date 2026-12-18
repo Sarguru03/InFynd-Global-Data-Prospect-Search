@@ -1,7 +1,6 @@
 from datetime import datetime, timezone
 import logging
 import os
-import re
 from typing import Any, Dict, List, Optional
 
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -12,13 +11,12 @@ logger = logging.getLogger("MongoHandler")
 class MongoHandler:
     # For these filters, we always want "latest user intent wins".
     # Example: Active -> Inactive should replace prior value, not append both.
+    SIGNAL_COLUMNS = {"intent_category", "intent_topic"}
     REPLACE_ON_UPDATE_COLUMNS = {
         "companyliveflag",
         "tradingstatus",
         "commercialdelphiband",
         "financialstabilityscore",
-        "intent_category",
-        "intent_topic",
         "products_&_services",
     }
     # Normalize fields already stored in older conversation documents.
@@ -171,6 +169,10 @@ class MongoHandler:
         merged_map = {item.get("column_name"): item for item in normalized_existing if item.get("column_name")}
         col_lookup = {str(col).lower(): col for col in merged_map.keys()}
         
+        replace_signals = any(
+            item.get("column_name") in self.SIGNAL_COLUMNS and self._has_active_filter_values(item)
+            for item in new_items
+        )
         for item in new_items:
             col = item.get("column_name")
             if col in self.RETIRED_PERSISTED_COLUMNS:
@@ -187,7 +189,8 @@ class MongoHandler:
                     merged_map,
                     item,
                     target_col,
-                    user_input=user_input
+                    user_input=user_input,
+                    replace_signals=replace_signals,
                 )
                 # Keep lookup synced
                 col_lookup[normalized_col] = target_col
@@ -199,10 +202,11 @@ class MongoHandler:
         merged_map: Dict[str, Any],
         item: Dict[str, Any],
         col: str,
-        user_input: str = ""
+        user_input: str = "",
+        replace_signals: bool = False,
     ):
         """Merge a single filter item into the merged_map."""
-        if self._should_replace_filter(col, item, user_input):
+        if (replace_signals and col in self.SIGNAL_COLUMNS) or self._should_replace_filter(col, item, user_input):
             # Replace entire filter block for latest intent.
             merged_map[col] = item
             return
@@ -223,8 +227,17 @@ class MongoHandler:
                 if "inclusion" in existing_item and isinstance(existing_item["inclusion"], list):
                     existing_item["inclusion"] = [x for x in existing_item["inclusion"] if x not in new_excs]
             
-            # Handle List Types (Merge arrays)
-            if "inclusion" in item or "exclusion" in item:
+            # A new founding-year selection replaces a previous range or
+            # discrete selection when either side uses bounds.
+            current_inclusion = existing_item.get("inclusion")
+            new_inclusion = item.get("inclusion")
+            if col == "company_founding_year" and (
+                isinstance(new_inclusion, dict) or isinstance(current_inclusion, dict)
+            ):
+                if new_inclusion:
+                    existing_item["inclusion"] = new_inclusion
+                self._merge_lists(existing_item, item, "exclusion")
+            elif "inclusion" in item or "exclusion" in item:
                 self._merge_lists(existing_item, item, "inclusion")
                 self._merge_lists(existing_item, item, "exclusion")
             
@@ -255,15 +268,6 @@ class MongoHandler:
     def _should_replace_filter(self, col: str, item: Dict[str, Any], user_input: str) -> bool:
         """Return True when the incoming item should replace existing state."""
         normalized_col = str(col).lower()
-        if normalized_col in {"intent_category", "intent_topic"}:
-            explicit_signal_request = re.search(
-                r"\b(?:signals?|intent|topics?|trends?|buying interest|purchase intent|market interest|"
-                r"interested in|interest in|researching|research intent|tracking demand|demand for|"
-                r"adoption signals?)\b",
-                str(user_input or ""),
-                re.IGNORECASE,
-            )
-            return bool(explicit_signal_request or self._has_active_filter_values(item))
         if normalized_col in self.REPLACE_ON_UPDATE_COLUMNS:
             return True
 

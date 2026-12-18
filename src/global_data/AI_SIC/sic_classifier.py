@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 from pathlib import Path
 from typing import Any
 
@@ -32,7 +31,7 @@ def _get_client() -> LLMClient:
 
 
 def _normalize(value: str) -> str:
-    return re.sub(r"[^a-z0-9]+", " ", str(value).casefold()).strip()
+    return " ".join("".join(char if char.isascii() and char.isalnum() else " " for char in str(value).casefold()).split())
 
 
 def _render_prompt() -> str:
@@ -67,19 +66,6 @@ def _build_filter(query: str, payload: Any) -> list[dict[str, Any]]:
         if code not in target:
             target.append(code)
 
-    # Preserve directly supplied catalog codes even if the model omits them,
-    # but only when the request explicitly identifies the numbers as SIC codes.
-    if re.search(r"\bsic\b|standard\s+industrial\s+classification", query, re.IGNORECASE):
-        for found in re.finditer(r"(?<!\d)(\d{4,5})(?!\d)", query):
-            code = found.group(1)
-            if code not in SIC_CODES:
-                continue
-            prefix = query[max(0, found.start() - 50):found.start()]
-            negated = re.search(r"\b(?:exclude|except|without|remove|not)\b[^,;.!?]*$", prefix, re.IGNORECASE)
-            target = exclude if negated else include
-            if code not in target:
-                target.append(code)
-
     include = [code for code in include if code not in exclude]
     if not include and not exclude:
         return []
@@ -103,6 +89,6 @@ async def classify_sic_codes(query: str) -> list[dict[str, Any]]:
             observation_name="global_extract_sic_code",
         )
     except Exception:
-        logger.exception("SIC code extraction failed; retaining only explicit catalog codes")
-        payload = []
+        logger.exception("SIC code extraction failed")
+        return []
     return _build_filter(query, payload)

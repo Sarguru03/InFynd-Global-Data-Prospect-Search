@@ -13,14 +13,15 @@ from pathlib import Path
 from typing import Any
 
 from locust import HttpUser, between, events, task
+from locust.exception import StopUser
 
 
 ACTIVE_FILTER_COLUMNS = {
-    "office_country", "office_state", "office_city", "office_postcode", "office_location_type",
-    "hq_country", "hq_state", "hq_city",
-    "contact_country", "contact_state", "contact_city",
-    "company_employee_range", "company_revenue_range",
-    "company_name", "website_url", "company_type", "company_primary_phone", "company_primary_email",
+    "office_country", "office_state", "office_county", "office_city", "office_postcode", "office_location_type",
+    "hq_country", "hq_state", "hq_county", "hq_city",
+    "contact_country", "contact_state", "contact_county", "contact_city",
+    "company_employee_range", "company_revenue_range", "company_founding_year",
+    "company_name", "website_url", "company_type", "company_sic_code", "company_primary_phone", "company_primary_email",
     "contact_full_name", "contact_job_title", "contact_job_function", "contact_job_level",
     "contactability", "company_sector", "company_industry", "industry_keyword",
     "intent_category", "intent_topic", "Products_&_services",
@@ -92,7 +93,17 @@ class InFyndApiUser(HttpUser):
     wait_time = between(1, 3)
 
     def on_start(self):
-        self.client.headers.update({"X-API-Key": os.getenv("API_KEY", "")})
+        api_key = os.getenv("API_KEYS", "INF_AI_zJWUJGl5EWBTczLZS2uazvc3wT4l0iIjqopsNN8NpCM").strip()
+        if not api_key:
+            raise StopUser(
+                "API_KEYS is not set. Export the same INF_AI-prefixed value configured in the API's API_KEYS."
+            )
+        if not api_key.startswith("INF_AI"):
+            raise StopUser(
+                "API_KEY must start with INF_AI to match the API's API_KEYS validation."
+            )
+        self.api_key = api_key
+        self.client.headers.update({"X-API-Key": api_key})
         self.user_key = uuid.uuid4().hex[:12]
         self.user_index = next(_user_sequence)
 
@@ -233,6 +244,60 @@ class InFyndApiUser(HttpUser):
             "global-chat-size-revenue",
             "Find organizations with 50 to 99 employees and annual revenue from 5 million to 10 million.",
             required_columns={"company_employee_range", "company_revenue_range"},
+            expected_contactability=set(),
+        )
+
+    def full_input_many_filter_types(self):
+        self._check_global_chat(
+            "global-chat-full-input-multiple-filter-types",
+            "Find private limited software companies called Northstar Metrics at northstar.example, with 51 to 200 employees, "
+            "annual revenue from 11 million to 100 million, founded between 2004 and 2009, offices in Bristol, England, "
+            "United Kingdom, headquartered in Edinburgh, contacts in Cardiff, senior operations directors named Alice Example, "
+            "SIC code 62020, product-based, Company Emailable, and researching large language models.",
+            required_columns={
+                "company_name", "website_url", "company_type", "company_employee_range", "company_revenue_range",
+                "company_founding_year", "office_country", "office_city", "hq_city", "contact_city", "contact_full_name",
+                "contact_job_level", "contact_job_function", "company_sic_code", "intent_category", "intent_topic",
+            },
+            expected_contactability={"Company Emailable"},
+        )
+
+    def company_founding_year_range_and_exclusion(self):
+        self._check_global_chat(
+            "global-chat-founding-year-range-exclusion",
+            "Find companies founded between 2004 and 2009, but exclude companies founded in 2006.",
+            required_columns={"company_founding_year"},
+            expected_contactability=set(),
+        )
+
+    def office_location_exclusion_and_location_type(self):
+        self._check_global_chat(
+            "global-chat-location-exclusion-and-type",
+            "Find branch offices in Oxfordshire, United Kingdom, excluding Kent.",
+            required_columns={"office_county", "office_location_type"},
+            expected_contactability=set(),
+        )
+
+    def location_scope_and_multiple_inclusions(self):
+        self._check_global_chat(
+            "global-chat-multiple-location-scopes",
+            "Find companies with offices in Bristol and Manchester, headquartered in Edinburgh, with contacts based in Cardiff.",
+            required_columns={"office_city", "hq_city", "contact_city"},
+            expected_contactability=set(),
+        )
+
+    def mixed_company_and_people_contactability(self):
+        self._check_global_chat(
+            "global-chat-contactability-company-and-people",
+            "Find contacts with a phone number and companies with an email address.",
+            expected_contactability={"Company Emailable"},
+        )
+
+    def sic_code_and_description(self):
+        self._check_global_chat(
+            "global-chat-sic-code-and-description",
+            "Find companies with SIC code 62020, Information technology consultancy activities.",
+            required_columns={"company_sic_code"},
             expected_contactability=set(),
         )
 
@@ -498,6 +563,91 @@ class InFyndApiUser(HttpUser):
             else:
                 response.success()
 
+    def _check_invalid_input(self, scenario: str, endpoint: str, payload: dict[str, Any], expected_status: int = 422):
+        with self.client.post(endpoint, json=payload, catch_response=True, name=f"validation: {endpoint}") as response:
+            body = _response_json(response)
+            _record_sample(scenario, endpoint, payload, response.status_code, body)
+            if response.status_code != expected_status:
+                response.failure(f"Expected HTTP {expected_status}, got {response.status_code}: {body}")
+            else:
+                response.success()
+
+    def validation_missing_required_fields(self):
+        self._check_invalid_input("validation-missing-user-input", "/global/location_filter", {})
+
+    def validation_wrong_field_type(self):
+        self._check_invalid_input("validation-wrong-user-input-type", "/global/industry_filter", {"user_input": ["software"]})
+
+    def validation_chat_missing_conv_id(self):
+        self._check_invalid_input(
+            "validation-chat-missing-conv-id", "/global/global_chat", {"user_input": "Find software companies"}, 400,
+        )
+
+    def validation_invalid_api_key(self):
+        endpoint = "/global/location_filter"
+        request_body = {"user_input": "companies in London"}
+        self._check_auth_failure(
+            "authentication-invalid-api-key", endpoint, request_body, "INVALID-LOCUST-KEY",
+        )
+
+    def _check_auth_failure(self, scenario: str, endpoint: str, request_body: dict[str, Any], api_key: str):
+        # Temporarily remove the user's valid default header so these checks
+        # exercise missing/invalid credentials rather than header precedence.
+        valid_key = self.client.headers.pop("X-API-Key", None)
+        try:
+            with self.client.post(
+                endpoint,
+                json=request_body,
+                headers={"X-API-Key": api_key},
+                catch_response=True,
+                name=f"authentication: {scenario}",
+            ) as response:
+                body = _response_json(response)
+                _record_sample(scenario, endpoint, request_body, response.status_code, body)
+                if response.status_code != 401:
+                    response.failure(f"Expected HTTP 401, got {response.status_code}: {body}")
+                else:
+                    response.success()
+        finally:
+            if valid_key is not None:
+                self.client.headers["X-API-Key"] = valid_key
+
+    def authentication_missing_api_key(self):
+        endpoint = "/global/location_filter"
+        request_body = {"user_input": "companies in London"}
+        self._check_auth_failure("authentication-missing-api-key", endpoint, request_body, "")
+
+    def authentication_docs_require_key(self):
+        for endpoint in ("/docs", "/redoc", "/openapi.json"):
+            self._check_auth_failure(
+                f"authentication-docs-{endpoint.lstrip('/')}", endpoint, {}, "INVALID-LOCUST-KEY",
+            )
+
+    def validation_empty_user_input(self):
+        for endpoint in ("/global/industry_filter", "/global/location_filter", "/global/jobtitle_suggestion", "/global/signals_filter"):
+            self._check_invalid_input(
+                f"validation-empty-user-input-{endpoint.rsplit('/', 1)[-1]}",
+                endpoint,
+                {"user_input": "   "},
+                400,
+            )
+
+    def validation_transcribe_empty_file(self):
+        endpoint = "/global/transcribe"
+        request_body = {"audio": "empty WAV upload"}
+        with self.client.post(
+            endpoint,
+            files={"audio": ("empty.wav", b"", "audio/wav")},
+            catch_response=True,
+            name="validation: empty audio upload",
+        ) as response:
+            body = _response_json(response)
+            _record_sample("validation-empty-audio-upload", endpoint, request_body, response.status_code, body)
+            if response.status_code != 200 or not isinstance(body, dict) or body.get("success") is not False:
+                response.failure(f"Expected handled transcription failure response, got HTTP {response.status_code}: {body}")
+            else:
+                response.success()
+
     def _check_location_filter(self, scenario: str, user_input: str, expected_values: dict[str, str]):
         endpoint = "/global/location_filter"
         request_body = {"user_input": user_input}
@@ -512,6 +662,67 @@ class InFyndApiUser(HttpUser):
                 response.failure(f"Location response missing/wrong expected values (missing={sorted(missing)}, wrong={wrong}): {body}")
             else:
                 response.success()
+
+    def _check_location_filters(
+        self,
+        scenario: str,
+        user_input: str,
+        expected_inclusions: dict[str, set[str]] | None = None,
+        expected_exclusions: dict[str, set[str]] | None = None,
+        expected_empty: set[str] | None = None,
+    ):
+        endpoint = "/global/location_filter"
+        request_body = {"user_input": user_input}
+        with self.client.post(endpoint, json=request_body, catch_response=True, name=endpoint) as response:
+            body = _response_json(response)
+            _record_sample(scenario, endpoint, request_body, response.status_code, body)
+            filters = {item.get("column_name"): item for item in body if isinstance(item, dict)} if isinstance(body, list) else {}
+            expected_columns = set(expected_inclusions or {}) | set(expected_exclusions or {}) | set(expected_empty or set())
+            missing = expected_columns - set(filters)
+            if response.status_code != 200 or missing:
+                response.failure(f"Expected location filters {sorted(expected_columns)}; missing={sorted(missing)} body={body}")
+                return
+            for column, values in (expected_inclusions or {}).items():
+                actual = set(filters[column].get("inclusion", []))
+                if not values.issubset(actual):
+                    response.failure(f"Expected inclusion {sorted(values)} in {column}; got {sorted(actual)}")
+                    return
+            for column, values in (expected_exclusions or {}).items():
+                actual = set(filters[column].get("exclusion", []))
+                if not values.issubset(actual):
+                    response.failure(f"Expected exclusion {sorted(values)} in {column}; got {sorted(actual)}")
+                    return
+            for column in expected_empty or set():
+                if filters[column].get("inclusion") or filters[column].get("exclusion"):
+                    response.failure(f"Expected {column} to stay empty; got {filters[column]}")
+                    return
+            response.success()
+
+    def _check_location_direct_vs_chat(
+        self,
+        scenario: str,
+        user_input: str,
+        expected_inclusions: dict[str, set[str]],
+        expected_exclusions: dict[str, set[str]] | None = None,
+        expected_empty: set[str] | None = None,
+    ):
+        # Use a fresh conversation so persisted filters cannot mask scope errors.
+        self._check_location_filters(
+            f"{scenario}-direct",
+            user_input,
+            expected_inclusions=expected_inclusions,
+            expected_exclusions=expected_exclusions,
+            expected_empty=expected_empty,
+        )
+        self._check_global_chat(
+            f"{scenario}-global-chat",
+            user_input,
+            required_columns=set(expected_inclusions) | set(expected_exclusions or {}),
+            expected_inclusions=expected_inclusions,
+            expected_contactability=set(),
+            expected_empty_columns=expected_empty,
+            conv_id=f"locust-{self.user_key}-{scenario}",
+        )
 
     def _compare_location_pair(self, scenario: str, user_input: str, expected_values: dict[str, str], reverse_order: bool):
         """Send the same location query through the direct route and global chat."""
@@ -642,6 +853,70 @@ class InFyndApiUser(HttpUser):
             "office_country": "United Kingdom", "office_state": "England", "office_city": "Bristol",
         })
 
+    def location_filter_regex_postcode(self):
+        self._check_location_filters(
+            "location-postcode-regex-input",
+            "Find offices at postcode BS1 4ST.",
+            expected_inclusions={"office_postcode": {"BS1 4ST"}},
+        )
+
+    def location_filter_supported_site_types(self):
+        self._check_location_filters(
+            "location-site-type-values",
+            "Find single-site companies and branch offices.",
+            expected_inclusions={"office_location_type": {"Single Site", "Branch"}},
+        )
+
+    def location_filter_head_office_type(self):
+        self._check_location_filters(
+            "location-head-office-type",
+            "Find companies with a head office in Edinburgh, Scotland, United Kingdom.",
+            expected_inclusions={
+                "office_location_type": {"Head Office"},
+                "office_city": {"Edinburgh"},
+                "office_state": {"Scotland"},
+                "office_country": {"United Kingdom"},
+            },
+        )
+
+    def location_filter_alias_and_case_normalization(self):
+        self._check_location_filters(
+            "location-uk-alias-normalization",
+            "Find companies in UK.",
+            expected_inclusions={"office_country": {"United Kingdom"}},
+        )
+
+    def location_filter_exclusion_polarity(self):
+        self._check_location_filters(
+            "location-excluded-city",
+            "Find companies in England, excluding Bristol.",
+            expected_inclusions={"office_country": {"United Kingdom"}, "office_state": {"England"}},
+            expected_exclusions={"office_city": {"Bristol"}},
+        )
+
+    def location_filter_scope_separation(self):
+        self._check_location_direct_vs_chat(
+            "location-hq-contact-scope-separation",
+            "Find companies headquartered in Edinburgh, with contacts based in Cardiff.",
+            expected_inclusions={"hq_city": {"Edinburgh"}, "contact_city": {"Cardiff"}},
+            expected_empty={"office_city"},
+        )
+
+    def location_filter_county_and_exclusion_scope(self):
+        self._check_location_direct_vs_chat(
+            "location-county-inclusion-and-exclusion",
+            "Find companies in Oxfordshire, United Kingdom, excluding Kent.",
+            expected_inclusions={"office_country": {"United Kingdom"}, "office_county": {"Oxfordshire"}},
+            expected_exclusions={"office_county": {"Kent"}},
+        )
+
+    def location_filter_postcode_and_location_type(self):
+        self._check_location_direct_vs_chat(
+            "location-postcode-and-branch-type",
+            "Find branch offices at postcode BS1 4ST.",
+            expected_inclusions={"office_postcode": {"BS1 4ST"}, "office_location_type": {"Branch"}},
+        )
+
     def jobtitle_suggestion_classified(self):
         self._check_jobtitle_suggestion("jobtitle-senior-data-engineer", "senior data engineer", "classified")
 
@@ -662,6 +937,12 @@ class InFyndApiUser(HttpUser):
         chat_scenarios = (
             self.company_and_contact_details,
             self.company_size_and_revenue,
+            self.full_input_many_filter_types,
+            self.company_founding_year_range_and_exclusion,
+            self.office_location_exclusion_and_location_type,
+            self.location_scope_and_multiple_inclusions,
+            self.mixed_company_and_people_contactability,
+            self.sic_code_and_description,
             self.office_location_and_type,
             self.headquarters_location,
             self.contact_location,
@@ -694,9 +975,25 @@ class InFyndApiUser(HttpUser):
             self.location_filter_country,
             self.location_filter_state,
             self.location_filter_city,
+            self.location_filter_regex_postcode,
+            self.location_filter_supported_site_types,
+            self.location_filter_head_office_type,
+            self.location_filter_alias_and_case_normalization,
+            self.location_filter_exclusion_polarity,
+            self.location_filter_scope_separation,
+            self.location_filter_county_and_exclusion_scope,
+            self.location_filter_postcode_and_location_type,
             self.jobtitle_suggestion_classified,
             self.jobtitle_suggestion_fallback,
             self.jobtitle_suggestion_function,
+            self.validation_missing_required_fields,
+            self.validation_wrong_field_type,
+            self.validation_chat_missing_conv_id,
+            self.validation_invalid_api_key,
+            self.authentication_missing_api_key,
+            self.authentication_docs_require_key,
+            self.validation_empty_user_input,
+            self.validation_transcribe_empty_file,
             lambda: self.transcribe_endpoint("transcribe-short-silence", 0.1),
             lambda: self.transcribe_endpoint("transcribe-longer-silence", 0.3),
         )

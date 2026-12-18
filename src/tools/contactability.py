@@ -27,20 +27,15 @@ def _validate_contactability(response):
         requested = company or people
         if not requested:
             return []
-        operator = "OR" if str(item.get("operator", "")).upper() == "OR" else "AND"
+        # An operator only matters when several values are combined.
+        if len(requested) < 2:
+            operator = ""
+        else:
+            operator = "OR" if str(item.get("operator", "")).upper() == "OR" else "AND"
         return [{"column_name": "contactability", "inclusion": requested,
                  "operator": operator, "reasoning": []}]
     return []
 
-
-def _fallback_contactability(user_input):
-    """Used only when the LLM call fails: exact company labels named by the user."""
-    requested = [v for v in COMPANY_CONTACTABILITY if v.casefold() in user_input.casefold()]
-    if not requested:
-        return []
-    operator = "OR" if " or " in user_input.casefold() else "AND"
-    return [{"column_name": "contactability", "inclusion": requested,
-             "operator": operator, "reasoning": []}]
 
 def log_json(data):
     """Pretty-print JSON for console logging."""
@@ -74,4 +69,4 @@ async def global_extract_contactability_tool(user_input: str):
         print("[ERROR] ❌ FAILURE")
         print(str(e))
         logger.error("Contactability extraction failed: %s", e)
-        return _fallback_contactability(user_input)
+        return []
