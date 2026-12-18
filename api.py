@@ -4,10 +4,12 @@ import os
 import sys
 import asyncio
 import json
+import secrets
 import aiofiles
 import tempfile
-from fastapi import FastAPI, HTTPException, UploadFile, File
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import FastAPI, HTTPException, UploadFile, File, Depends, Security
+from fastapi.security import APIKeyHeader
+from fastapi.openapi.docs import get_swagger_ui_html, get_redoc_html
 from langfuse import get_client as get_langfuse_client
 from pydantic import BaseModel
 from contextlib import asynccontextmanager
@@ -94,16 +96,55 @@ async def lifespan(app: FastAPI):
         except Exception as e:
             logger.warning("Could not flush pending Langfuse traces: %s", e)
 
-app = FastAPI(title="InFynd Global MCP API", lifespan=lifespan)
+# ---- Authentication (API key via X-API-Key header) ----
+# API_KEYS: comma-separated list of valid keys (supports rotation: add new, deploy clients, remove old).
+_API_KEY_PREFIX = "INF_AI"
+_configured_keys = [k.strip() for k in os.getenv("API_KEYS", "").split(",") if k.strip()]
+_API_KEYS = [k for k in _configured_keys if k.startswith(_API_KEY_PREFIX)]
+if len(_API_KEYS) != len(_configured_keys):
+    logger.warning("Ignoring API_KEYS entries that do not start with '%s'.", _API_KEY_PREFIX)
+if not _API_KEYS:
+    logger.warning("API_KEYS is not set: every protected endpoint will reject requests (fail closed).")
 
-# Allow all CORS origins
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+_api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
+
+async def require_api_key(api_key: Optional[str] = Security(_api_key_header)) -> None:
+    if api_key:
+        # Constant-time comparison against every key to avoid timing leaks.
+        matched = False
+        for valid in _API_KEYS:
+            if secrets.compare_digest(api_key.encode(), valid.encode()):
+                matched = True
+        if matched:
+            return
+    raise HTTPException(
+        status_code=401,
+        detail="Invalid or missing API key",
+        headers={"WWW-Authenticate": "ApiKey"},
+    )
+
+# Built-in docs routes bypass app-level dependencies, so they are disabled here
+# and re-registered below behind the API key.
+app = FastAPI(
+    title="InFynd Global MCP API",
+    lifespan=lifespan,
+    dependencies=[Depends(require_api_key)],
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
 )
+
+@app.get("/openapi.json", include_in_schema=False)
+async def openapi_schema():
+    return app.openapi()
+
+@app.get("/docs", include_in_schema=False)
+async def swagger_docs():
+    return get_swagger_ui_html(openapi_url="/openapi.json", title=f"{app.title} - Docs")
+
+@app.get("/redoc", include_in_schema=False)
+async def redoc_docs():
+    return get_redoc_html(openapi_url="/openapi.json", title=f"{app.title} - ReDoc")
 
 _CACHE_LOG_PATHS = {
     "/global/global_chat",

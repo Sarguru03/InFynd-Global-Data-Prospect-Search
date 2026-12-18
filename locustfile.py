@@ -92,6 +92,7 @@ class InFyndApiUser(HttpUser):
     wait_time = between(1, 3)
 
     def on_start(self):
+        self.client.headers.update({"X-API-Key": os.getenv("API_KEY", "")})
         self.user_key = uuid.uuid4().hex[:12]
         self.user_index = next(_user_sequence)
 
